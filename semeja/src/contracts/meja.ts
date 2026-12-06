@@ -1,0 +1,224 @@
+/** Kontrak Dev 3: Meja, segmen rundown, gabung, check-in QR, jam Meja, review. */
+import { z } from "zod";
+import { Id, Timestamp } from "./common";
+import { ProfilRingkas } from "./akun";
+import { GrupRingkas, KeanggotaanSaya } from "./grup";
+import { LokasiMeja } from "./tempat";
+import { AksiJamMeja, AktivitasRundown, StatusMeja, StatusSegmen } from "./enums";
+
+// ---------- Jam Meja (ADR-0004, ADR-0010) ----------
+
+/**
+ * Status jam Meja. Detik berjalan TIDAK dikirim; klien menghitungnya dengan detikMeja() di clock.ts.
+ * Payload ini juga yang disiarkan lewat Supabase Realtime (lihat MejaRealtimeEvent).
+ */
+export const JamMeja = z.object({
+  status: StatusMeja,
+  jamMulaiAt: Timestamp.nullable(),
+  /** Terisi saat status = istirahat (segmen istirahat) atau jeda (istirahat mendadak). */
+  istirahatSejak: Timestamp.nullable(),
+  totalIstirahatDetik: z.number().int().min(0),
+  selesaiAt: Timestamp.nullable(),
+  segmenAktifId: Id.nullable(),
+  serverNow: Timestamp, // untuk mengoreksi selisih jam HP
+});
+export type JamMeja = z.infer<typeof JamMeja>;
+
+// ---------- Segmen rundown ----------
+
+/** Satu segmen saat Host menyusun rundown (form Buka Meja, saran AI). */
+export const SegmenRencana = z.object({
+  aktivitas: AktivitasRundown, // "istirahat" = waktunya tidak dihitung sebagai belajar
+  durasiRencanaMenit: z.number().int().min(5).max(240),
+  catatan: z.string().max(200).nullable().default(null),
+});
+export type SegmenRencana = z.infer<typeof SegmenRencana>;
+
+/** Segmen seperti yang dikirim server. */
+export const Segmen = z.object({
+  id: Id,
+  urutan: z.number().int(),
+  aktivitas: AktivitasRundown,
+  catatan: z.string().nullable(),
+  durasiRencanaMenit: z.number().int(),
+  /** Jam mulai rencana, dihitung dari mulaiRencana Meja + durasi segmen sebelumnya. */
+  mulaiRencana: Timestamp,
+  status: StatusSegmen,
+  mulaiAt: Timestamp.nullable(),
+  selesaiAt: Timestamp.nullable(),
+  /** Total jeda yang terjadi di dalam segmen ini (tidak dihitung sebagai realita). */
+  jedaDetik: z.number().int().min(0),
+});
+export type Segmen = z.infer<typeof Segmen>;
+
+// ---------- Objek Meja ----------
+
+/** Versi ringkas, dipakai di peta, daftar, dan halaman Grup (DIPAKAI DEV 2 & DEV 4). */
+export const MejaRingkas = z.object({
+  id: Id,
+  grup: GrupRingkas.pick({ id: true, nama: true, visibilitas: true }),
+  mapel: z.string(),
+  topik: z.string(),
+  mulaiRencana: Timestamp,
+  selesaiRencana: Timestamp, // = mulaiRencana + total durasi segmen
+  status: StatusMeja,
+  aktivitasSekarang: AktivitasRundown.nullable(), // untuk label "Sekarang: Quiz" di peta/daftar
+  jumlahGabung: z.number().int(),
+  jumlahHadir: z.number().int(), // yang sudah check-in
+  aktifTerakhirAt: Timestamp.nullable(), // untuk label "aktif X menit lalu"
+  lokasi: LokasiMeja,
+});
+export type MejaRingkas = z.infer<typeof MejaRingkas>;
+
+/** Status pengguna yang login terhadap Meja ini. */
+export const SayaDiMeja = z.object({
+  isHost: z.boolean(),
+  isCohost: z.boolean(),
+  sudahGabung: z.boolean(),
+  checkinAt: Timestamp.nullable(),
+  pulangAt: Timestamp.nullable(),
+  /** Detik jam Meja saat saya check-in; dipakai detikPeserta(). Null jika belum check-in. */
+  mejaDetikSaatCheckin: z.number().int().nullable(),
+});
+export type SayaDiMeja = z.infer<typeof SayaDiMeja>;
+
+/** GET /api/meja/:id */
+export const MejaDetail = MejaRingkas.extend({
+  host: ProfilRingkas,
+  cohost: ProfilRingkas.nullable(),
+  /** Patokan hanya dikirim jika lokasi.tingkat = "persis". */
+  patokanTeks: z.string().nullable(),
+  patokanFotoUrl: z.string().url().nullable(),
+  suasana: z.string().nullable(),
+  segmen: z.array(Segmen), // urut berdasarkan `urutan`
+  jam: JamMeja,
+  saya: SayaDiMeja,
+  keanggotaan: KeanggotaanSaya,
+  /** Nama peserta hanya untuk sesama peserta; selain itu null. */
+  peserta: z
+    .array(z.object({ profil: ProfilRingkas, checkinAt: Timestamp.nullable(), pulangAt: Timestamp.nullable() }))
+    .nullable(),
+});
+export type MejaDetail = z.infer<typeof MejaDetail>;
+
+// ---------- Body ----------
+
+const MAKS_TOTAL_MENIT = 12 * 60;
+const totalMenit = (s: { durasiRencanaMenit: number }[]) => s.reduce((n, x) => n + x.durasiRencanaMenit, 0);
+
+/**
+ * POST /api/groups/:id/meja
+ * Host mengisi tanggal + jam mulai dan menyusun segmen. Server menghitung selesaiRencana.
+ * Tanpa rundown: klien mengirim satu segmen { aktivitas: "belajar_mandiri", durasiRencanaMenit: <durasi pilihan> }.
+ */
+export const BuatMejaBody = z
+  .object({
+    mapel: z.string().min(1).max(60),
+    topik: z.string().min(1).max(120),
+    mulaiRencana: Timestamp,
+    segmen: z.array(SegmenRencana).min(1).max(20),
+    tempatId: Id, // dari POST /api/places/resolve
+    patokanTeks: z.string().max(200).optional(),
+    patokanFotoPath: z.string().optional(),
+    suasana: z.string().max(60).optional(),
+    cohostId: Id.optional(),
+  })
+  .refine((b) => totalMenit(b.segmen) <= MAKS_TOTAL_MENIT, {
+    message: "INVALID_TIME_RANGE",
+    path: ["segmen"],
+  });
+export type BuatMejaBody = z.infer<typeof BuatMejaBody>;
+
+/** PATCH /api/meja/:id — hanya saat status terjadwal. Mengirim `segmen` = mengganti seluruh rundown. */
+export const UbahMejaBody = z.object({
+  mapel: z.string().min(1).max(60).optional(),
+  topik: z.string().min(1).max(120).optional(),
+  mulaiRencana: Timestamp.optional(),
+  segmen: z.array(SegmenRencana).min(1).max(20).optional(),
+  tempatId: Id.optional(),
+  patokanTeks: z.string().max(200).nullable().optional(),
+  patokanFotoPath: z.string().nullable().optional(),
+  suasana: z.string().max(60).nullable().optional(),
+  cohostId: Id.nullable().optional(),
+});
+
+export const BatalMejaBody = z.object({ alasan: z.string().max(200).optional() });
+
+/** POST /api/meja/:id/segmen — Host menambah satu segmen di akhir, boleh saat Meja berjalan. */
+export const TambahSegmenBody = SegmenRencana;
+
+/** POST /api/meja/:id/segmen/:segmenId/lewati — tandai segmen yang BELUM berjalan sebagai dilewati. */
+export const LewatiSegmenRespons = z.object({ segmen: z.array(Segmen) });
+
+// ---------- Check-in & jam ----------
+
+/** GET /api/meja/:id/qr (Host/co-host). Isi QR = token saja. Minta ulang sebelum berlakuSampai. */
+export const QrRespons = z.object({ token: z.string(), berlakuSampai: Timestamp });
+
+/** POST /api/meja/:id/checkin */
+export const CheckinBody = z.object({ token: z.string().min(10) });
+export const CheckinRespons = z.object({ saya: SayaDiMeja, jam: JamMeja });
+
+/**
+ * POST /api/meja/:id/clock (Host/co-host)
+ * - mulai: segmen pertama yang tidak dilewati mulai berjalan
+ * - berikutnya: segmen aktif selesai, segmen berikutnya mulai; jika tidak ada lagi → Meja selesai
+ * - jeda / lanjut: istirahat mendadak di luar rundown
+ * - selesai: akhiri Meja sekarang
+ */
+export const JamBody = z.object({ aksi: AksiJamMeja });
+export const JamRespons = z.object({ jam: JamMeja, segmen: z.array(Segmen) });
+
+/** POST /api/meja/:id/leave (Pulang duluan) */
+export const PulangRespons = z.object({ durasiDetik: z.number().int(), sesiId: Id });
+
+// ---------- Realtime ----------
+
+/**
+ * Event di channel Supabase Realtime `meja:<id>` (Broadcast).
+ * Dikirim oleh route handler SETELAH database berhasil di-update.
+ */
+export const MejaRealtimeEvent = z.discriminatedUnion("tipe", [
+  /** Setiap aksi jam (mulai, berikutnya, jeda, lanjut, selesai): kirim jam + seluruh segmen. */
+  z.object({ tipe: z.literal("jam"), jam: JamMeja, segmen: z.array(Segmen) }),
+  /** Rundown berubah tanpa aksi jam (segmen dilewati atau ditambah). */
+  z.object({ tipe: z.literal("segmen"), segmen: z.array(Segmen) }),
+  z.object({ tipe: z.literal("checkin"), profil: ProfilRingkas, checkinAt: Timestamp, jumlahHadir: z.number().int() }),
+  z.object({ tipe: z.literal("pulang"), profilId: Id, pulangAt: Timestamp }),
+  z.object({ tipe: z.literal("dikeluarkan"), profilId: Id }),
+  z.object({ tipe: z.literal("dibatalkan"), alasan: z.string().nullable() }),
+]);
+export type MejaRealtimeEvent = z.infer<typeof MejaRealtimeEvent>;
+
+// ---------- Review (P1) ----------
+
+export const SegmenReview = z.object({
+  aktivitas: AktivitasRundown,
+  catatan: z.string().nullable(),
+  rencanaDetik: z.number().int(),
+  realitaDetik: z.number().int().nullable(), // null jika dilewati
+  status: z.enum(["selesai", "dilewati"]),
+});
+
+/** GET /api/meja/:id/review */
+export const ReviewMeja = z.object({
+  mejaId: Id,
+  status: z.enum(["selesai", "dibatalkan"]),
+  jumlahHadir: z.number().int(),
+  rencanaDetik: z.number().int(),
+  realisasiDetik: z.number().int(), // waktu belajar (tanpa istirahat & jeda)
+  totalBersamaDetik: z.number().int(), // jumlah waktu semua peserta
+  waktuSayaDetik: z.number().int().nullable(), // null jika saya tidak check-in
+  perSegmen: z.array(SegmenReview), // grafik "Rencana vs realita per segmen"
+  pesertaHadir: z.array(ProfilRingkas),
+  catatanHost: z.string().nullable(),
+  kalimat: z.array(z.object({ profil: ProfilRingkas, kalimat: z.string() })),
+  ringkasanAi: z.string().nullable(), // P2
+});
+export type ReviewMeja = z.infer<typeof ReviewMeja>;
+
+/** PATCH /api/meja/:id/review — Host mengirim catatanHost, peserta mengirim kalimat. */
+export const ReviewBody = z.union([
+  z.object({ catatanHost: z.string().min(1).max(2000) }),
+  z.object({ kalimat: z.string().min(1).max(200) }),
+]);

@@ -1,0 +1,125 @@
+/** Kontrak Dev 2: Grup, anggota, permintaan gabung, Rak, leaderboard. */
+import { z } from "zod";
+import { Id, Timestamp } from "./common";
+import { ProfilRingkas } from "./akun";
+import { JenisRak, PeranGrup, StatusPermintaan, VisibilitasGrup } from "./enums";
+
+// ---------- Objek bersama ----------
+
+export const GrupRingkas = z.object({
+  id: Id,
+  nama: z.string(),
+  fotoUrl: z.string().url().nullable(),
+  visibilitas: VisibilitasGrup,
+  jumlahAnggota: z.number().int(),
+});
+export type GrupRingkas = z.infer<typeof GrupRingkas>;
+
+/**
+ * Status keanggotaan pengguna yang sedang login terhadap satu Grup.
+ * DIPAKAI DEV 3 & DEV 4: tampilkan tombol Buka Meja hanya jika bolehBukaMeja = true,
+ * dan tampilkan alamat persis hanya jika isAnggota = true.
+ */
+export const KeanggotaanSaya = z.object({
+  isAnggota: z.boolean(),
+  peran: PeranGrup.nullable(),
+  bolehBukaMeja: z.boolean(), // owner selalu true
+  permintaanPending: z.boolean(),
+});
+export type KeanggotaanSaya = z.infer<typeof KeanggotaanSaya>;
+
+export const GrupDetail = GrupRingkas.extend({
+  deskripsi: z.string().nullable(),
+  owner: ProfilRingkas,
+  inviteCode: z.string().nullable(), // hanya terisi untuk Owner
+  saya: KeanggotaanSaya,
+  dibuatAt: Timestamp,
+});
+export type GrupDetail = z.infer<typeof GrupDetail>;
+
+export const Anggota = z.object({
+  profil: ProfilRingkas,
+  peran: PeranGrup,
+  bolehBukaMeja: z.boolean(),
+  joinedAt: Timestamp,
+});
+
+// ---------- Body ----------
+
+export const BuatGrupBody = z.object({
+  nama: z.string().min(3).max(60),
+  deskripsi: z.string().max(300).optional(),
+  fotoPath: z.string().optional(), // path Supabase Storage
+  visibilitas: VisibilitasGrup,
+});
+export const UbahGrupBody = BuatGrupBody.partial();
+
+export const GabungKodeBody = z.object({ code: z.string().min(6).max(32) });
+export const PermintaanBody = z.object({ pesan: z.string().min(1).max(300) });
+export const PutuskanPermintaanBody = z.object({ status: z.enum(["diterima", "ditolak"]) });
+export const TambahAnggotaBody = z.object({ username: z.string() });
+export const UbahAnggotaBody = z.object({ bolehBukaMeja: z.boolean() });
+
+export const Permintaan = z.object({
+  id: Id,
+  profil: ProfilRingkas,
+  pesan: z.string(),
+  status: StatusPermintaan,
+  dibuatAt: Timestamp,
+});
+
+// ---------- Rak ----------
+
+export const RAK_MAKS_BYTE = 10 * 1024 * 1024;
+export const RAK_MIME_DIIZINKAN = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+] as const;
+
+export const RakItem = z.object({
+  id: Id,
+  jenis: JenisRak,
+  judul: z.string(),
+  url: z.string().url().nullable(), // jenis link
+  fileUrl: z.string().url().nullable(), // jenis file: signed URL berumur pendek
+  mime: z.string().nullable(),
+  ukuranByte: z.number().int().nullable(),
+  uploader: ProfilRingkas,
+  dibuatAt: Timestamp,
+});
+
+export const TambahLinkBody = z.object({ jenis: z.literal("link"), judul: z.string().min(1).max(100), url: z.string().url() });
+export const MintaUploadBody = z.object({
+  namaFile: z.string().min(1).max(200),
+  mime: z.enum(RAK_MIME_DIIZINKAN),
+  ukuran: z.number().int().positive().max(RAK_MAKS_BYTE),
+});
+export const MintaUploadRespons = z.object({ uploadUrl: z.string().url(), storagePath: z.string() });
+export const CatatFileBody = z.object({
+  judul: z.string().min(1).max(100),
+  storagePath: z.string(),
+  ukuran: z.number().int().positive().max(RAK_MAKS_BYTE),
+  mime: z.enum(RAK_MIME_DIIZINKAN),
+});
+
+// ---------- Leaderboard ----------
+
+export const LeaderboardQuery = z.object({ range: z.enum(["week", "all"]).default("week") });
+export const BarisLeaderboard = z.object({
+  peringkat: z.number().int(),
+  profil: ProfilRingkas,
+  detik: z.number().int(),
+  jumlahMeja: z.number().int(),
+  isSaya: z.boolean(),
+});
+export const Leaderboard = z.object({
+  range: z.enum(["week", "all"]),
+  mulai: Timestamp.nullable(), // Senin 00:00 WIB untuk week; null untuk all
+  baris: z.array(BarisLeaderboard),
+});

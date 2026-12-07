@@ -1,6 +1,6 @@
 # Semeja — PRD
 
-Per 6 Desember 2026. Semeja MVP dibangun oleh 5 developer dalam 1 minggu dengan Next.js + TypeScript (Vercel) dan Supabase. Aturan produk yang detail ada di [Spesifikasi MVP](spesifikasi-mvp.md).
+Per 6 Desember 2026. Semeja MVP dibangun oleh 5 developer dalam 1 minggu dengan Next.js + TypeScript (Vercel), Sequelize + PostgreSQL (di-hosting Supabase), serta Supabase Auth, Storage, dan Realtime. Aturan produk yang detail ada di [Spesifikasi MVP](spesifikasi-mvp.md).
 
 ## Latar belakang & tujuan
 
@@ -44,22 +44,25 @@ Komunitas uji pertama: English club di Jakarta Selatan.
 | US-12 | Peserta | Pulang duluan | Waktunya berhenti dihitung saat tombol ditekan | P0 |
 | US-13 | Sistem | Menutup atau membatalkan Meja otomatis | Selesai 60 menit setelah jam selesai rencana jika Host belum menekan Selesai; batal jika 30 menit setelah jam mulai tidak ada check-in; peserta diberi notifikasi | P0 |
 | US-14 | Pengguna | Memblokir dan melaporkan | Blokir di profil dan Meja; yang diblokir tidak melihat Meja dan profil pemblokir. Laporan (anggota, Meja, item Rak) dikirim ke Owner Grup terkait; Owner tidak bisa dilaporkan | P0 |
-| US-22 | Host | Menyiapkan Flashcard untuk segmen | Buat kartu manual (depan · belakang); setelah disimpan final, hanya bisa dihapus dan dibuat ulang sebelum segmen mulai; peserta membuka dan membalik kartu di HP | P0 |
-| US-23 | Host | Menyiapkan Quiz untuk segmen | Soal pilihan ganda manual (2–4 pilihan, 1 benar, pembahasan opsional); bisa diedit sampai segmen mulai | P0 |
+| US-22 | Host | Menyiapkan Flashcard untuk segmen | Buat dan edit kartu manual (depan · belakang) sebelum Meja dimulai atau jam mulai rencana lewat; peserta membuka dan membalik kartu di HP | P0 |
+| US-23 | Host | Menyiapkan Quiz untuk segmen | Soal pilihan ganda manual (2–4 pilihan, 1 benar, pembahasan opsional); bisa diedit sebelum Meja dimulai atau jam mulai rencana lewat | P0 |
 | US-24 | Peserta | Mengerjakan Quiz di Meja | Hanya peserta yang sudah check-in; tiap soal dijawab sekali; saat segmen berganti quiz ditutup dan semua peserta melihat skor tiap peserta + pembahasan | P0 |
+| US-27 | Host | Menyiapkan dan menampilkan Presentasi | Slide (judul + 1–6 poin + catatan pembicara) dibuat/diedit manual sebelum Meja dimulai atau jam mulai rencana lewat; saat segmen berjalan Host menekan Next/Prev dan layar semua peserta ikut pindah dalam 2 detik | P0 |
+| US-28 | Host | Menyiapkan dan menjalankan Bedah soal | Soal + jawaban ditulis manual sebelum Meja dimulai atau jam mulai rencana lewat; saat berjalan soal tampil satu per satu (tersinkron), jawaban tersembunyi sampai Host menekan "Tampilkan jawaban" | P0 |
+| US-29 | Host | Menyiapkan dan menjalankan Diskusi | Teks pemantik ditulis manual sebelum Meja dimulai atau jam mulai rencana lewat; saat berjalan pemantik tampil satu per satu (tersinkron) | P0 |
 | US-15 | Peserta | Melihat Review Meja | Jumlah hadir, rencana vs realisasi, grafik rencana vs realita per segmen, total jam bersama, waktuku, catatan Host, 1 kalimat tiap peserta | P1 |
 | US-16 | Anggota | Berbagi materi di Rak | Link dan file (PDF/gambar/dokumen, maks. 10 MB); hanya anggota bisa membuka | P1 |
 | US-17 | Anggota | Melihat leaderboard Grup | Mingguan (reset Senin) dan sepanjang waktu; hanya waktu Meja grup itu | P1 |
 | US-18 | Owner | Menangani laporan di Grup | Daftar laporan Grup; tindakan abaikan, hapus konten (item Rak/batalkan Meja), atau bekukan pengguna 3 hari (tidak bisa gabung/check-in Meja Grup itu); bisa membatalkan pembekuan lebih awal | P1 |
 | US-25 | Host | Melampirkan materi dari Rak ke Meja | Pilih item Rak Grup di form/halaman Meja; peserta membukanya dari halaman Meja | P1 |
-| US-26 | Host | Generate Flashcard & Quiz dengan AI | Dari topik yang diketik Host; flashcard hasil AI langsung final (tidak bisa diedit); quiz hasil AI bisa diedit sebelum disimpan | P1 |
+| US-26 | Host | Generate konten Challenge dengan AI | Dari topik yang diketik Host: kartu Flashcard, soal Quiz, slide Presentasi, pemantik Diskusi, dan Bedah soal (AI menjawab soal dari Host, atau membuat soal + jawaban dari topik). Hasil selalu draf yang bisa diedit sebelum disimpan | P1 |
 | US-19 | Pengguna | Menerima notifikasi | Meja baru di Grup, permintaan gabung, Meja batal | P1 |
 | US-20 | Host | Dibantu AI | Saran rundown dan ringkasan materi di Review | P2 |
 | US-21 | Pengguna | Ikut liga mingguan | 20 orang per liga, 5 teratas naik, 5 terbawah turun | P2 |
 
 ## Ruang lingkup & prioritas
 
-- **P0 (hari 2–4), wajib untuk demo:** US-01 sampai US-14, US-22 sampai US-24.
+- **P0 (hari 2–4), wajib untuk demo:** US-01 sampai US-14, US-22 sampai US-24, US-27 sampai US-29.
 - **P1 (hari 5–6):** US-15 sampai US-19, US-25, US-26.
 - **P2 (hari 6–7, jika sempat):** US-20, US-21, dan highlight "Meja paling ramai minggu ini".
 - **Di luar MVP:** Meja tanpa Grup, chat, batas kapasitas Meja, verifikasi identitas, anti-curang timer, pengguna di bawah 18 tahun, aplikasi native.
@@ -82,9 +85,11 @@ Target ini perkiraan awal untuk uji coba di satu kota, bukan untuk demo bootcamp
 | Risiko | Dampak | Mitigasi |
 | --- | --- | --- |
 | Peta kosong saat rilis | Orang menutup aplikasi | Demo: data contoh 10–15 Grup/Meja di Jaksel. Rilis: kafe mitra + Meja rutin tim |
-| Orang asing bertemu langsung | Masalah keamanan | Hanya 18+, Meja publik hanya di tempat umum, alamat privat dilindungi RLS, blokir, laporan ke Owner, pembekuan 3 hari |
+| Orang asing bertemu langsung | Masalah keamanan | Hanya 18+, Meja publik hanya di tempat umum, alamat privat disaring di server, blokir, laporan ke Owner, pembekuan 3 hari |
 | Tidak ada admin platform | Owner atau Grup yang bermasalah tidak bisa ditindak siapa pun | Diterima untuk MVP; anggota memblokir dan keluar dari Grup. Pertimbangkan jalur laporan ke tim Semeja sebelum rilis publik |
 | Tanggal lahir bisa dipalsukan | Pengguna di bawah umur lolos | Diterima untuk MVP; verifikasi menyusul |
 | Timer dibiarkan jalan | Leaderboard tidak adil | Leaderboard hanya dari waktu Meja (butuh check-in QR) |
 | Waktu 1 minggu | Fitur tidak selesai | Urutan P0 → P1 → P2; alur inti selesai lebih dulu |
+| Cek izin terlewat di API route | Data privat (alamat, Rak, kunci quiz) bisa bocor karena Sequelize melewati RLS | Satu helper izin bersama per fitur, RLS tanpa policy untuk menutup akses anon key, review PR wajib cek izin |
+| Banyak fitur AI dalam 1 minggu | Fitur Challenge tidak selesai | Semua konten bisa diisi manual (P0); AI di P1 lewat satu helper bersama |
 | Batas paket gratis | Supabase tertidur setelah 7 hari tanpa aktivitas; kuota Geoapify | Buka project sebelum demo; pantau pemakaian kredit Geoapify dan batasi permintaan |

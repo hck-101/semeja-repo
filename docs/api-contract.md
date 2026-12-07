@@ -21,12 +21,12 @@ Kontrak ini melengkapi [daftar endpoint](api.md) dengan bentuk data persis untuk
 | `grup.ts` | Dev 2 | `GrupRingkas`, `GrupDetail`, `KeanggotaanSaya` (+ `dibekukanSampai`), Rak, `RakItemRingkas`, `Leaderboard` | Dev 3, Dev 4 |
 | `tempat.ts` | Dev 4 | `Tempat`, `AreaPrivat`, `LokasiMeja`, `SaranTempat`, `ResolvePlaceBody`, `TIPE_TEMPAT_UMUM` | Dev 3 |
 | `meja.ts` | Dev 3 | `MejaRingkas`, `MejaDetail` (+ `materi`), `JamMeja`, `Segmen` (+ `jumlahKonten`), body Meja & segmen, `MejaRealtimeEvent`, `ReviewMeja` | Dev 1, Dev 2, Dev 4, Dev 5 |
-| `challenge.ts` | Dev 5 | Flashcard (`SetFlashcard`, `SimpanFlashcardBody`, `GenerateFlashcardBody`) dan Quiz (`Soal`, `SoalPeserta`, `QuizRespons`, `SimpanQuizBody`, `GenerateQuizBody`, `JawabBody`, `HasilQuiz`) | Dev 3, Dev 1 |
+| `challenge.ts` | Dev 5 (+ Dev 1, Dev 4) | Konten lima Challenge: `SimpanKontenBody`, `GenerateKontenBody`, `KontenSegmen`, `kontenTerkunci()`, `TampilanBody`, quiz (`JawabQuizBody`, `HasilQuiz`) | Dev 1, Dev 3, Dev 4, Dev 5 |
 | `clock.ts` | Dev 3 | `detikMeja`, `detikPeserta`, `detikSegmen`, `segmenBerikutnya`, `terapkanAksi`, `AKSI_SAH` | Dev 1, Dev 3 |
 | `discover.ts` | Dev 4 | Query dan respons peta/daftar | Dev 4 |
 | `moderasi.ts` | Dev 2, Dev 4, Dev 5 | Notifikasi, blokir, laporan ke Owner, `TindakLaporanBody`, `Pembekuan`, AI (P2) | Semua |
 
-Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contracts` di `tsconfig.json`.
+Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contracts` di `tsconfig.json`. Model Sequelize (`src/models`) tidak dikirim mentah ke klien: route handler mengubahnya ke bentuk kontrak ini.
 
 ## Format respons
 
@@ -79,8 +79,9 @@ Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contract
 | `BLOCKED` | 404 | Saling blokir; sengaja 404 supaya tidak bocor |
 | `FROZEN_IN_GROUP` | 403 | Dibekukan Owner: tidak bisa gabung/check-in/buka Meja di Grup ini |
 | `SEGMENT_TYPE_MISMATCH` | 422 | Endpoint flashcard ke segmen non-flashcard, atau quiz ke segmen non-quiz |
-| `CONTENT_LOCKED` | 409 | Mengubah flashcard/quiz setelah segmen mulai, atau menyimpan flashcard saat set sudah ada |
-| `QUIZ_NOT_OPEN` | 403 | Peserta membuka/menjawab quiz sebelum segmen mulai atau belum check-in |
+| `CONTENT_LOCKED` | 409 | Mengubah konten Challenge setelah Meja dimulai atau jam mulai rencana lewat |
+| `CONTENT_NOT_OPEN` | 403 | Peserta membuka konten/menjawab quiz sebelum segmen mulai atau belum check-in |
+| `SEGMENT_NOT_RUNNING` | 409 | Next/Prev atau buka jawaban saat segmen tidak sedang berjalan |
 | `QUIZ_CLOSED` / `QUIZ_ALREADY_ANSWERED` | 409 | Menjawab setelah segmen selesai / menjawab soal yang sama dua kali |
 | `CANNOT_REPORT_OWNER` | 422 | Melaporkan Owner Grup (tidak ada yang menangani, ADR-0012) |
 | `AI_UNAVAILABLE` | 503 | Layanan AI gagal |
@@ -227,9 +228,9 @@ Form Buka Meja di Grup publik menonaktifkan tempat dengan `isPublik: false` dan 
   "patokanTeks": "Meja panjang dekat jendela, lt. 2", "patokanFotoUrl": null, "suasana": "Diskusi aktif",
   "segmen": [
     { "id": "sg-1...", "urutan": 1, "aktivitas": "diskusi", "catatan": "Perkenalan", "durasiRencanaMenit": 30,
-      "mulaiRencana": "2026-12-13T06:00:00.000Z", "status": "menunggu", "mulaiAt": null, "selesaiAt": null, "jedaDetik": 0, "jumlahKonten": 0 },
+      "mulaiRencana": "2026-12-13T06:00:00.000Z", "status": "menunggu", "mulaiAt": null, "selesaiAt": null, "jedaDetik": 0, "topik": null, "jumlahKonten": 0, "sumberKonten": null, "indeksTampil": 0 },
     { "id": "sg-3...", "urutan": 3, "aktivitas": "flashcard", "catatan": null, "durasiRencanaMenit": 20,
-      "mulaiRencana": "2026-12-13T06:40:00.000Z", "status": "menunggu", "mulaiAt": null, "selesaiAt": null, "jedaDetik": 0, "jumlahKonten": 15 }
+      "mulaiRencana": "2026-12-13T06:40:00.000Z", "status": "menunggu", "mulaiAt": null, "selesaiAt": null, "jedaDetik": 0, "topik": "Vocabulary for describing places", "jumlahKonten": 15, "sumberKonten": "ai", "indeksTampil": 0 }
   ],
   "materi": [
     { "id": "rk-7...", "jenis": "file", "judul": "IELTS Speaking Part 2 cue cards", "url": null,
@@ -351,45 +352,57 @@ GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini
 
 `mulai` = Senin 00:00 WIB dalam UTC.
 
-### 11. Flashcard (Dev 5)
+### 11. Konten Challenge (Dev 5, Dev 1, Dev 4)
+
+Satu bentuk untuk kelima Challenge: `SimpanKontenBody` dan `KontenSegmen`, dibedakan oleh `aktivitas` (ADR-0015).
 
 ```jsonc
-// POST /api/segmen/sg-3.../flashcards   (manual; final setelah disimpan)
-{ "kartu": [ { "depan": "Elaborate", "belakang": "Menjelaskan lebih rinci" }, { "depan": "Concise", "belakang": "Singkat dan jelas" } ] }
-// 201
-{ "data": { "segmenId": "sg-3...", "sumber": "manual", "dibuatAt": "...",
-  "kartu": [ { "id": "k-1...", "urutan": 1, "depan": "Elaborate", "belakang": "Menjelaskan lebih rinci" } ] } }
-// 409 CONTENT_LOCKED jika set sudah ada (DELETE dulu) atau segmen sudah mulai
+// POST /api/segmen/sg-6.../konten/generate   (P1) → DRAF, belum disimpan
+{ "aktivitas": "presentasi", "topik": "Cara menjawab pertanyaan 'Tell me about yourself'", "jumlahSlide": 4 }
+{ "data": { "draf": { "aktivitas": "presentasi", "sumber": "ai", "slide": [
+  { "judul": "Struktur jawaban", "poin": ["Present: peran sekarang", "Past: pengalaman relevan", "Future: kenapa posisi ini"], "catatanPembicara": null }
+] } } }
 
-// POST /api/segmen/sg-3.../flashcards/generate   (P1; hasil AI langsung disimpan, tidak bisa diedit)
-{ "topik": "IELTS speaking: vocabulary for describing places", "jumlah": 15 }
-// 201 → SetFlashcard dengan "sumber": "ai"
+// PUT /api/segmen/sg-6.../konten   (simpan draf yang sudah diedit, atau tulisan manual)
+{ "aktivitas": "presentasi", "sumber": "ai", "slide": [
+  { "judul": "Struktur jawaban", "poin": ["Present", "Past", "Future"], "catatanPembicara": "Beri contoh jawaban 1 menit" } ] }
+// 200 → KontenSegmen · 409 CONTENT_LOCKED jika Meja sudah mulai atau jam mulai rencana lewat
+
+// Bedah soal, cara 2: Host menulis soal, AI menulis jawabannya
+{ "aktivitas": "bedah_soal", "cara": { "mode": "jawab", "soal": ["Describe a place you visited recently. You should say: ..."] } }
+// Bedah soal, cara 3: Host hanya mengetik topik
+{ "aktivitas": "bedah_soal", "cara": { "mode": "topik", "topik": "IELTS speaking part 2: describing a person", "jumlah": 2 } }
+// Bedah soal, cara 1 (semua manual): langsung PUT
+{ "aktivitas": "bedah_soal", "sumber": "manual", "item": [ { "soal": "...", "jawaban": "..." } ] }
+
+// Diskusi
+{ "aktivitas": "diskusi", "topik": "Remote work vs office", "jumlah": 5 }
+// → draf { "aktivitas": "diskusi", "sumber": "ai", "pemantik": [ { "teks": "Apa satu hal yang hilang saat bekerja dari rumah?" } ] }
 ```
 
-Tidak ada endpoint edit kartu. Untuk mengganti, Host menekan **Hapus set** (`DELETE`) lalu membuat ulang, selama segmen masih `menunggu`.
+**Yang dilihat peserta** (`GET /api/segmen/:segmenId/konten`, hanya saat segmen berjalan/selesai):
 
-### 12. Quiz (Dev 5)
+| Aktivitas | Disaring dari peserta |
+| --- | --- |
+| Flashcard | — (semua kartu terlihat) |
+| Quiz | `jawabanBenar` dan `pembahasan` sampai quiz ditutup (bentuk `SoalQuizPeserta`) |
+| Presentasi | `catatanPembicara` |
+| Bedah soal | `jawaban` = `null` untuk soal yang belum dibuka (`dibuka: false`) |
+| Diskusi | — |
+
+Presentasi, Bedah soal, dan Diskusi punya `indeksTampil`. Host memanggil `POST /api/segmen/:segmenId/tampilan` dengan `{ "indeks": 2 }`; server menyimpannya di `meja_segmen.indeks_tampil` lalu menyiarkan event `tampilan`, sehingga semua layar peserta pindah. Peserta yang baru membuka halaman mengambil `indeksTampil` terbaru lewat GET.
+
+Batas edit dihitung dengan `kontenTerkunci(meja, now)` dari `challenge.ts`: terkunci jika status Meja bukan `terjadwal` atau `now >= mulaiRencana`.
+
+### 12. Quiz saat berjalan (Dev 5)
 
 ```jsonc
-// POST /api/segmen/sg-5.../quiz/generate   (P1) → draf, BELUM disimpan
-{ "topik": "Present perfect vs past simple", "jumlah": 5 }
-{ "data": { "draf": [ { "pertanyaan": "She ___ in Jakarta since 2020.", "pilihan": ["lives", "has lived", "lived", "is living"],
-                         "jawabanBenar": 1, "pembahasan": "Since + titik waktu → present perfect." } ] } }
-
-// PUT /api/segmen/sg-5.../quiz   (manual, atau draf AI yang sudah diedit Host)
-{ "sumber": "ai", "soal": [ { "pertanyaan": "She ___ in Jakarta since 2020.", "pilihan": ["lives", "has lived", "lived", "is living"],
-                              "jawabanBenar": 1, "pembahasan": "Since + titik waktu → present perfect." } ] }
-
-// GET /api/segmen/sg-5.../quiz   sebagai peserta, saat segmen berjalan (tanpa kunci)
-{ "data": { "tampilan": "peserta", "soal": [ { "id": "q-1...", "urutan": 1, "pertanyaan": "She ___ in Jakarta since 2020.",
-             "pilihan": ["lives", "has lived", "lived", "is living"], "jawabanSaya": null } ] } }
-
 // POST /api/segmen/sg-5.../quiz/jawab
 { "soalId": "q-1...", "pilihan": 1 }
 { "data": { "terjawab": 1, "total": 5 } }      // sengaja tidak memberi tahu benar/salah
 
 // GET /api/segmen/sg-5.../quiz/hasil   setelah Host pindah segmen
-{ "data": { "segmenId": "sg-5...", "totalSoal": 5,
+{ "data": { "segmenId": "sg-5...", "totalSoal": 5, "ditutupAt": "2026-12-13T07:05:00.000Z",
   "skor": [ { "peringkat": 1, "profil": { "id": "c3d4...", "username": "budi", "nama": "Budi" }, "benar": 5, "isSaya": false },
             { "peringkat": 2, "profil": { "id": "e5f6...", "username": "kamu", "nama": "Kamu" }, "benar": 4, "isSaya": true } ],
   "soal": [ { "id": "q-1...", "urutan": 1, "pertanyaan": "...", "pilihan": ["..."], "jawabanBenar": 1,
@@ -426,6 +439,8 @@ Channel Supabase Realtime **Broadcast** `meja:<id>`. Route handler mengirim even
 { "tipe": "dikeluarkan", "profilId": "c3d4..." }
 { "tipe": "dibatalkan", "alasan": "Host sakit" }
 { "tipe": "quiz_progres", "segmenId": "sg-5...", "selesaiMenjawab": 3, "jumlahHadir": 5 }
+{ "tipe": "tampilan", "segmenId": "sg-6...", "indeks": 2 }
+{ "tipe": "jawaban_dibuka", "segmenId": "sg-7...", "itemId": "bs-1...", "jawaban": "..." }
 ```
 
 Saat Host menekan "Lanjut" dari segmen Quiz, event `jam` menandai segmen itu `selesai`; klien peserta lalu memanggil `GET /api/segmen/:segmenId/quiz/hasil`.

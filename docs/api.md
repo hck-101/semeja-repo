@@ -6,7 +6,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 
 - **Base URL:** `/api` (Next.js Route Handlers di Vercel). Semua body dan respons berupa JSON.
 - **Auth:** login/daftar lewat Supabase Auth di klien. Setiap request ke `/api` mengirim header `Authorization: Bearer <access_token>`; server memverifikasi token dengan Supabase.
-- **Baca langsung vs API:** data yang aman dengan RLS (daftar topik sendiri, notifikasi, profil publik) boleh dibaca langsung dengan `supabase-js`. Semua aksi yang punya aturan bisnis (cek usia, izin Host, check-in, jam Meja, upload) wajib lewat `/api`.
+- **Akses data:** semua data aplikasi dibaca dan ditulis lewat `/api` dengan **Sequelize** (ADR-0014). Klien tidak membaca tabel langsung; `supabase-js` di klien hanya untuk login, upload file ke signed URL, dan mendengarkan Realtime. Karena Sequelize melewati RLS, setiap route **wajib** mengecek izin sendiri (anggota, Owner, Host, dibekukan, alamat privat).
 - **Respons sukses:** `{ "data": ... }`. Daftar berhalaman: `{ "data": [...], "nextCursor": "..." }`.
 - **Respons error:** `{ "error": { "code": "MEJA_NOT_STARTED", "message": "..." } }` dengan status 400 validasi, 401 belum login, 403 tidak berizin, 404 tidak ditemukan, 409 konflik status, 422 aturan bisnis dilanggar, 429 terlalu sering.
 - **Waktu:** ISO 8601 UTC di API; ditampilkan dalam WIB di klien.
@@ -59,7 +59,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | --- | --- | --- | --- | --- |
 | GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?` | Proxy Geoapify Address Autocomplete, dibatasi ke Indonesia; sessionToken opsional untuk kompatibilitas klien | P0 |
 | POST | `/api/places/resolve` | `{ placeId, sessionToken? }` | Autentikasi, cek cache `tempat`, ambil Place Details bila perlu, geocode pusat kecamatan, simpan hasil dan kembalikan kategori/`isPublik` | P0 |
-| POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?, materiRakIds?` | Hanya Owner/anggota berizin. Pengguna yang dibekukan di Grup ini → 403 `FROZEN_IN_GROUP`. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
+| POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?, topik?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?, materiRakIds?` | Hanya Owner/anggota berizin. Pengguna yang dibekukan di Grup ini → 403 `FROZEN_IN_GROUP`. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
 | GET | `/api/meja/:id` | — | Detail Meja. Non-anggota Grup privat: alamat diganti area kecamatan | P0 |
 | PATCH | `/api/meja/:id` | field form, termasuk `materiRakIds` | Host/co-host; hanya saat status `terjadwal`. `materiRakIds` (P1) mengganti seluruh daftar materi; item harus dari Rak Grup yang sama | P0 |
 | POST | `/api/meja/:id/cancel` | `alasan?` | Host; status → `dibatalkan`; notifikasi ke peserta | P0 |
@@ -75,23 +75,21 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | GET | `/api/meja/:id/review` | — | Hadir, rencana vs realisasi, rencana vs realita per segmen, total jam bersama, waktuku, catatan Host, kalimat peserta | P1 |
 | PATCH | `/api/meja/:id/review` | `catatanHost` (Host) atau `kalimat` (peserta) | Hanya setelah status `selesai` | P1 |
 
-## Challenge: Flashcard & Quiz
+## Challenge: konten segmen
 
-`:segmenId` harus segmen dengan aktivitas yang sesuai; jika tidak → 422 `SEGMENT_TYPE_MISMATCH`. Mengubah isi segmen yang sudah mulai → 409 `CONTENT_LOCKED`.
+Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Challenge; `aktivitas` di body harus sama dengan aktivitas segmen, jika tidak → 422 `SEGMENT_TYPE_MISMATCH`. Konten **terkunci** begitu Meja dimulai atau jam mulai rencana lewat → 409 `CONTENT_LOCKED`.
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/segmen/:segmenId/flashcards` | — | Kartu set ini; peserta Meja dan Host | P0 |
-| POST | `/api/segmen/:segmenId/flashcards` | `kartu[]: { depan, belakang }` (1–50) | Host/co-host; simpan set manual. 409 `CONTENT_LOCKED` jika set sudah ada (hapus dulu) atau segmen sudah mulai. Tidak ada endpoint edit | P0 |
-| DELETE | `/api/segmen/:segmenId/flashcards` | — | Host/co-host; hapus seluruh set, hanya saat segmen `menunggu` | P0 |
-| POST | `/api/segmen/:segmenId/flashcards/generate` | `topik, jumlah` (5–30) | Host/co-host; AI membuat set dan langsung menyimpannya sebagai final (sumber `ai`). Aturan sama dengan POST manual | P1 |
-| GET | `/api/segmen/:segmenId/quiz` | — | Host/co-host: soal lengkap + kunci. Peserta: soal tanpa kunci saat segmen `berjalan`, plus jawabanku; 403 sebelum segmen mulai | P0 |
-| PUT | `/api/segmen/:segmenId/quiz` | `soal[]: { pertanyaan, pilihan[2–4], jawabanBenar, pembahasan? }` (1–30) | Host/co-host; mengganti seluruh soal. Hanya saat segmen `menunggu` | P0 |
-| POST | `/api/segmen/:segmenId/quiz/generate` | `topik, jumlah` (5–20) | Host/co-host; AI mengembalikan **draf** soal (belum disimpan) untuk diedit Host, lalu disimpan lewat PUT | P1 |
+| GET | `/api/segmen/:segmenId/konten` | — | Host/co-host: isi lengkap kapan saja. Peserta yang sudah check-in: saat segmen `berjalan`/`selesai`, dengan isi rahasia disaring (kunci & pembahasan quiz, catatan pembicara, jawaban bedah soal yang belum dibuka); sebelum itu 403 `CONTENT_NOT_OPEN` | P0 |
+| PUT | `/api/segmen/:segmenId/konten` | `SimpanKontenBody`: `{ aktivitas, sumber, kartu[] \| soal[] \| slide[] \| item[] \| pemantik[] }` | Host/co-host; mengganti seluruh konten segmen (dipakai untuk buat maupun edit) | P0 |
+| POST | `/api/segmen/:segmenId/konten/generate` | `GenerateKontenBody`: topik + jumlah per aktivitas; Bedah soal `cara.mode = jawab` (kirim soal) atau `topik` | Host/co-host; mengembalikan **draf** (belum disimpan) untuk diedit lalu disimpan lewat PUT. Gagal → 503 `AI_UNAVAILABLE` | P1 |
+| POST | `/api/segmen/:segmenId/tampilan` | `indeks` | Host/co-host; Next/Prev untuk Presentasi, Bedah soal, Diskusi saat segmen `berjalan` (409 `SEGMENT_NOT_RUNNING`). Menyiarkan event `tampilan` | P0 |
+| POST | `/api/segmen/:segmenId/bedah-soal/:itemId/buka` | — | Host/co-host; membuka jawaban satu soal saat segmen berjalan. Menyiarkan event `jawaban_dibuka` | P0 |
 | POST | `/api/segmen/:segmenId/quiz/jawab` | `soalId, pilihan` | Peserta yang sudah check-in, saat segmen `berjalan`. Sekali per soal (409 `QUIZ_ALREADY_ANSWERED`); setelah ditutup → 409 `QUIZ_CLOSED`. Respons tidak memberi tahu benar/salah | P0 |
-| GET | `/api/segmen/:segmenId/quiz/hasil` | — | Setelah segmen `selesai`: skor tiap peserta, soal + kunci + pembahasan, jawabanku | P0 |
+| GET | `/api/segmen/:segmenId/quiz/hasil` | — | Setelah segmen `selesai`/`dilewati`: skor tiap peserta, soal + kunci + pembahasan, jawabanku | P0 |
 
-**Realtime (bukan REST):** klien berlangganan channel Broadcast `meja:<id>`. Server mengirim event `jam` (jam Meja + seluruh segmen) setiap aksi Host, `segmen` saat segmen dilewati/ditambah, serta `checkin`, `pulang`, `dikeluarkan`, `dibatalkan`, dan `quiz_progres` (jumlah peserta yang sudah menjawab semua soal). Detik berjalan dihitung di klien dengan `src/contracts/clock.ts`.
+**Realtime (bukan REST):** klien berlangganan channel Broadcast `meja:<id>`. Server mengirim event `jam` (jam Meja + seluruh segmen) setiap aksi Host, `segmen` saat segmen dilewati/ditambah, serta `checkin`, `pulang`, `dikeluarkan`, `dibatalkan`, `quiz_progres` (jumlah peserta yang sudah menjawab semua soal), `tampilan` (Host pindah slide/soal/pemantik), dan `jawaban_dibuka` (jawaban Bedah soal dibuka). Event dikirim dari server dengan `supabaseAdmin.channel(...).send(...)` setelah transaksi Sequelize berhasil. Detik berjalan dihitung di klien dengan `src/contracts/clock.ts`.
 
 ## Peta/daftar, notifikasi, moderasi, AI & cron
 

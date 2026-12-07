@@ -2,49 +2,53 @@
 
 ## Pemegang fitur
 
-Setiap developer memegang fitur secara utuh (frontend, API, tabel, dan RLS-nya), supaya tidak saling menunggu.
+Setiap developer memegang fitur secara utuh: halaman, API route (termasuk **cek izin**, karena Sequelize melewati RLS), model Sequelize, dan file migrasinya (ADR-0014).
 
 | Dev | Fitur | User stories | Endpoint utama | Tabel |
 | --- | --- | --- | --- | --- |
-| Dev 1 | Akun & profil, timer solo, statistik, Review Meja, liga (P2) | US-01, 02, 03, 15, 21 | `/profile`, `/me`, `/users`, `/minat`, `/topics`, `/sessions`, `/stats`, `/meja/:id/review` | `profiles`, `minat`, `profile_minat`, `topics`, `study_sessions` |
+| Dev 1 | Akun & profil, timer solo, statistik, Review Meja, **Challenge Presentasi + penampil tersinkron**, liga (P2) | US-01, 02, 03, 15, 21, 27 | `/profile`, `/me`, `/users`, `/minat`, `/topics`, `/sessions`, `/stats`, `/meja/:id/review`, `/segmen/:id/tampilan` | `profiles`, `minat`, `profile_minat`, `topics`, `study_sessions`, `presentasi_slide` |
 | Dev 2 | Grup, anggota & izin, Rak, materi Meja dari Rak, leaderboard, penanganan laporan oleh Owner + pembekuan | US-04, 05, 06, 16, 17, 18, 25 | `/groups/*`, `/rak/*`, `/groups/:id/reports`, `/groups/:id/pembekuan` | `grup`, `grup_anggota`, `grup_permintaan`, `rak_item`, `meja_materi`, `grup_pembekuan`, view `leaderboard_grup` |
 | Dev 3 | Meja: buka, gabung, check-in QR, jam Meja realtime, pulang, batal, tutup otomatis | US-07, 09, 10, 11, 12, 13 | `/groups/:id/meja`, `/meja/*` | `meja`, `meja_segmen`, `meja_peserta`, fungsi `tutup_meja_otomatis` |
-| Dev 4 | Tempat (Geoapify), peta Leaflet, daftar & filter, notifikasi, rekomendasi | US-08, 19 | `/places/*`, `/discover/*`, `/notifications` | `tempat`, `notifikasi` |
-| Dev 5 | Fondasi (repo, Supabase, deploy, RLS), blokir & kirim laporan, Challenge Flashcard & Quiz (manual P0, AI P1), data dummy, AI P2 | US-14, 20, 22, 23, 24, 26 | `/blocks`, `POST /reports`, `/segmen/*`, `/ai/*` | `blokir`, `laporan`, `flashcards`, `quiz_soal`, `quiz_jawaban` |
+| Dev 4 | Tempat (Geoapify), peta Leaflet, daftar & filter, notifikasi, **Challenge Bedah soal & Diskusi**, rekomendasi (P2) | US-08, 19, 28, 29 | `/places/*`, `/discover/*`, `/notifications`, `/segmen/:id/bedah-soal/*` | `tempat`, `notifikasi`, `bedah_soal_item`, `diskusi_pemantik` |
+| Dev 5 | Fondasi (repo, **Sequelize + migrasi**, Supabase Auth/Storage/Realtime, deploy, RLS tanpa policy), blokir & kirim laporan, **endpoint konten Challenge bersama + helper AI**, Flashcard & Quiz, data dummy, AI P2 | US-14, 20, 22, 23, 24, 26 | `/blocks`, `POST /reports`, `/segmen/:id/konten*`, `/segmen/:id/quiz/*`, `/ai/*` | `blokir`, `laporan`, `flashcards`, `quiz_soal`, `quiz_jawaban` |
 
 **Titik temu antar-dev**
 
 - Dev 3 memakai pemilih tempat dari Dev 4 di form Buka Meja.
 - Dev 3 membuat baris `study_sessions` sumber Meja; Dev 1 menampilkannya di statistik dan Review.
 - Dev 2 menyediakan cek "anggota" dan "boleh buka Meja" yang dipakai Dev 3 dan Dev 4.
-- Dev 5 menyediakan helper auth, RLS dasar, dan komponen tombol Blokir/Laporkan untuk semua halaman.
+- Dev 5 menyediakan koneksi Sequelize (`src/lib/db.ts`), aturan migrasi (`db/README.md`), helper auth, dan komponen tombol Blokir/Laporkan untuk semua halaman.
+- Setiap dev menulis helper cek izin untuk fiturnya (misal Dev 2: `requireAnggota`, `requireOwner`; Dev 3: `requireHost`) dan memakainya di semua route; tidak ada RLS yang menangkap kelupaan.
 - Dev 2 menyediakan cek "sedang dibekukan" (`KeanggotaanSaya.dibekukanSampai`) yang dipakai Dev 3 saat gabung, check-in, dan buka Meja.
-- Dev 5 membuat komponen Flashcard dan Quiz (layar Host & peserta); Dev 3 memasangnya di kartu rundown saat segmen Flashcard/Quiz berjalan, dan memanggil penutupan quiz saat segmen berganti.
+- Dev 5 membuat endpoint `GET/PUT /api/segmen/:id/konten` dan `.../konten/generate` untuk kelima aktivitas (cek izin, kunci edit, transaksi simpan, helper AI), serta komponen Flashcard dan Quiz. Dev 1 dan Dev 4 menambahkan bagian aktivitasnya (model, validasi, prompt AI, editor, tampilan).
+- Dev 1 membuat **penampil tersinkron** (Next/Prev Host + ikut pindah lewat Realtime `tampilan`) yang dipakai ulang Dev 4 untuk Bedah soal dan Diskusi.
+- Dev 3 memasang semua tampilan Challenge di kartu rundown saat segmennya berjalan, dan menutup quiz saat segmen berganti.
 - Dev 2 membuat pemilih item Rak; Dev 3 memasangnya di form Buka Meja sebagai Materi Meja.
 
 ## Jadwal 7 hari
 
-Alur inti (P0) selesai di akhir Hari 4, sisanya untuk P1, P2, dan demo.
+Alur inti (P0) selesai di akhir Hari 4. Karena Challenge bertambah, Challenge manual (P0) untuk Bedah soal dan Diskusi baru selesai Hari 5; generate AI di Hari 5–6. Rekomendasi Meja dari minat turun ke P2.
 
 | Dev | Hari 1 · Fondasi | Hari 2 · P0 | Hari 3 · P0 | Hari 4 · P0 | Hari 5 · P1 | Hari 6 · P1/P2 | Hari 7 · Uji + demo |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Dev 1 | Skema akun + layout | Daftar, profil, topik | Daftar, profil, topik | Timer solo + statistik | Review Meja | Liga (P2) | QA |
+| Dev 1 | Migrasi & model akun + layout | Daftar, profil, topik | Timer solo + statistik | Presentasi + penampil tersinkron | Review Meja | AI Presentasi + Liga (P2) | QA |
 | Dev 2 | Skema grup | Grup, gabung, permintaan | Grup, gabung, permintaan | Anggota dan izin | Rak + materi Meja | Leaderboard + laporan Owner & pembekuan | QA |
 | Dev 3 | Skema meja | Buka Meja + detail | Gabung + QR check-in | Segmen + jam realtime | Pulang, batal, pg_cron | Polish + kick | QA |
-| Dev 4 | Kunci Geoapify + kuota | Places + tempat umum | Peta Leaflet + cluster | Daftar + filter | Notifikasi | Rekomendasi minat | QA |
-| Dev 5 | Repo, deploy, Supabase | RLS + blokir & kirim laporan | Flashcard manual | Quiz manual + jawab + skor | Generate AI flashcard & quiz | Data dummy Jaksel + AI P2 | Gladi demo |
+| Dev 4 | Kunci Geoapify + kuota | Places + tempat umum | Peta Leaflet + cluster | Daftar + filter | Bedah soal + Diskusi (manual) | Notifikasi + AI Bedah soal & Diskusi | QA |
+| Dev 5 | Sequelize, migrasi fondasi, deploy | RLS tanpa policy + blokir & lapor + endpoint konten | Flashcard (buat/edit) | Quiz + jawab + skor | Helper AI + generate Flashcard & Quiz | Data dummy Jaksel + AI P2 | Gladi demo |
 
 ```mermaid
 gantt
-    title Jadwal 7 hari (P0 selesai akhir Hari 4)
+    title Jadwal 7 hari (alur inti selesai akhir Hari 4)
     dateFormat X
     axisFormat Hari %s
     section Dev 1
-    Skema akun + layout      :0, 1
-    Daftar, profil, topik    :1, 3
-    Timer solo + statistik   :3, 4
+    Migrasi akun + layout    :0, 1
+    Daftar, profil, topik    :1, 2
+    Timer solo + statistik   :2, 3
+    Presentasi + penampil    :3, 4
     Review Meja              :4, 5
-    Liga (P2)                :crit, 5, 6
+    AI Presentasi + Liga     :5, 6
     QA                       :6, 7
     section Dev 2
     Skema grup               :0, 1
@@ -66,15 +70,15 @@ gantt
     Places + tempat umum     :1, 2
     Peta + cluster           :2, 3
     Daftar + filter          :3, 4
-    Notifikasi               :4, 5
-    Rekomendasi minat        :5, 6
+    Bedah soal + Diskusi     :4, 5
+    Notifikasi + AI          :5, 6
     QA                       :6, 7
     section Dev 5
-    Repo, deploy, Supabase   :0, 1
-    RLS + blokir & laporan   :1, 2
-    Flashcard manual         :2, 3
-    Quiz manual + skor       :3, 4
-    AI flashcard & quiz      :4, 5
+    Sequelize + fondasi      :0, 1
+    RLS, blokir, konten API  :1, 2
+    Flashcard                :2, 3
+    Quiz + skor              :3, 4
+    Helper AI + generate     :4, 5
     Data dummy + AI P2       :5, 6
     Gladi demo               :6, 7
 ```
@@ -85,13 +89,16 @@ Tugas P2 (Liga, Fitur AI) dikerjakan hanya jika P0 dan P1 sudah aman. Hari 1 dim
 
 Sebuah fitur dianggap **selesai** jika: berjalan di URL Vercel, data tersimpan di Supabase, RLS menolak akses yang tidak berhak, tampil benar di layar HP, dan sudah dicoba developer lain.
 
-### Dev 1 · Akun, timer, statistik, review
+### Dev 1 · Akun, timer, statistik, review, Presentasi
 
 - [ ] Halaman daftar + lengkapi profil; tolak usia < 18 di server
 - [ ] Pilih minat → topik awal otomatis
 - [ ] Layout 4 tab (Timer, Peta, Grup, Profil)
 - [ ] Timer solo Pomodoro/kustom, pulih setelah refresh
 - [ ] Statistik Profil: hari/minggu/bulan, per topik, Solo vs Meja
+- [ ] Presentasi: editor slide (judul, poin, catatan pembicara), simpan lewat endpoint konten, tampilan PPT di layar Host & peserta (P0)
+- [ ] Penampil tersinkron: tombol Next/Prev Host → `POST /api/segmen/:id/tampilan` → event `tampilan`; dipakai ulang Bedah soal & Diskusi (P0)
+- [ ] Generate slide dari topik presentasi → draf yang bisa diedit (P1)
 - [ ] Review Meja: ringkasan, waktuku, catatan Host, 1 kalimat peserta (P1)
 - [ ] Liga mingguan (P2)
 
@@ -118,23 +125,27 @@ Sebuah fitur dianggap **selesai** jika: berjalan di URL Vercel, data tersimpan d
 - [ ] Pulang duluan + hitung durasi + buat `study_sessions` sumber Meja
 - [ ] Batalkan Meja, keluarkan peserta, `pg_cron` tutup/batal otomatis
 
-### Dev 4 · Tempat, peta, notifikasi
+### Dev 4 · Tempat, peta, notifikasi, Bedah soal & Diskusi
 
 - [ ] API key Geoapify + pantau kuota/kredit harian
 - [ ] Proxy Geoapify Autocomplete/Details + daftar putih kategori tempat umum + pusat kecamatan
 - [ ] Peta: titik Meja publik, lingkaran privat di pusat kecamatan, clustering
 - [ ] Tampilan Daftar + filter area, waktu, minat; urut terdekat
+- [ ] Bedah soal: editor soal + jawaban, tampil soal per soal (penampil Dev 1), tombol "Tampilkan jawaban" per soal + event `jawaban_dibuka` (P0)
+- [ ] Diskusi: editor teks pemantik, tampil satu per satu (penampil Dev 1) (P0)
+- [ ] Generate AI: Bedah soal mode `jawab` (AI menjawab soal Host) dan `topik` (AI membuat soal + jawaban), pemantik Diskusi dari topik (P1)
 - [ ] Notifikasi: Meja baru, permintaan gabung, Meja batal (P1)
-- [ ] Rekomendasi sesuai minat (P1)
+- [ ] Rekomendasi sesuai minat (P2)
 
 ### Dev 5 · Fondasi, moderasi, Challenge, AI
 
-- [ ] Repo Next.js, project Supabase, migrasi skema, deploy Vercel (Hari 1)
+- [ ] Repo Next.js, project Supabase, Sequelize (`src/lib/db.ts`, `sequelize-cli`, migrasi fondasi), deploy Vercel dengan `DATABASE_URL` pooler (Hari 1)
 - [ ] Pasang `zod`, alias `@/contracts`, helper respons `ok()`/error dari `src/contracts/common.ts` (Hari 1)
-- [ ] RLS semua tabel + helper auth di API
+- [ ] Cek setiap migrasi tabel menyalakan RLS tanpa policy + helper auth di API
 - [ ] Blokir, saringan blokir di peta/profil, form Laporkan (anggota, Meja, item Rak; tolak target Owner)
-- [ ] Flashcard: buat set manual, tampil & balik kartu di HP peserta, hapus set sebelum segmen mulai (tanpa edit)
-- [ ] Quiz: editor soal pilihan ganda, layar jawab peserta, tutup saat segmen berganti, skor + pembahasan
-- [ ] Generate AI: flashcard (langsung final) dan draf quiz (bisa diedit) dari topik (P1)
-- [ ] Data dummy 10–15 Grup dan Meja di Jakarta Selatan, termasuk contoh flashcard & quiz
+- [ ] Endpoint konten bersama: `GET/PUT /api/segmen/:id/konten` (union per aktivitas, `kontenTerkunci`, transaksi ganti semua item, penyaringan isi rahasia) (P0)
+- [ ] Flashcard: editor kartu (buat & edit sampai terkunci), tampil & balik kartu di HP peserta (P0)
+- [ ] Quiz: editor soal pilihan ganda, layar jawab peserta, tutup saat segmen berganti, skor + pembahasan (P0)
+- [ ] Helper AI bersama + `POST /api/segmen/:id/konten/generate` (draf divalidasi `SimpanKontenBody`); generate Flashcard & Quiz (P1)
+- [ ] Seeder Sequelize: 10–15 Grup dan Meja di Jakarta Selatan, termasuk contoh konten kelima Challenge
 - [ ] AI: saran rundown, ringkasan materi (P2)

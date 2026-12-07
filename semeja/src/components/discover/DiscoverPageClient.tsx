@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import { ApiError } from "@/contracts/common";
 import { Minat } from "@/contracts/akun";
 import { supabase } from "@/lib/supabase";
+import { DiscoverListClient } from "./DiscoverListClient";
 import { DiscoverMap } from "./DiscoverMap";
-import "./discover-map.css";
+import { DiscoverSkeleton } from "./DiscoverSkeleton";
+import type { TampilanJelajah } from "./DiscoverViewSwitch";
 
 type PageState =
   | { state: "loading" }
@@ -38,24 +40,7 @@ async function fetchInterests(accessToken: string): Promise<Minat[]> {
   return parsed.data;
 }
 
-function MapSkeleton() {
-  return (
-    <section className="discover-map-shell" role="status" aria-label="Memuat peta Meja">
-      <header className="discover-map__header">
-        <span aria-hidden="true" className="discover-map__brand-mark">S</span>
-        <div className="discover-map__heading">
-          <p className="discover-map__eyebrow">JELAJAH / MEJA</p>
-          <h1>Peta Meja</h1>
-        </div>
-      </header>
-      <div className="discover-map__stage">
-        <div className="discover-map__canvas-loading" />
-      </div>
-    </section>
-  );
-}
-
-export function DiscoverPageClient() {
+export function DiscoverPageClient({ tampilan }: { tampilan: TampilanJelajah }) {
   const [page, setPage] = useState<PageState>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -79,7 +64,7 @@ export function DiscoverPageClient() {
         if (!mounted || request !== generation) return;
         setPage({
           state: "error",
-          message: error instanceof Error ? error.message : "Data peta gagal dimuat. Coba lagi.",
+          message: error instanceof Error ? error.message : "Data Meja gagal dimuat. Coba lagi.",
         });
       }
     }
@@ -106,7 +91,7 @@ export function DiscoverPageClient() {
     };
   }, [attempt]);
 
-  if (page.state === "loading") return <MapSkeleton />;
+  if (page.state === "loading") return <DiscoverSkeleton tampilan={tampilan} />;
 
   if (page.state === "anonymous") {
     return <p className="empty-panel" role="status">Masuk ke akun Semeja untuk melihat Meja di sekitarmu.</p>;
@@ -121,5 +106,6 @@ export function DiscoverPageClient() {
     );
   }
 
+  if (tampilan === "daftar") return <DiscoverListClient accessToken={page.accessToken} minat={page.minat} />;
   return <DiscoverMap accessToken={page.accessToken} minatOptions={page.minat} />;
 }

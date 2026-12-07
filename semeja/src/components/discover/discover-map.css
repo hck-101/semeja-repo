@@ -87,6 +87,14 @@
   white-space: nowrap;
 }
 
+.discover-map__header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .discover-map__status-dot {
   width: 9px;
   height: 9px;

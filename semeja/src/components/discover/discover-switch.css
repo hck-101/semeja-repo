@@ -1,0 +1,38 @@
+.discover-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 2px solid var(--line);
+  background: var(--frame);
+}
+
+.discover-switch__option {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 0 12px;
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.discover-switch__option + .discover-switch__option {
+  border-left: 2px solid var(--line);
+}
+
+.discover-switch__option:hover {
+  background: var(--panel-bar);
+}
+
+.discover-switch__option[aria-current="page"] {
+  background: var(--foreground);
+  color: var(--ink);
+}
+
+.discover-switch__option:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}

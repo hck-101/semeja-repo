@@ -310,15 +310,18 @@ GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=ha
 ```jsonc
 { "data": {
   "titik": [
-    { "tempatId": "t-91...", "nama": "KCF Kemang", "lokasi": { "lat": -6.2615, "lng": 106.8106 },
+    { "tempatId": "t-91...", "nama": "KCF Kemang", "alamat": "Jl. Kemang Raya No. 1, Jakarta Selatan",
+      "lokasi": { "lat": -6.2615, "lng": 106.8106 },
       "meja": [ { "id": "mj-55...", "...": "MejaRingkas" } ] }
   ],
   "area": [
-    { "kecamatan": "Kebayoran Baru", "label": "Area Blok M", "pusat": { "lat": -6.2433, "lng": 106.7993 },
+    { "kecamatan": "Kebayoran Baru", "label": "Area Kebayoran Baru", "pusat": { "lat": -6.2433, "lng": 106.7993 },
       "jumlahMeja": 3, "meja": [ { "id": "mj-60...", "lokasi": { "tingkat": "area", "area": { "...": "..." } } } ] }
   ]
 } }
 ```
+
+Batas wajib valid (`swLat < neLat`, `swLng < neLng`); `minat` maksimal 20 ID. Server mengembalikan maksimal 500 Meja per permintaan. Meja privat yang lokasinya tidak boleh dilihat ditempatkan di pusat kecamatan dan tidak membawa nama, alamat, atau titik asli tempat.
 
 ### 9. `GET /api/discover/list` (Dev 4)
 

@@ -7,13 +7,12 @@ import { Search } from "pixelarticons/react/Search.js";
 import { Target } from "pixelarticons/react/Target.js";
 import { Users } from "pixelarticons/react/Users.js";
 import type { BuatMejaBody, GrupDetail, MejaDetail, ProfilRingkas, Tempat } from "@/contracts";
-import { AreaTeks, Input, IsianTombol, KartuBaris, Layar, Lencana, Panel, Pilihan, Tombol, type Remah } from "@/components/ui";
+import { AreaTeks, Input, IsianTombol, KartuBaris, Layar, LayarPesan, Lencana, Panel, Pilihan, Tombol, type Remah } from "@/components/ui";
 import { ErrorApi, panggilApi } from "@/lib/klien-api";
 import { pesanError } from "@/lib/meja/pesan-error";
 import { formatJam, formatMenit, formatTanggal, isianAwalWaktu, keIsoWib, LABEL_AKTIVITAS, PILIHAN_DURASI, tambahMenit, WARNA_AKTIVITAS } from "@/lib/meja/tampilan";
 import { supabase } from "@/lib/supabase";
 import { AturSegmen, type SegmenForm } from "./atur-segmen";
-import { LayarMemuat } from "./layar-memuat";
 import { MejaTerbit } from "./meja-terbit";
 import { PilihCohost } from "./pilih-cohost";
 import { PilihLokasi } from "./pilih-lokasi";
@@ -68,16 +67,17 @@ export function FormBukaMeja() {
   }, [grupId]);
 
   const keGrup = `/grup/${grupId}`;
-  if (muat.status === "memuat") return <LayarMemuat />;
-  if (muat.status === "gagal") return <LayarMemuat pesan={muat.pesan} kembali={keGrup} />;
-  if (!isian) return <LayarMemuat />;
+  const pesanLayar = (pesan?: string) => <LayarPesan judul="Buka Meja" menu="grup" pesan={pesan ?? "Memuat data Grup…"} kembali={keGrup} labelKembali="Kembali ke Grup" />;
+  if (muat.status === "memuat") return pesanLayar();
+  if (muat.status === "gagal") return pesanLayar(muat.pesan);
+  if (!isian) return pesanLayar();
 
   // Server tetap mengecek ulang; ini hanya supaya pengguna tidak mengisi form yang pasti ditolak
   const { grup, userId } = muat;
-  if (!grup.saya.bolehBukaMeja) return <LayarMemuat pesan="Kamu belum punya izin membuka Meja di Grup ini. Minta izin ke Owner." kembali={keGrup} />;
+  if (!grup.saya.bolehBukaMeja) return pesanLayar("Kamu belum punya izin membuka Meja di Grup ini. Minta izin ke Owner.");
   if (grup.saya.dibekukanSampai) {
     const sampai = `${formatTanggal(grup.saya.dibekukanSampai)} ${formatJam(grup.saya.dibekukanSampai)} WIB`;
-    return <LayarMemuat pesan={`Kamu dibekukan di Grup ini sampai ${sampai}, jadi belum bisa membuka Meja.`} kembali={keGrup} />;
+    return pesanLayar(`Kamu dibekukan di Grup ini sampai ${sampai}, jadi belum bisa membuka Meja.`);
   }
 
   // Mengubah isian sekaligus menghapus pesan error isian itu

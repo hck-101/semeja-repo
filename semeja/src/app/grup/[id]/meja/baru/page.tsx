@@ -2,14 +2,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FormBukaMeja } from "./form-buka-meja";
-import { LayarMemuat } from "./layar-memuat";
+import { LayarPesan } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Buka Meja · Semeja" };
 
 // useParams di rute dinamis wajib di dalam Suspense karena cacheComponents aktif
 export default function HalamanBukaMeja() {
   return (
-    <Suspense fallback={<LayarMemuat />}>
+    <Suspense fallback={<LayarPesan judul="Buka Meja" menu="grup" pesan="Memuat data Grup…" />}>
       <FormBukaMeja />
     </Suspense>
   );

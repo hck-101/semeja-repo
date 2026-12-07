@@ -9,3 +9,4 @@ export { Kartu, KartuBaris, type WarnaKartu, type WarnaIkon } from "./Kartu";
 export { Input, Pilihan, AreaTeks, IsianTombol } from "./Input";
 export { BarBawah } from "./BarBawah";
 export { Lencana } from "./Lencana";
+export { LayarPesan } from "./LayarPesan";

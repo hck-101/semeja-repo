@@ -1,5 +1,5 @@
 // Teks dan warna tampilan Meja (dipakai form Buka Meja dan halaman Meja); waktu selalu ditampilkan dalam WIB
-import type { AktivitasRundown } from "@/contracts";
+import type { AktivitasRundown, StatusMeja } from "@/contracts";
 
 export const LABEL_AKTIVITAS: Record<AktivitasRundown, string> = {
   belajar_mandiri: "Belajar mandiri",
@@ -37,6 +37,20 @@ export function formatMenit(menit: number): string {
 // ISO -> "13.00" (WIB)
 export function formatJam(iso: string): string {
   return new Intl.DateTimeFormat("id-ID", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)).replace(":", ".");
+}
+
+export const LABEL_STATUS: Record<StatusMeja, string> = {
+  terjadwal: "Terjadwal",
+  berlangsung: "Sedang berlangsung",
+  istirahat: "Sedang istirahat",
+  jeda: "Sedang dijeda",
+  selesai: "Selesai",
+  dibatalkan: "Dibatalkan",
+};
+
+// ISO -> "Sabtu, 12 Desember" (WIB)
+export function formatTanggalPanjang(iso: string): string {
+  return new Intl.DateTimeFormat("id-ID", { timeZone: ZONA, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
 }
 
 // ISO -> "Sab, 12 Des" (WIB)

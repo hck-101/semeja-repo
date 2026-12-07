@@ -1,8 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next, Space_Grotesk } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Pixelify_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-// Space Grotesk untuk judul dan angka (class font-judul), Atkinson Hyperlegible Next untuk teks
+// Pixelify Sans untuk judul besar & angka timer (font-pixel), Space Grotesk untuk angka kecil (font-judul), Atkinson untuk teks
+const pixelify = Pixelify_Sans({
+  variable: "--font-pixelify",
+  subsets: ["latin"],
+});
+
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
   subsets: ["latin"],
@@ -24,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${spaceGrotesk.variable} ${atkinson.variable} h-full antialiased`}>
+    <html lang="id" className={`${pixelify.variable} ${spaceGrotesk.variable} ${atkinson.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

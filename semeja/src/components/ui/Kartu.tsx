@@ -25,9 +25,9 @@ const kelasIkon: Record<WarnaIkon, string> = {
 
 type PropsKartu = { warna?: WarnaKartu; className?: string; children: ReactNode };
 
-// Kotak dasar: garis 1px, warna latar dari palet
+// Kotak dasar retro: garis 2px + bayangan keras, warna latar dari palet
 export function Kartu({ warna = "paper", className = "", children }: PropsKartu) {
-  return <div className={`border ${kelasWarna[warna]} ${className}`}>{children}</div>;
+  return <div className={`border-2 shadow-keras ${kelasWarna[warna]} ${className}`}>{children}</div>;
 }
 
 type PropsBaris = {
@@ -45,7 +45,7 @@ export function KartuBaris({ ikon, warnaIkon = "lavender", warna = "paper", judu
   const bisaKlik = Boolean(href || onClick);
   const isi = (
     <Kartu warna={warna} className="flex items-center gap-3 px-3 py-3 text-left">
-      <span className={`grid size-9 shrink-0 place-items-center text-ink ${kelasIkon[warnaIkon]}`}>{ikon}</span>
+      <span className={`grid size-9 shrink-0 place-items-center border-2 border-ink text-ink ${kelasIkon[warnaIkon]}`}>{ikon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-bold">{judul}</span>
         {keterangan && <span className="mt-0.5 block text-[13px] opacity-75">{keterangan}</span>}

@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const kelasKotak =
-  "w-full border border-ink bg-cream px-3 text-[15px] text-ink placeholder:text-muted/70 focus:outline-2 focus:outline-offset-1 focus:outline-peach lg:border-garis-input";
+  "w-full border-2 border-ink bg-cream px-3 text-[15px] text-ink shadow-keras-kecil placeholder:text-muted/70 focus:outline-2 focus:outline-offset-2 focus:outline-peach";
 
 type PropsField = { label: string; error?: string; ikon?: ReactNode; children: ReactNode };
 

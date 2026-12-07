@@ -29,7 +29,7 @@ function BarisMenu({ item, aktif }: { item: ItemMenu; aktif: boolean }) {
         aktif ? "border-garis border-l-[3px] border-l-peach bg-panel2" : "border-transparent hover:bg-panel"
       }`}
     >
-      <span className={`grid size-7 place-items-center border border-ink text-ink ${aktif ? "bg-peach" : "bg-lavender"}`}>{item.ikon}</span>
+      <span className={`grid size-7 place-items-center border-2 border-ink text-ink ${aktif ? "bg-peach" : "bg-lavender"}`}>{item.ikon}</span>
       {item.label}
     </Link>
   );
@@ -40,10 +40,10 @@ export function Sidebar({ menu }: { menu?: MenuAktif }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-garis bg-top px-4 py-6 lg:flex">
       <Link href="/" className="mb-8 flex items-center gap-3 px-2">
-        <span className="grid size-[42px] place-items-center border border-ink bg-peach text-ink shadow-keras-kecil">
+        <span className="grid size-[42px] place-items-center border-2 border-ink bg-peach text-ink shadow-keras">
           <BookOpen className="size-6" />
         </span>
-        <span className="font-judul text-[26px] font-bold tracking-tight text-cream">semeja.</span>
+        <span className="font-pixel text-[28px] font-bold text-cream">semeja.</span>
       </Link>
       <nav className="flex flex-col gap-2">
         {MENU_UTAMA.map((item) => (

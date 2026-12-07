@@ -9,7 +9,7 @@ export function HeaderMobile({ judul, kembali }: { judul: string; kembali?: stri
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b-2 border-bingkai bg-top px-5 lg:hidden">
       {kembali && (
-        <Link href={kembali} aria-label="Kembali" className="grid size-[42px] shrink-0 place-items-center border border-ink bg-cream text-ink">
+        <Link href={kembali} aria-label="Kembali" className="grid size-[42px] shrink-0 place-items-center border-2 border-ink bg-cream text-ink shadow-keras-kecil">
           <ArrowLeft className="size-6" />
         </Link>
       )}

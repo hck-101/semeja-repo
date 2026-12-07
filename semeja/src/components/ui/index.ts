@@ -2,7 +2,7 @@
 export { Layar } from "./Layar";
 export { Sidebar, type MenuAktif } from "./Sidebar";
 export { HeaderMobile, BarAtas, type Remah } from "./HeaderLayar";
-export { JudulHalaman, JudulBagian } from "./Judul";
+export { JudulHalaman, JudulBagian, AngkaTimer } from "./Judul";
 export { Panel } from "./Panel";
 export { Tombol } from "./Tombol";
 export { Kartu, KartuBaris, type WarnaKartu, type WarnaIkon } from "./Kartu";

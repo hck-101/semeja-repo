@@ -11,5 +11,5 @@ const kelasWarna: Record<Warna, string> = {
 
 // Label kecil, misal "Meja publik", "Host", "KCF Kemang"
 export function Lencana({ warna = "lavender", children }: { warna?: Warna; children: ReactNode }) {
-  return <span className={`inline-block border border-ink px-2 py-1 text-xs font-bold text-ink ${kelasWarna[warna]}`}>{children}</span>;
+  return <span className={`inline-block border-2 border-ink px-2 py-1 text-xs font-bold text-ink ${kelasWarna[warna]}`}>{children}</span>;
 }

@@ -4,7 +4,7 @@ import { Calendar } from "pixelarticons/react/Calendar.js";
 import { Clock } from "pixelarticons/react/Clock.js";
 import { Search } from "pixelarticons/react/Search.js";
 import { User } from "pixelarticons/react/User.js";
-import { AreaTeks, Input, Layar, Lencana, Panel, Tombol } from "@/components/ui";
+import { AngkaTimer, AreaTeks, Input, Kartu, Layar, Lencana, Panel, Tombol } from "@/components/ui";
 
 const RUNDOWN = [
   { no: 1, nama: "Diskusi", jam: "13.00", catatan: "Latihan percakapan", menit: 30 },
@@ -31,11 +31,16 @@ export default function ContohUi() {
       judul="Buka Meja"
       sub="English Club Jaksel · Lengkapi lokasi, patokan, dan rundown."
       samping={
+        <>
+        <Kartu warna="teal" className="px-4 py-4">
+          <p className="text-xs font-bold tracking-wide uppercase opacity-70">Contoh angka timer</p>
+          <AngkaTimer className="mt-2">12:05</AngkaTimer>
+        </Kartu>
         <Panel judul="Rundown" aksi={<Tombol varian="teks" className="text-sm lg:hidden">+ Segmen</Tombol>}>
           <ul>
             {RUNDOWN.map((s) => (
               <li key={s.no} className="flex items-start gap-3 border-b border-garis-kartu px-3 py-2.5 last:border-0 lg:px-0 lg:py-3.5">
-                <span className="grid size-6 shrink-0 place-items-center border border-ink bg-lavender text-xs font-bold">{s.no}</span>
+                <span className="grid size-6 shrink-0 place-items-center border-2 border-ink bg-lavender text-xs font-bold">{s.no}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold">{s.nama}</span>
                   <span className="hidden text-[13px] opacity-75 lg:block">
@@ -48,6 +53,7 @@ export default function ContohUi() {
           </ul>
           <p className="hidden border-t border-garis-kartu py-4 text-[13px] opacity-75 lg:block">Selesai otomatis pukul 14.40 WIB · 1 j 40 m</p>
         </Panel>
+        </>
       }
       aksi={
         <>

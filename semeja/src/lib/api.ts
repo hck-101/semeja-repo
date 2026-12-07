@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { ERROR_STATUS, type ErrorCode } from "@/contracts";
 import { supabaseAdmin } from "./supabase-admin";
 
-/** Lempar dari mana saja di route handler; handle() mengubahnya jadi respons error kontrak. */
+/** Error API. Contoh: throw new HttpError("BLOCKED") */
 export class HttpError extends Error {
   constructor(
     public code: ErrorCode,
@@ -19,10 +19,7 @@ export const ok = (data: unknown, status = 200) => Response.json({ data }, { sta
 export const fail = (code: ErrorCode, message: string = code, fields?: Record<string, string>) =>
   Response.json({ error: { code, message, ...(fields && { fields }) } }, { status: ERROR_STATUS[code] });
 
-/**
- * Bungkus route handler: HttpError → respons error, error lain → 500 INTERNAL.
- * Contoh: export const POST = handle(async (req) => { ...; return ok(data, 201); });
- */
+/** Pembungkus endpoint: menangkap semua error dan mengubahnya jadi respons error. */
 export const handle =
   <C>(fn: (req: Request, ctx: C) => Promise<Response>) =>
   async (req: Request, ctx: C) => {
@@ -35,7 +32,7 @@ export const handle =
     }
   };
 
-/** Validasi body JSON dengan skema dari @/contracts. Gagal → 400 VALIDATION_FAILED + fields. */
+/** Cek isi body sesuai skema. Kalau salah: 400. */
 export async function parseBody<T extends z.ZodType>(req: Request, schema: T): Promise<z.infer<T>> {
   const result = schema.safeParse(await req.json().catch(() => undefined));
   if (!result.success) {
@@ -45,7 +42,7 @@ export async function parseBody<T extends z.ZodType>(req: Request, schema: T): P
   return result.data;
 }
 
-/** Id user dari header Authorization: Bearer <token>. Untuk POST /api/profile (profil belum ada). */
+/** Cek login saja, tanpa cek profil. Khusus endpoint daftar profil. */
 export async function requireAuthId(req: Request): Promise<string> {
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   if (!token) throw new HttpError("UNAUTHENTICATED");
@@ -54,7 +51,7 @@ export async function requireAuthId(req: Request): Promise<string> {
   return data.user.id;
 }
 
-/** User login yang profilnya lengkap dan tidak dibekukan. Dipakai hampir semua endpoint. */
+/** Cek login, profil sudah diisi, dan akun tidak dibekukan. */
 export async function requireUser(req: Request) {
   const id = await requireAuthId(req);
   const { data: profil, error } = await supabaseAdmin

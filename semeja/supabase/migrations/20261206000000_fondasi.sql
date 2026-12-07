@@ -1,10 +1,10 @@
--- Fondasi (Dev 5): extension + enum bersama. Tabel tiap fitur dibuat pemiliknya di file migrasi sendiri.
--- Nama file migrasi: <YYYYMMDDHHMMSS>_<fitur>.sql, misal 20261206010000_akun.sql
+-- Fondasi: extension dan enum. Tabel fitur dibuat di file sendiri.
+-- Format nama file: <tanggal-jam>_<fitur>.sql, contoh 20261206010000_akun.sql
 
 create extension if not exists postgis with schema extensions;
 create extension if not exists pg_cron;
 
--- Harus sama persis dengan src/contracts/enums.ts dan docs/erd.md.
+-- Isinya harus sama dengan src/contracts/enums.ts.
 create type status_akun as enum ('aktif', 'dibekukan');
 create type sumber_sesi as enum ('solo', 'meja');
 create type mode_timer as enum ('pomodoro', 'kustom');

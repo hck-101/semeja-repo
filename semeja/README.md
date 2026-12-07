@@ -3,7 +3,7 @@
 ## Setup
 
 1. `npm i` (di folder `semeja/`)
-2. `cp .env.example .env.local`, lalu isi kunci Supabase (minta ke Dev 5).
+2. `cp .env.example .env`, lalu isi kunci Supabase (minta ke Dev 5).
 3. `npm run dev` → cek http://localhost:3000/api/health
 
 **Membuat endpoint:** pakai helper di `src/lib/api.ts`.

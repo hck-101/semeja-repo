@@ -97,8 +97,9 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 | --- | --- | --- | --- | --- |
 | GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng), waktu=sekarang\|hari_ini\|minggu_ini, minat?` | `points[]` per tempat (Meja publik) + `areas[]` per kecamatan (Meja privat, pusat kecamatan, jumlah Meja). Pengguna yang diblokir disaring | P0 |
 | GET | `/api/discover/list` | `area? \| lat,lng, waktu, minat?, cursor` | Meja dikelompokkan per Grup, urut jarak; privat: area + jarak kira-kira dari pusat kecamatan | P0 |
-| GET | `/api/notifications` | `cursor` | Notifikasi sendiri, terbaru dulu | P1 |
-| PATCH | `/api/notifications/read` | `ids[]` | Tandai dibaca | P1 |
+| GET | `/api/notifications` | `cursor` | Notifikasi sendiri, terbaru dulu, 20 per halaman: `{ data: Notifikasi[], nextCursor }` | P1 |
+| GET | `/api/notifications/unread` | — | `{ jumlah }` notifikasi belum dibaca, untuk lonceng di header | P1 |
+| PATCH | `/api/notifications/read` | `ids[]` (1–100) | Tandai dibaca; id milik orang lain diabaikan. `{ diperbarui }` | P1 |
 | POST | `/api/blocks` | `user_id` | Blokir | P0 |
 | DELETE | `/api/blocks/:userId` | — | Buka blokir | P0 |
 | POST | `/api/reports` | `grupId, targetJenis: user\|meja\|rak_item, targetId, alasan, detail?` | Anggota Grup; laporan baru berstatus `baru`, notifikasi ke Owner. Target harus milik/di dalam Grup itu. Melaporkan Owner → 422 `CANNOT_REPORT_OWNER` | P0 |

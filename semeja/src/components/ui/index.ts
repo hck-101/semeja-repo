@@ -1,9 +1,11 @@
-// Semua komponen UI pixel, import dari "@/components/ui"
+// Semua komponen UI Semeja, import dari "@/components/ui"
 export { Layar } from "./Layar";
-export { HeaderLayar } from "./HeaderLayar";
+export { Sidebar, type MenuAktif } from "./Sidebar";
+export { HeaderMobile, BarAtas, type Remah } from "./HeaderLayar";
 export { JudulHalaman, JudulBagian } from "./Judul";
+export { Panel } from "./Panel";
 export { Tombol } from "./Tombol";
-export { Kartu, KartuBaris, KartuInfo, type WarnaKartu, type WarnaIkon } from "./Kartu";
+export { Kartu, KartuBaris, type WarnaKartu, type WarnaIkon } from "./Kartu";
 export { Input, Pilihan, AreaTeks } from "./Input";
 export { BarBawah } from "./BarBawah";
 export { Lencana } from "./Lencana";

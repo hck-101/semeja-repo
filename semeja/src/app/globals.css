@@ -1,48 +1,55 @@
 @import "tailwindcss";
 
-/* Token desain retro pixel, diambil dari prototipe "Belajar Bareng" (zip) */
+/* Token desain Semeja, diambil dari prototipe "Semeja · Komponen" dan "MVP Desktop" (zip) */
 @theme {
-  /* Palet dari "Komponen · Belajar Bareng.png" */
-  --color-paper: #14142c;
-  --color-white: #f5e7be;
-  --color-ink: #1c1931;
-  --color-muted: #4d4359;
-  --color-line: #322641;
-  --color-mint: #65c9bd;
-  --color-pale: #efddad;
-  --color-dark: #09575c;
-  --color-peach: #ffa353;
-  --color-blush: #ffd097;
-  --color-blue: #d2c1f2;
-  --color-yellow: #ffe36d;
-  --color-red: #842d36;
-  --color-moss: #7aa8a3;
+  /* Palet dari "Semeja · Komponen.png" */
+  --color-canvas: #191728;
+  --color-top: #231f35;
+  --color-panel: #2f2945;
+  --color-panel2: #403456;
+  --color-dark: #171424;
+  --color-ink: #231e31;
+  --color-muted: #5d5360;
+  --color-cream: #fff1d3;
+  --color-paper: #f5e6c6;
+  --color-peach: #ffaa65;
+  --color-pale-peach: #ffd4ae;
+  --color-teal: #85d6c6;
+  --color-light-teal: #c9ece0;
+  --color-lavender: #ccbaef;
+  --color-pink: #f7d5d5;
+  --color-merah: #a8323e;
 
   /* Warna tambahan yang diukur dari layar prototipe */
-  --color-layar: #1a1935;
-  --color-panel: #211c3b;
-  --color-bingkai: #685792;
-  --color-ungu: #4a387b;
-  --color-ungu-terang: #8b75d1;
-  --color-redup: #aaa5c1;
-  --color-bayangan: #0a0718;
+  --color-bingkai: #6f5b8c;
+  --color-garis: #463a5e;
+  --color-garis-input: #97888d;
+  --color-garis-kartu: #dacbb7;
+  --color-kepala-panel: #483761;
+  --color-redup: #d9cde5;
+  --color-bayangan: #0f0d1b;
 
   /* Font dari next/font di layout.tsx */
-  --font-pixel: var(--font-pixelify), monospace;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-judul: var(--font-space-grotesk), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, sans-serif;
 
-  /* Bayangan keras khas pixel art (tanpa blur) */
-  --shadow-pixel: 4px 4px 0 0 var(--color-bayangan);
-  --shadow-pixel-kecil: 2px 2px 0 0 var(--color-bayangan);
+  /* Bayangan keras tanpa blur */
+  --shadow-keras: 4px 4px 0 0 var(--color-bayangan);
+  --shadow-keras-kecil: 2px 2px 0 0 var(--color-bayangan);
 }
 
-/* Latar layar gelap dengan garis grid tipis seperti di prototipe */
 body {
-  background-color: var(--color-layar);
-  background-image:
-    linear-gradient(var(--color-paper) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-paper) 1px, transparent 1px);
-  background-size: 20px 20px;
-  color: var(--color-white);
-  font-family: var(--font-mono);
+  background-color: var(--color-canvas);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+}
+
+/* Grid tipis hanya di tampilan mobile, seperti prototipe; desktop polos */
+@media (width < 64rem) {
+  body {
+    background-image:
+      linear-gradient(#211d33 2px, transparent 2px),
+      linear-gradient(90deg, #211d33 2px, transparent 2px);
+    background-size: 22px 22px;
+  }
 }

@@ -15,6 +15,8 @@ Satu file per keputusan. Keputusan baru = file baru dengan nomor berikutnya. Jik
 | [0009](0009-rls-dan-api-routes.md) | Baca langsung via RLS, aksi bisnis lewat API | Diterima |
 | [0010](0010-rundown-segmen.md) | Rundown dijalankan per segmen oleh Host | Diterima |
 | [0011](0011-geoapify-leaflet.md) | Geoapify untuk tempat dan Leaflet untuk peta | Diterima |
+| [0012](0012-moderasi-oleh-owner-grup.md) | Laporan ditangani Owner Grup, tanpa admin platform | Diterima |
+| [0013](0013-challenge-flashcard-quiz.md) | Challenge: Flashcard final, Quiz bisa diedit dan dikerjakan di HP | Diterima |
 
 ## Template
 

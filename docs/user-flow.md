@@ -52,24 +52,27 @@ Versi visual lengkap beserta mockup ada di Whiteboard [Semeja — Alur Aplikasi 
 
 1. Halaman Grup → + Buka Meja → isi form (lokasi dicari melalui Geoapify; Grup publik hanya tempat umum dari daftar putih).
 2. Meja tampil di peta/daftar; anggota Grup mendapat notifikasi.
-3. Di lokasi: tampilkan QR check-in.
-4. Tekan Mulai → "Lanjut ke [segmen berikutnya]" sesuai rundown (Jeda jika perlu; boleh lewati atau tambah segmen) → Lanjut di segmen terakhir atau Selesai.
-5. Isi catatan Host di Review Meja.
-6. Jika batal: Batalkan Meja → peserta diberi notifikasi.
+3. Sebelum hari H, dari halaman Meja: lampirkan materi dari Rak, isi kartu untuk segmen Flashcard (manual atau AI, final setelah disimpan), dan soal untuk segmen Quiz (manual atau AI, bisa diedit sampai segmen mulai).
+4. Di lokasi: tampilkan QR check-in.
+5. Tekan Mulai → "Lanjut ke [segmen berikutnya]" sesuai rundown (Jeda jika perlu; boleh lewati atau tambah segmen) → Lanjut di segmen terakhir atau Selesai. Pindah dari segmen Quiz menutup quiz dan menampilkan skor.
+6. Isi catatan Host di Review Meja.
+7. Jika batal: Batalkan Meja → peserta diberi notifikasi.
 
 **5. Peserta menemukan dan ikut Meja**
 
 1. Tab Peta → tampilan Peta atau Daftar → filter area, waktu, minat.
 2. Pilih Meja → Detail Meja → Gabung Meja (Grup privat: minta gabung Grup dulu).
 3. Datang ke lokasi, cari Patokan → scan QR Host → check-in.
-4. Ikuti segmen yang sedang berjalan; boleh Pulang duluan.
-5. Review Meja → lihat ringkasan dan waktuku, tulis 1 kalimat pemahaman.
+4. Ikuti segmen yang sedang berjalan: buka materi dari Rak, balik kartu di segmen Flashcard, jawab soal di segmen Quiz lalu lihat skor saat segmen berganti. Boleh Pulang duluan.
+5. Review Meja → lihat ringkasan, waktuku, dan hasil quiz; tulis 1 kalimat pemahaman.
 
 **6. Keamanan & moderasi**
 
-1. Pengguna menekan Blokir atau Laporkan di profil, Grup, Meja, atau item Rak.
-2. Owner/Host bisa mengeluarkan anggota/peserta.
-3. Admin meninjau laporan → bekukan akun atau hapus konten.
+1. Pengguna menekan Blokir (profil, Meja) atau Laporkan (anggota, Meja, item Rak di dalam Grup).
+2. Laporan masuk ke Owner Grup itu, bukan ke admin.
+3. Owner meninjau → abaikan, hapus konten, atau bekukan pengguna 3 hari (tidak bisa gabung/check-in Meja Grup itu).
+4. Owner/Host tetap bisa mengeluarkan anggota/peserta.
+5. Owner tidak bisa dilaporkan; jika Owner/Grup bermasalah, anggota memblokir dan keluar dari Grup.
 
 ## Status Meja
 

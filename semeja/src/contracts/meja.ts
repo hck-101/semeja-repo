@@ -1,8 +1,8 @@
-/** Kontrak Dev 3: Meja, segmen rundown, gabung, check-in QR, jam Meja, review. */
+/** Kontrak Dev 3: Meja, segmen rundown, materi dari Rak, gabung, check-in QR, jam Meja, review. */
 import { z } from "zod";
 import { Id, Timestamp } from "./common";
 import { ProfilRingkas } from "./akun";
-import { GrupRingkas, KeanggotaanSaya } from "./grup";
+import { GrupRingkas, KeanggotaanSaya, RakItemRingkas } from "./grup";
 import { LokasiMeja } from "./tempat";
 import { AksiJamMeja, AktivitasRundown, StatusMeja, StatusSegmen } from "./enums";
 
@@ -48,6 +48,8 @@ export const Segmen = z.object({
   selesaiAt: Timestamp.nullable(),
   /** Total jeda yang terjadi di dalam segmen ini (tidak dihitung sebagai realita). */
   jedaDetik: z.number().int().min(0),
+  /** Jumlah kartu (flashcard) atau soal (quiz) yang sudah disiapkan; 0 untuk aktivitas lain. Lihat challenge.ts. */
+  jumlahKonten: z.number().int().min(0),
 });
 export type Segmen = z.infer<typeof Segmen>;
 
@@ -91,6 +93,8 @@ export const MejaDetail = MejaRingkas.extend({
   patokanFotoUrl: z.string().url().nullable(),
   suasana: z.string().nullable(),
   segmen: z.array(Segmen), // urut berdasarkan `urutan`
+  /** Materi Meja: item Rak Grup yang dilampirkan Host. Hanya untuk anggota Grup; selain itu []. */
+  materi: z.array(RakItemRingkas),
   jam: JamMeja,
   saya: SayaDiMeja,
   keanggotaan: KeanggotaanSaya,
@@ -122,6 +126,7 @@ export const BuatMejaBody = z
     patokanFotoPath: z.string().optional(),
     suasana: z.string().max(60).optional(),
     cohostId: Id.optional(),
+    materiRakIds: z.array(Id).max(10).default([]), // item Rak dari Grup yang sama (P1)
   })
   .refine((b) => totalMenit(b.segmen) <= MAKS_TOTAL_MENIT, {
     message: "INVALID_TIME_RANGE",
@@ -140,6 +145,8 @@ export const UbahMejaBody = z.object({
   patokanFotoPath: z.string().nullable().optional(),
   suasana: z.string().max(60).nullable().optional(),
   cohostId: Id.nullable().optional(),
+  /** Mengganti seluruh daftar materi Meja. */
+  materiRakIds: z.array(Id).max(10).optional(),
 });
 
 export const BatalMejaBody = z.object({ alasan: z.string().max(200).optional() });
@@ -187,6 +194,8 @@ export const MejaRealtimeEvent = z.discriminatedUnion("tipe", [
   z.object({ tipe: z.literal("pulang"), profilId: Id, pulangAt: Timestamp }),
   z.object({ tipe: z.literal("dikeluarkan"), profilId: Id }),
   z.object({ tipe: z.literal("dibatalkan"), alasan: z.string().nullable() }),
+  /** Selama segmen Quiz berjalan: berapa peserta yang sudah menjawab semua soal (untuk layar Host). */
+  z.object({ tipe: z.literal("quiz_progres"), segmenId: Id, selesaiMenjawab: z.number().int(), jumlahHadir: z.number().int() }),
 ]);
 export type MejaRealtimeEvent = z.infer<typeof MejaRealtimeEvent>;
 
@@ -210,6 +219,8 @@ export const ReviewMeja = z.object({
   totalBersamaDetik: z.number().int(), // jumlah waktu semua peserta
   waktuSayaDetik: z.number().int().nullable(), // null jika saya tidak check-in
   perSegmen: z.array(SegmenReview), // grafik "Rencana vs realita per segmen"
+  /** Ringkasan tiap segmen Quiz; detail lewat GET /api/segmen/:segmenId/quiz/hasil. */
+  quiz: z.array(z.object({ segmenId: Id, totalSoal: z.number().int(), skorSaya: z.number().int().nullable() })),
   pesertaHadir: z.array(ProfilRingkas),
   catatanHost: z.string().nullable(),
   kalimat: z.array(z.object({ profil: ProfilRingkas, kalimat: z.string() })),

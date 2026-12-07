@@ -1,10 +1,11 @@
-/** Kontrak Dev 4: tempat (Geoapify, ADR-0011). DIPAKAI DEV 3 di form Buka Meja. */
+/** Kontrak Dev 4: tempat Geoapify. DIPAKAI DEV 3 di form Buka Meja. */
 import { z } from "zod";
 import { Id, LatLng } from "./common";
 
 /**
  * Daftar putih kategori Geoapify yang dihitung "tempat umum".
- * Hanya tempat dengan salah satu kategori ini yang boleh dipakai Meja di Grup publik.
+ * Hanya tempat dengan salah satu tipe ini yang boleh dipakai Meja di Grup publik.
+ * Cocokkan dengan kategori Geoapify sebelum mengubah daftar ini.
  */
 export const TIPE_TEMPAT_UMUM = [
   "catering.cafe",
@@ -17,30 +18,51 @@ export const TIPE_TEMPAT_UMUM = [
   "office.coworking",
 ] as const;
 
-/** GET /api/places/autocomplete?q=kcf&sessionToken=...&lat=&lng= */
-export const AutocompleteQuery = z.object({
-  q: z.string().min(2).max(100),
-  sessionToken: z.string().optional(), // hanya untuk kompatibilitas; tidak memengaruhi kredit Geoapify
-  lat: z.coerce.number().optional(),
-  lng: z.coerce.number().optional(),
-});
+/** GET /api/places/autocomplete?q=kcf&lat=&lng= (sessionToken opsional, tidak dipakai provider). */
+export const AutocompleteQuery = z
+  .object({
+    q: z.string().min(2).max(100),
+    sessionToken: z.string().uuid().optional(),
+    lat: z.coerce.number().optional(),
+    lng: z.coerce.number().optional(),
+  })
+  .refine((query) => (query.lat === undefined) === (query.lng === undefined), {
+    message: "lat dan lng harus dikirim bersama",
+    path: ["lat"],
+  })
+  .refine(
+    (query) => {
+      if (query.lat === undefined || query.lng === undefined) return true;
+      return (
+        query.lat >= -90 &&
+        query.lat <= 90 &&
+        query.lng >= -180 &&
+        query.lng <= 180
+      );
+    },
+    {
+      message: "koordinat berada di luar rentang yang valid",
+      path: ["lat"],
+    },
+  );
 
 export const SaranTempat = z.object({
-  placeId: z.string(), // place_id Geoapify
+  placeId: z.string(),
   judul: z.string(), // "KCF Kemang"
   subjudul: z.string(), // "Jl. Kemang Raya No. 1, Jakarta Selatan"
 });
 
 /** POST /api/places/resolve */
 export const ResolvePlaceBody = z.object({
-  placeId: z.string(),
-  sessionToken: z.string().optional(),
+  placeId: z.string().min(1),
+  sessionToken: z.string().uuid().optional(),
 });
+export const ResolveBody = ResolvePlaceBody;
 
 /** Objek tempat lengkap. Hanya dikirim ke pengguna yang boleh melihat alamat persis. */
 export const Tempat = z.object({
   id: Id,
-  placeId: z.string(), // disimpan di kolom tempat.external_place_id
+  placeId: z.string(),
   nama: z.string(),
   alamat: z.string(),
   lokasi: LatLng,

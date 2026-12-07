@@ -118,7 +118,7 @@ Setiap Meja wajib berada di dalam Grup dan punya jam mulai. Jam selesai rencana 
 | Lokasi | Ya | Lokasi terkini atau cari nama/alamat (seperti Gojek). Grup publik hanya tempat umum. |
 | Patokan | Tidak | Teks + foto, misal "meja panjang dekat jendela, lt. 2" |
 | Materi dari Rak | Tidak | Pilih link/file dari Rak Grup untuk ditampilkan di halaman Meja |
-| Rundown (segmen) | Tidak | Urutan segmen: aktivitas · durasi rencana · catatan. Diisi manual atau dari saran AI (P2). Isi Flashcard dan Quiz disiapkan per segmen (lihat Challenge). Tanpa rundown, Host memilih durasi dan Meja punya satu segmen "Belajar mandiri". |
+| Rundown (segmen) | Tidak | Urutan segmen: aktivitas · durasi rencana · catatan. Diisi manual atau dari saran AI (P2). Segmen Challenge diberi topik; kontennya disiapkan per segmen (lihat Challenge). Tanpa rundown, Host memilih durasi dan Meja punya satu segmen "Belajar mandiri". |
 | Suasana | Tidak | Misal tenang, diskusi aktif |
 | Co-host | Tidak | Pengganti jika Host berhalangan |
 | Kapasitas | — | Tanpa batas di MVP |
@@ -136,16 +136,18 @@ Setiap Meja wajib berada di dalam Grup dan punya jam mulai. Jam selesai rencana 
 
 **Challenge**
 
+Setiap segmen Challenge punya **topik** (diisi di form rundown) dan **konten** yang disiapkan Host atau Co-host dari halaman Meja. Semua konten bisa ditulis manual (P0) atau dibuat AI dari topik (P1). Hasil AI selalu berupa **draf yang bisa diedit** sebelum disimpan, dan konten yang sudah disimpan tetap bisa diedit.
+
 | Aktivitas | Yang disiapkan Host | Saat segmen berjalan |
 | --- | --- | --- |
-| Flashcard | Kartu (depan · belakang), dibuat manual (P0) atau digenerate AI dari topik yang diketik Host (P1). Setelah disimpan, kartu **final dan tidak bisa diedit**; Host hanya bisa menghapus seluruh set lalu membuat ulang, selama segmen belum dimulai. | Peserta membuka kartu di HP masing-masing dan membaliknya; timer segmen tetap berjalan. |
-| Quiz | Soal pilihan ganda (2–4 pilihan, 1 jawaban benar, pembahasan opsional), diisi manual (P0) atau digenerate AI dari topik yang diketik Host (P1). Hasil AI **bisa diedit** sebelum disimpan. Soal terkunci saat segmen dimulai. | Peserta yang sudah check-in menjawab di HP; setiap soal hanya bisa dijawab sekali. Saat Host pindah segmen, quiz ditutup dan semua peserta melihat **skor tiap peserta** beserta pembahasan. Soal yang tidak dijawab dihitung salah. |
-| Presentasi | — | Hanya timer segmen. |
-| Bedah soal | — | Hanya timer segmen. |
-| Diskusi | — | Hanya timer segmen. |
+| Flashcard | Kartu (depan · belakang). Manual, atau AI membuat kartu dari topik lalu Host mengedit. | Peserta membuka dan membalik kartu di HP masing-masing. |
+| Quiz | Soal pilihan ganda (2–4 pilihan, 1 jawaban benar, pembahasan opsional). Manual, atau AI membuat soal dari topik lalu Host mengedit. | Peserta yang sudah check-in menjawab di HP; setiap soal dijawab sekali, tanpa tahu benar/salah. Saat Host pindah segmen, quiz ditutup dan semua peserta melihat **skor tiap peserta** dan pembahasan. Soal yang tidak dijawab dihitung salah. |
+| Presentasi | Slide (judul + 1–6 poin + catatan pembicara opsional). Host mengetik topik presentasi, AI membuat poin-poinnya dalam bentuk slide, lalu Host mengedit; atau Host membuat slide sendiri. | Tampil seperti PPT. Host menekan **Next/Prev**, layar semua peserta ikut pindah. Catatan pembicara hanya terlihat Host. |
+| Bedah soal | Daftar soal + jawaban/pembahasan, dengan tiga cara: (1) Host menulis soal dan jawabannya; (2) Host menulis soal, AI menulis jawabannya; (3) Host hanya mengetik topik, AI menulis soal dan jawabannya. Semua hasil bisa diedit. | Host menampilkan soal satu per satu (**Next/Prev**, tersinkron). Jawaban **tersembunyi** sampai Host menekan "Tampilkan jawaban" untuk soal itu. |
+| Diskusi | Teks pemantik diskusi (pertanyaan atau pernyataan pembuka). Host mengetik topik diskusi, AI membuat beberapa pemantik, lalu Host mengedit; atau Host menulis sendiri. | Host menampilkan pemantik satu per satu (**Next/Prev**, tersinkron) sementara peserta berdiskusi. |
 
-- Isi Flashcard dan Quiz disiapkan Host atau Co-host setelah Meja dibuat, dari halaman Meja (per segmen).
-- Segmen Flashcard/Quiz yang belum ada isinya tetap bisa berjalan sebagai timer biasa; Host melihat peringatan "Belum ada kartu/soal" di form dan di kartu rundown.
+- **Batas edit:** konten bisa diubah sampai Meja dimulai **atau** jam mulai rencana Meja sudah lewat, mana yang lebih dulu. Setelah itu semua konten Challenge di Meja itu terkunci.
+- Segmen Challenge yang belum ada kontennya tetap bisa berjalan sebagai timer biasa; Host melihat peringatan "Belum ada konten" di halaman Meja dan di kartu rundown.
 - Skor quiz hanya untuk Meja itu; tidak masuk leaderboard Grup (leaderboard tetap dari waktu belajar).
 
 **Alur Meja**
@@ -227,15 +229,17 @@ Semua fitur yang sudah disetujui instruktur tetap dikerjakan, dengan urutan supa
 | Gabung Meja, check-in QR, jalankan segmen (lanjut, jeda, lewati, tambah), auto-selesai/batal | P0 | Dev 3 |
 | Peta (titik per lokasi, area privat, clustering) + daftar | P0 | Dev 4 |
 | Blokir, laporkan, keluarkan anggota/peserta | P0 | Dev 5 |
-| Flashcard & quiz manual, jawab quiz di HP + skor | P0 | Dev 5 |
+| Flashcard & Quiz manual (buat, edit), jawab quiz di HP + skor | P0 | Dev 5 |
+| Presentasi manual + penampil slide tersinkron (Next/Prev) | P0 | Dev 1 |
+| Bedah soal manual (tampilkan jawaban per soal) + Diskusi manual | P0 | Dev 4 |
 | Materi Meja dari Rak | P1 | Dev 2 |
 | Review Meja (waktu, peserta, catatan Host, 1 kalimat peserta) | P1 | Dev 1 |
 | Rak: link + upload file | P1 | Dev 2 |
 | Leaderboard Grup mingguan | P1 | Dev 2 |
 | Penanganan laporan oleh Owner + pembekuan 3 hari | P1 | Dev 2 |
-| Generate flashcard & quiz dengan AI | P1 | Dev 5 |
+| Generate AI untuk lima Challenge (draf yang bisa diedit) + helper AI bersama | P1 | Dev 5 (helper, Flashcard, Quiz), Dev 1 (Presentasi), Dev 4 (Bedah soal, Diskusi) |
 | Notifikasi (Meja baru, permintaan gabung, Meja batal) | P1 | Dev 4 |
-| Rekomendasi Meja dari minat | P1 | Dev 4 |
+| Rekomendasi Meja dari minat | P2 | Dev 4 |
 | Saran rundown AI | P2 | Dev 5 |
 | Ringkasan materi AI di Review Meja | P2 | Dev 5 |
 | Liga mingguan | P2 | Dev 1 |
@@ -248,7 +252,7 @@ Urutan ini juga dipakai untuk menjelaskan ke instruktur: semua fitur ada di renc
 
 **Keputusan teknis**
 
-- **Stack:** Next.js + TypeScript di Vercel; Supabase untuk Postgres (+ PostGIS), Auth, Storage, dan Realtime. Detail dan alasannya ada di [ADR](adr/README.md).
+- **Stack:** Next.js + TypeScript di Vercel; **Sequelize** sebagai ORM ke **PostgreSQL** (+ PostGIS) yang di-hosting Supabase; Supabase juga dipakai untuk Auth, Storage, dan **Realtime** Broadcast. Semua cek izin ditulis di API route karena Sequelize melewati RLS. Detail di [ADR-0014](adr/0014-sequelize-postgres.md).
 - **Peta & tempat:** Leaflet untuk peta web, dengan tile OpenStreetMap/Carto dan clustering; Geoapify untuk autocomplete, detail tempat, dan geocoding pusat kecamatan. Tampilkan atribusi peta serta data sesuai syarat sumber.
 - **Tempat umum:** kategori Geoapify dicocokkan dengan daftar putih di kode (`catering.cafe`, `catering.restaurant`, `education.library`, `education.university`, `education.college`, `commercial.books`, `commercial.shopping_mall`, `office.coworking`). Tempat di luar daftar hanya boleh untuk Grup privat.
 - **Demo bootcamp:** database diisi data contoh 10–15 Grup dan Meja di Jakarta Selatan supaya peta dan daftar terlihat hidup.

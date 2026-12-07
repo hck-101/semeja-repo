@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { NotifikasiBell } from "@/components/notifikasi/NotifikasiBell";
 import { TabNavigation } from "./tab-navigation";
 
 export default function TabsLayout({ children }: { children: ReactNode }) {
@@ -11,6 +12,7 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
         <header className="app-header">
           <span className="brand-mark" aria-hidden="true">S</span>
           <span className="brand-name">Semeja</span>
+          <NotifikasiBell />
         </header>
         <TabNavigation />
       </div>

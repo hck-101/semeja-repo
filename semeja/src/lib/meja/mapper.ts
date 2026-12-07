@@ -75,7 +75,7 @@ export function keDaftarSegmenJam(rows: SegmenRow[]): SegmenJam[] {
 }
 
 // Baris segmen -> Segmen untuk respons API; mulaiRencana tiap segmen = mulai Meja + durasi segmen sebelumnya
-export function keDaftarSegmen(mulaiRencanaMeja: string, rows: SegmenRow[]): Segmen[] {
+export function keDaftarSegmen(mulaiRencanaMeja: string, rows: SegmenRow[], jumlahKonten = new Map<string, number>()): Segmen[] {
   let menitBerjalan = 0;
   return urutkan(rows).map((row) => {
     const mulaiRencana = tambahMenit(mulaiRencanaMeja, menitBerjalan);
@@ -84,6 +84,7 @@ export function keDaftarSegmen(mulaiRencanaMeja: string, rows: SegmenRow[]): Seg
       ...keSegmenJam(row),
       catatan: row.catatan,
       mulaiRencana,
+      jumlahKonten: jumlahKonten.get(row.id) ?? 0,
     };
   });
 }

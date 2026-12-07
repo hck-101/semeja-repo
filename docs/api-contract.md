@@ -18,12 +18,13 @@ Kontrak ini melengkapi [daftar endpoint](api.md) dengan bentuk data persis untuk
 | `common.ts` | Dev 5 | `Id`, `Timestamp`, `LatLng`, format `ok()`/`page()`, `ErrorCode`, `ERROR_STATUS` | Semua |
 | `enums.ts` | Dev 5 | Enum yang sama dengan enum Postgres | Semua |
 | `akun.ts` | Dev 1 | `ProfilRingkas`, `ProfilSaya`, `Topik`, `Sesi`, `Statistik` | Semua (`ProfilRingkas`) |
-| `grup.ts` | Dev 2 | `GrupRingkas`, `GrupDetail`, `KeanggotaanSaya`, Rak, `Leaderboard` | Dev 3, Dev 4 |
-| `tempat.ts` | Dev 4 | `Tempat`, `AreaPrivat`, `LokasiMeja`, `TIPE_TEMPAT_UMUM` | Dev 3 |
-| `meja.ts` | Dev 3 | `MejaRingkas`, `MejaDetail`, `JamMeja`, `Segmen`, body Meja & segmen, `MejaRealtimeEvent`, `ReviewMeja` | Dev 1, Dev 2, Dev 4 |
+| `grup.ts` | Dev 2 | `GrupRingkas`, `GrupDetail`, `KeanggotaanSaya` (+ `dibekukanSampai`), Rak, `RakItemRingkas`, `Leaderboard` | Dev 3, Dev 4 |
+| `tempat.ts` | Dev 4 | `Tempat`, `AreaPrivat`, `LokasiMeja`, `SaranTempat`, `ResolvePlaceBody`, `TIPE_TEMPAT_UMUM` | Dev 3 |
+| `meja.ts` | Dev 3 | `MejaRingkas`, `MejaDetail` (+ `materi`), `JamMeja`, `Segmen` (+ `jumlahKonten`), body Meja & segmen, `MejaRealtimeEvent`, `ReviewMeja` | Dev 1, Dev 2, Dev 4, Dev 5 |
+| `challenge.ts` | Dev 5 | Flashcard (`SetFlashcard`, `SimpanFlashcardBody`, `GenerateFlashcardBody`) dan Quiz (`Soal`, `SoalPeserta`, `QuizRespons`, `SimpanQuizBody`, `GenerateQuizBody`, `JawabBody`, `HasilQuiz`) | Dev 3, Dev 1 |
 | `clock.ts` | Dev 3 | `detikMeja`, `detikPeserta`, `detikSegmen`, `segmenBerikutnya`, `terapkanAksi`, `AKSI_SAH` | Dev 1, Dev 3 |
 | `discover.ts` | Dev 4 | Query dan respons peta/daftar | Dev 4 |
-| `moderasi.ts` | Dev 4, Dev 5 | Notifikasi, blokir, laporan, admin, AI | Semua |
+| `moderasi.ts` | Dev 2, Dev 4, Dev 5 | Notifikasi, blokir, laporan ke Owner, `TindakLaporanBody`, `Pembekuan`, AI (P2) | Semua |
 
 Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contracts` di `tsconfig.json`.
 
@@ -57,7 +58,6 @@ Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contract
 | `RATE_LIMITED` | 429 | Terlalu sering |
 | `UNDER_AGE` | 422 | Usia < 18 saat daftar |
 | `USERNAME_TAKEN` | 409 | Username sudah dipakai |
-| `ACCOUNT_FROZEN` | 403 | Akun dibekukan admin |
 | `PROFILE_INCOMPLETE` | 403 | Sudah signUp tapi belum POST `/api/profile` |
 | `SESSION_ALREADY_ACTIVE` / `SESSION_NOT_ACTIVE` | 409 | Mulai sesi solo saat masih ada yang aktif / stop sesi yang sudah selesai |
 | `NOT_GROUP_MEMBER` / `NOT_GROUP_OWNER` | 403 | Aksi butuh keanggotaan / peran Owner |
@@ -67,7 +67,7 @@ Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contract
 | `CANNOT_OPEN_MEJA` | 403 | Bukan Owner dan tidak punya izin buka Meja |
 | `FILE_TOO_LARGE` / `FILE_TYPE_NOT_ALLOWED` | 422 | Upload Rak > 10 MB / tipe tidak diizinkan |
 | `PLACE_NOT_PUBLIC` | 422 | Grup publik memilih tempat yang bukan tempat umum |
-| `PLACE_NOT_FOUND` | 404 | Place ID tidak ditemukan Google |
+| `PLACE_NOT_FOUND` | 404 | Place ID tidak ditemukan Geoapify |
 | `INVALID_TIME_RANGE` | 422 | Total durasi segmen > 12 jam |
 | `NOT_MEJA_HOST` | 403 | Aksi khusus Host/co-host |
 | `MEJA_NOT_EDITABLE` | 409 | Edit Meja yang sudah dimulai |
@@ -77,7 +77,12 @@ Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contract
 | `INVALID_QR_TOKEN` | 422 | Token QR salah atau kedaluwarsa |
 | `ALREADY_CHECKED_IN` / `NOT_CHECKED_IN` | 409 | Check-in ulang / pulang sebelum check-in |
 | `BLOCKED` | 404 | Saling blokir; sengaja 404 supaya tidak bocor |
-| `NOT_ADMIN` | 403 | Endpoint admin |
+| `FROZEN_IN_GROUP` | 403 | Dibekukan Owner: tidak bisa gabung/check-in/buka Meja di Grup ini |
+| `SEGMENT_TYPE_MISMATCH` | 422 | Endpoint flashcard ke segmen non-flashcard, atau quiz ke segmen non-quiz |
+| `CONTENT_LOCKED` | 409 | Mengubah flashcard/quiz setelah segmen mulai, atau menyimpan flashcard saat set sudah ada |
+| `QUIZ_NOT_OPEN` | 403 | Peserta membuka/menjawab quiz sebelum segmen mulai atau belum check-in |
+| `QUIZ_CLOSED` / `QUIZ_ALREADY_ANSWERED` | 409 | Menjawab setelah segmen selesai / menjawab soal yang sama dua kali |
+| `CANNOT_REPORT_OWNER` | 422 | Melaporkan Owner Grup (tidak ada yang menangani, ADR-0012) |
 | `AI_UNAVAILABLE` | 503 | Layanan AI gagal |
 | `INTERNAL` | 500 | Error tak terduga |
 
@@ -94,10 +99,10 @@ Tidak pernah berisi tanggal lahir.
 ### `KeanggotaanSaya` (Dev 2 → Dev 3, Dev 4)
 
 ```jsonc
-{ "isAnggota": true, "peran": "anggota", "bolehBukaMeja": false, "permintaanPending": false }
+{ "isAnggota": true, "peran": "anggota", "bolehBukaMeja": false, "permintaanPending": false, "dibekukanSampai": null }
 ```
 
-Tampilkan tombol **+ Buka Meja** hanya jika `bolehBukaMeja` = `true`. Server tetap mengecek ulang.
+Tampilkan tombol **+ Buka Meja** hanya jika `bolehBukaMeja` = `true`. Jika `dibekukanSampai` terisi, sembunyikan tombol Gabung Meja dan tampilkan "Kamu dibekukan di Grup ini sampai …". Server tetap mengecek ulang.
 
 ### `LokasiMeja` (Dev 4 → Dev 3; server memilih bentuknya, ADR-0005)
 
@@ -108,11 +113,11 @@ Grup publik, atau anggota Grup privat:
   "tingkat": "persis",
   "tempat": {
     "id": "t-91...",
-    "googlePlaceId": "ChIJ...",
+    "placeId": "5100...",
     "nama": "KCF Kemang",
     "alamat": "Jl. Kemang Raya No. 1, Jakarta Selatan",
     "lokasi": { "lat": -6.2615, "lng": 106.8106 },
-    "tipeUtama": "cafe",
+    "tipeUtama": "catering.cafe",
     "isPublik": true,
     "kecamatan": "Mampang Prapatan"
   }
@@ -162,7 +167,7 @@ Klien wajib menangani kedua bentuk (`switch (lokasi.tingkat)`).
 // 201
 { "data": { "id": "a1b2...", "username": "rina", "nama": "Rina", "bio": "Lagi persiapan IELTS", "pendidikan": null,
   "minat": [{ "id": "m-english-uuid", "nama": "English" }],
-  "tanggalLahir": "2004-05-17", "isAdmin": false, "status": "aktif", "grup": [] } }
+  "tanggalLahir": "2004-05-17", "grup": [] } }
 // 422
 { "error": { "code": "UNDER_AGE", "message": "Semeja hanya untuk pengguna 18 tahun ke atas" } }
 ```
@@ -171,11 +176,14 @@ Klien wajib menangani kedua bentuk (`switch (lokasi.tingkat)`).
 
 ```jsonc
 // request
-{ "googlePlaceId": "ChIJ...", "sessionToken": "3f0e..." }
+{ "placeId": "5100...", "sessionToken": "opsional" }
 // 200
-{ "data": { "id": "t-91...", "googlePlaceId": "ChIJ...", "nama": "KCF Kemang", "alamat": "Jl. Kemang Raya No. 1, Jakarta Selatan",
-  "lokasi": { "lat": -6.2615, "lng": 106.8106 }, "tipeUtama": "cafe", "isPublik": true, "kecamatan": "Mampang Prapatan" } }
+{ "data": { "id": "t-91...", "placeId": "5100...", "nama": "KCF Kemang", "alamat": "Jl. Kemang Raya No. 1, Jakarta Selatan",
+  "lokasi": { "lat": -6.2615, "lng": 106.8106 }, "tipeUtama": "catering.cafe", "isPublik": true, "kecamatan": "Mampang Prapatan" } }
 ```
+
+`GET /api/places/autocomplete` menerima `q` (minimal 2 karakter), `lat` dan `lng` opsional berpasangan. `sessionToken` opsional dan tidak memengaruhi penagihan Geoapify. Hasil dibatasi ke Indonesia.
+`POST /api/places/resolve` menggunakan `placeId` dari hasil autocomplete, memeriksa cache berdasarkan `external_place_id`, lalu menyimpan detail baru beserta koordinat pusat kecamatan bila belum ada.
 
 Tanpa rundown, klien mengirim satu segmen `{ "aktivitas": "belajar_mandiri", "durasiRencanaMenit": <durasi pilihan Host> }`.
 
@@ -219,18 +227,22 @@ Form Buka Meja di Grup publik menonaktifkan tempat dengan `isPublik: false` dan 
   "patokanTeks": "Meja panjang dekat jendela, lt. 2", "patokanFotoUrl": null, "suasana": "Diskusi aktif",
   "segmen": [
     { "id": "sg-1...", "urutan": 1, "aktivitas": "diskusi", "catatan": "Perkenalan", "durasiRencanaMenit": 30,
-      "mulaiRencana": "2026-12-13T06:00:00.000Z", "status": "menunggu", "mulaiAt": null, "selesaiAt": null, "jedaDetik": 0 },
-    { "id": "sg-2...", "urutan": 2, "aktivitas": "istirahat", "catatan": null, "durasiRencanaMenit": 10,
-      "mulaiRencana": "2026-12-13T06:30:00.000Z", "status": "menunggu", "mulaiAt": null, "selesaiAt": null, "jedaDetik": 0 }
+      "mulaiRencana": "2026-12-13T06:00:00.000Z", "status": "menunggu", "mulaiAt": null, "selesaiAt": null, "jedaDetik": 0, "jumlahKonten": 0 },
+    { "id": "sg-3...", "urutan": 3, "aktivitas": "flashcard", "catatan": null, "durasiRencanaMenit": 20,
+      "mulaiRencana": "2026-12-13T06:40:00.000Z", "status": "menunggu", "mulaiAt": null, "selesaiAt": null, "jedaDetik": 0, "jumlahKonten": 15 }
+  ],
+  "materi": [
+    { "id": "rk-7...", "jenis": "file", "judul": "IELTS Speaking Part 2 cue cards", "url": null,
+      "fileUrl": "https://...supabase.co/storage/v1/object/sign/...", "mime": "application/pdf" }
   ],
   "jam": { "status": "terjadwal", "jamMulaiAt": null, "istirahatSejak": null, "totalIstirahatDetik": 0, "selesaiAt": null, "segmenAktifId": null, "serverNow": "2026-12-12T10:00:00.000Z" },
   "saya": { "isHost": false, "isCohost": false, "sudahGabung": true, "checkinAt": null, "pulangAt": null, "mejaDetikSaatCheckin": null },
-  "keanggotaan": { "isAnggota": true, "peran": "anggota", "bolehBukaMeja": false, "permintaanPending": false },
+  "keanggotaan": { "isAnggota": true, "peran": "anggota", "bolehBukaMeja": false, "permintaanPending": false, "dibekukanSampai": null },
   "peserta": [ { "profil": { "id": "c3d4...", "username": "budi", "nama": "Budi" }, "checkinAt": null, "pulangAt": null } ]
 } }
 ```
 
-Jika `lokasi.tingkat` = `"area"`, server mengirim `patokanTeks` dan `patokanFotoUrl` = `null`. `peserta` = `null` jika saya bukan peserta.
+Jika `lokasi.tingkat` = `"area"`, server mengirim `patokanTeks` dan `patokanFotoUrl` = `null`. `peserta` = `null` jika saya bukan peserta. `materi` = `[]` untuk non-anggota Grup. Segmen Flashcard/Quiz dengan `jumlahKonten` = 0 ditampilkan dengan peringatan "Belum ada kartu/soal" di layar Host.
 
 ### 5. `GET /api/meja/:id/qr` dan `POST /api/meja/:id/checkin` (Dev 3)
 
@@ -339,6 +351,69 @@ GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini
 
 `mulai` = Senin 00:00 WIB dalam UTC.
 
+### 11. Flashcard (Dev 5)
+
+```jsonc
+// POST /api/segmen/sg-3.../flashcards   (manual; final setelah disimpan)
+{ "kartu": [ { "depan": "Elaborate", "belakang": "Menjelaskan lebih rinci" }, { "depan": "Concise", "belakang": "Singkat dan jelas" } ] }
+// 201
+{ "data": { "segmenId": "sg-3...", "sumber": "manual", "dibuatAt": "...",
+  "kartu": [ { "id": "k-1...", "urutan": 1, "depan": "Elaborate", "belakang": "Menjelaskan lebih rinci" } ] } }
+// 409 CONTENT_LOCKED jika set sudah ada (DELETE dulu) atau segmen sudah mulai
+
+// POST /api/segmen/sg-3.../flashcards/generate   (P1; hasil AI langsung disimpan, tidak bisa diedit)
+{ "topik": "IELTS speaking: vocabulary for describing places", "jumlah": 15 }
+// 201 → SetFlashcard dengan "sumber": "ai"
+```
+
+Tidak ada endpoint edit kartu. Untuk mengganti, Host menekan **Hapus set** (`DELETE`) lalu membuat ulang, selama segmen masih `menunggu`.
+
+### 12. Quiz (Dev 5)
+
+```jsonc
+// POST /api/segmen/sg-5.../quiz/generate   (P1) → draf, BELUM disimpan
+{ "topik": "Present perfect vs past simple", "jumlah": 5 }
+{ "data": { "draf": [ { "pertanyaan": "She ___ in Jakarta since 2020.", "pilihan": ["lives", "has lived", "lived", "is living"],
+                         "jawabanBenar": 1, "pembahasan": "Since + titik waktu → present perfect." } ] } }
+
+// PUT /api/segmen/sg-5.../quiz   (manual, atau draf AI yang sudah diedit Host)
+{ "sumber": "ai", "soal": [ { "pertanyaan": "She ___ in Jakarta since 2020.", "pilihan": ["lives", "has lived", "lived", "is living"],
+                              "jawabanBenar": 1, "pembahasan": "Since + titik waktu → present perfect." } ] }
+
+// GET /api/segmen/sg-5.../quiz   sebagai peserta, saat segmen berjalan (tanpa kunci)
+{ "data": { "tampilan": "peserta", "soal": [ { "id": "q-1...", "urutan": 1, "pertanyaan": "She ___ in Jakarta since 2020.",
+             "pilihan": ["lives", "has lived", "lived", "is living"], "jawabanSaya": null } ] } }
+
+// POST /api/segmen/sg-5.../quiz/jawab
+{ "soalId": "q-1...", "pilihan": 1 }
+{ "data": { "terjawab": 1, "total": 5 } }      // sengaja tidak memberi tahu benar/salah
+
+// GET /api/segmen/sg-5.../quiz/hasil   setelah Host pindah segmen
+{ "data": { "segmenId": "sg-5...", "totalSoal": 5,
+  "skor": [ { "peringkat": 1, "profil": { "id": "c3d4...", "username": "budi", "nama": "Budi" }, "benar": 5, "isSaya": false },
+            { "peringkat": 2, "profil": { "id": "e5f6...", "username": "kamu", "nama": "Kamu" }, "benar": 4, "isSaya": true } ],
+  "soal": [ { "id": "q-1...", "urutan": 1, "pertanyaan": "...", "pilihan": ["..."], "jawabanBenar": 1,
+              "pembahasan": "...", "jawabanSaya": 1 } ] } }
+```
+
+Hanya peserta yang sudah check-in yang muncul di skor. Soal yang tidak dijawab dihitung salah. Skor quiz tidak masuk leaderboard Grup.
+
+### 13. Laporan & pembekuan (Dev 5 kirim, Dev 2 tangani)
+
+```jsonc
+// POST /api/reports   (anggota Grup)
+{ "grupId": "g-12...", "targetJenis": "user", "targetId": "c3d4...", "alasan": "pelecehan", "detail": "Komentar tidak pantas saat Meja Sabtu" }
+// 201 → notifikasi "laporan_baru" ke Owner · 422 CANNOT_REPORT_OWNER jika target = Owner
+
+// POST /api/groups/g-12.../reports/lp-9.../action   (hanya Owner)
+{ "aksi": "bekukan", "catatan": "Peringatan pertama" }
+// 200 → laporan "selesai"; Pembekuan dibuat:
+{ "data": { "id": "bk-1...", "profil": { "id": "c3d4...", "username": "budi", "nama": "Budi" },
+  "sampai": "2026-12-16T05:00:00.000Z", "laporanId": "lp-9...", "dibuatAt": "2026-12-13T05:00:00.000Z" } }
+```
+
+Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POST /api/meja/:id/join`, `/checkin`, dan `POST /api/groups/:id/meja` di Grup itu menjawab 403 `FROZEN_IN_GROUP` sampai waktu `sampai`. Ia juga dikeluarkan dari Meja Grup itu yang masih terjadwal. Pembekuan berakhir otomatis (tidak perlu cron: cukup cek `sampai > now()`).
+
 ## Realtime
 
 Channel Supabase Realtime **Broadcast** `meja:<id>`. Route handler mengirim event **setelah** update database berhasil; klien tidak pernah mengirim event sendiri. Bentuk event = `MejaRealtimeEvent`.
@@ -350,7 +425,10 @@ Channel Supabase Realtime **Broadcast** `meja:<id>`. Route handler mengirim even
 { "tipe": "pulang", "profilId": "c3d4...", "pulangAt": "..." }
 { "tipe": "dikeluarkan", "profilId": "c3d4..." }
 { "tipe": "dibatalkan", "alasan": "Host sakit" }
+{ "tipe": "quiz_progres", "segmenId": "sg-5...", "selesaiMenjawab": 3, "jumlahHadir": 5 }
 ```
+
+Saat Host menekan "Lanjut" dari segmen Quiz, event `jam` menandai segmen itu `selesai`; klien peserta lalu memanggil `GET /api/segmen/:segmenId/quiz/hasil`.
 
 Klien yang baru membuka halaman (atau tersambung ulang) mengambil keadaan terbaru lewat `GET /api/meja/:id`, lalu mendengarkan event.
 

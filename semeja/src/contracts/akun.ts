@@ -1,7 +1,7 @@
 /** Kontrak Dev 1: akun, profil, topik, sesi solo, statistik. */
 import { z } from "zod";
 import { DateOnly, Id, Timestamp } from "./common";
-import { ModeTimer, StatusAkun, SumberSesi } from "./enums";
+import { ModeTimer, SumberSesi } from "./enums";
 
 // ---------- Objek bersama ----------
 
@@ -24,8 +24,6 @@ export const ProfilPublik = ProfilRingkas.extend({
 /** Profil milik sendiri (GET /api/me). */
 export const ProfilSaya = ProfilPublik.extend({
   tanggalLahir: DateOnly,
-  isAdmin: z.boolean(),
-  status: StatusAkun,
   grup: z.array(z.object({ id: Id, nama: z.string() })),
 });
 export type ProfilSaya = z.infer<typeof ProfilSaya>;

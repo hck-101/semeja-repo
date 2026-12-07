@@ -1,39 +1,8 @@
--- Dev 3 · Skema Meja: enum, meja, meja_segmen, meja_peserta
--- Butuh tabel profiles, grup, dan tempat dari migrasi yang lebih awal
+-- Dev 3 · Skema Meja: meja, meja_segmen, meja_peserta
+-- Enum status_meja, status_segmen, aktivitas_rundown dibuat di 20261206000000_fondasi.sql
 
 -- Untuk gen_random_bytes() pembuat qr_secret
 create extension if not exists pgcrypto with schema extensions;
-
-
--- ---------- Enum (harus sama persis dengan src/contracts/enums.ts) ----------
-
-create type public.status_meja as enum (
-  'terjadwal',
-  'berlangsung',
-  'istirahat',
-  'jeda',
-  'selesai',
-  'dibatalkan'
-);
-
-create type public.status_segmen as enum (
-  'menunggu',
-  'berjalan',
-  'selesai',
-  'dilewati'
-);
-
-create type public.aktivitas_rundown as enum (
-  'belajar_mandiri',
-  'flashcard',
-  'quiz',
-  'challenge',
-  'bedah_soal',
-  'presentasi',
-  'diskusi',
-  'debat',
-  'istirahat'
-);
 
 
 -- ---------- meja ----------

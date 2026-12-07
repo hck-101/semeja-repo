@@ -27,7 +27,15 @@ erDiagram
     meja ||--o{ meja_segmen : berisi
     meja ||--o{ meja_peserta : diikuti
     profiles ||--o{ meja_peserta : hadir
-    meja ||--o{ flashcards : "P2"
+    meja_segmen ||--o{ flashcards : "segmen Flashcard"
+    meja_segmen ||--o{ quiz_soal : "segmen Quiz"
+    quiz_soal ||--o{ quiz_jawaban : dijawab
+    profiles ||--o{ quiz_jawaban : menjawab
+    meja ||--o{ meja_materi : melampirkan
+    rak_item ||--o{ meja_materi : dipakai
+    grup ||--o{ laporan : menerima
+    grup ||--o{ grup_pembekuan : membekukan
+    profiles ||--o{ grup_pembekuan : dibekukan
 
     profiles ||--o{ notifikasi : menerima
     profiles ||--o{ blokir : memblokir
@@ -40,8 +48,6 @@ erDiagram
         date tanggal_lahir
         text pendidikan
         text bio
-        bool is_admin
-        status_akun status
     }
     minat {
         uuid id PK
@@ -98,7 +104,7 @@ erDiagram
     }
     tempat {
         uuid id PK
-        text google_place_id UK
+        text external_place_id UK
         geography lokasi
         bool is_publik
         text kecamatan
@@ -140,9 +146,41 @@ erDiagram
     }
     flashcards {
         uuid id PK
-        uuid meja_id FK
+        uuid segmen_id FK
+        int urutan
         text depan
         text belakang
+        sumber_konten sumber
+    }
+    quiz_soal {
+        uuid id PK
+        uuid segmen_id FK
+        int urutan
+        text pertanyaan
+        jsonb pilihan
+        int jawaban_benar
+        text pembahasan
+    }
+    quiz_jawaban {
+        uuid soal_id PK,FK
+        uuid profile_id PK,FK
+        int pilihan
+        bool benar
+        timestamptz dijawab_at
+    }
+    meja_materi {
+        uuid meja_id PK,FK
+        uuid rak_item_id PK,FK
+        int urutan
+    }
+    grup_pembekuan {
+        uuid id PK
+        uuid grup_id FK
+        uuid profile_id FK
+        timestamptz sampai
+        uuid laporan_id FK
+        uuid dibuat_oleh FK
+        timestamptz dibatalkan_at
     }
     notifikasi {
         uuid id PK
@@ -157,6 +195,7 @@ erDiagram
     }
     laporan {
         uuid id PK
+        uuid grup_id FK
         uuid pelapor_id FK
         target_laporan target_jenis
         uuid target_id
@@ -173,7 +212,7 @@ Semua `id` bertipe `uuid` (default `gen_random_uuid()`), waktu bertipe `timestam
 
 | Tabel | Kolom | Catatan |
 | --- | --- | --- |
-| `profiles` | `id` PK = `auth.users.id`, `nama`, `username` UNIQUE, `tanggal_lahir` date, `pendidikan?`, `bio?`, `is_admin` bool, `status` | Usia ≥ 18 dicek saat insert |
+| `profiles` | `id` PK = `auth.users.id`, `nama`, `username` UNIQUE, `tanggal_lahir` date, `pendidikan?`, `bio?` | Usia ≥ 18 dicek saat insert. Tidak ada kolom admin (ADR-0012) |
 | `minat` | `id`, `nama` UNIQUE | Data awal: English, Matematika, UTBK, dll. |
 | `profile_minat` | `profile_id` FK, `minat_id` FK | PK gabungan |
 | `topics` | `id`, `profile_id` FK, `nama`, `warna`, `urutan` | Topik timer milik pengguna |
@@ -182,18 +221,21 @@ Semua `id` bertipe `uuid` (default `gen_random_uuid()`), waktu bertipe `timestam
 | `grup_anggota` | `grup_id` FK, `profile_id` FK, `peran`, `boleh_buka_meja` bool, `joined_at` | PK gabungan |
 | `grup_permintaan` | `id`, `grup_id` FK, `profile_id` FK, `pesan`, `status`, `decided_at?` | Hanya Grup privat |
 | `rak_item` | `id`, `grup_id` FK, `uploader_id` FK, `jenis`, `judul`, `url?`, `storage_path?`, `mime?`, `ukuran_byte?` | File maks. 10 MB |
-| `tempat` | `id`, `google_place_id` UNIQUE, `nama`, `alamat`, `lokasi` geography(Point), `tipe_utama`, `is_publik` bool, `kecamatan`, `kecamatan_pusat` geography(Point) | Cache hasil Google Places |
+| `tempat` | `id`, `external_place_id` UNIQUE, `nama`, `alamat`, `lokasi` geography(Point), `tipe_utama`, `is_publik` bool, `kecamatan`, `kecamatan_pusat` geography(Point) | Cache hasil Geoapify; `external_place_id` berisi `place_id` provider |
 | `meja` | `id`, `grup_id` FK, `host_id` FK, `cohost_id?` FK, `tempat_id` FK, `mapel`, `topik`, `mulai_rencana`, `selesai_rencana`, `patokan_teks?`, `patokan_foto_path?`, `suasana?`, `status`, `jam_mulai_at?`, `istirahat_sejak?`, `total_istirahat_detik` int, `segmen_aktif_id?` FK, `selesai_at?`, `alasan_batal?`, `catatan_host?`, `qr_secret` | Jam Meja berbasis timestamp |
 | `meja_segmen` | `id`, `meja_id` FK, `urutan` int, `aktivitas`, `catatan?`, `durasi_rencana_menit` int, `status`, `mulai_at?`, `selesai_at?`, `jeda_detik` int | Rundown yang dijalankan; `selesai_rencana` Meja = `mulai_rencana` + jumlah `durasi_rencana_menit` |
 | `meja_peserta` | `meja_id` FK, `profile_id` FK, `gabung_at`, `checkin_at?`, `meja_detik_saat_checkin?` int, `pulang_at?`, `durasi_detik?`, `kalimat?` | PK gabungan |
-| `flashcards` (P2) | `id`, `meja_id` FK, `depan`, `belakang`, `urutan` | |
+| `flashcards` | `id`, `segmen_id` FK, `urutan` int, `depan`, `belakang`, `sumber` | Hanya untuk segmen beraktivitas `flashcard`. Tidak ada UPDATE: set diganti dengan hapus semua lalu insert ulang, hanya saat segmen `menunggu` |
+| `quiz_soal` | `id`, `segmen_id` FK, `urutan` int, `pertanyaan`, `pilihan` jsonb (2–4 teks), `jawaban_benar` int (indeks), `pembahasan?`, `sumber` | Hanya untuk segmen `quiz`. Boleh diubah selama segmen `menunggu`; terkunci setelah segmen mulai. `jawaban_benar` tidak dikirim ke peserta sebelum quiz ditutup |
+| `quiz_jawaban` | `soal_id` FK, `profile_id` FK, `pilihan` int, `benar` bool, `dijawab_at` | PK gabungan (sekali jawab per soal). Hanya peserta yang sudah check-in, selama segmen `berjalan` |
+| `meja_materi` | `meja_id` FK, `rak_item_id` FK, `urutan` int | PK gabungan. Item Rak harus dari Grup yang sama dengan Meja |
+| `grup_pembekuan` | `id`, `grup_id` FK, `profile_id` FK, `sampai`, `laporan_id?` FK, `dibuat_oleh` FK, `dibatalkan_at?` | Aktif jika `sampai` > sekarang dan `dibatalkan_at` kosong. `sampai` = waktu dibekukan + 3 hari |
 | `notifikasi` | `id`, `profile_id` FK, `jenis`, `data` jsonb, `dibaca` bool | |
 | `blokir` | `pemblokir_id` FK, `diblokir_id` FK | PK gabungan |
-| `laporan` | `id`, `pelapor_id` FK, `target_jenis`, `target_id` uuid, `alasan`, `detail?`, `status`, `ditangani_oleh?` FK, `catatan_admin?` | |
+| `laporan` | `id`, `grup_id` FK, `pelapor_id` FK, `target_jenis`, `target_id` uuid, `alasan`, `detail?`, `status`, `tindakan?`, `ditangani_oleh?` FK, `catatan_owner?` | Ditangani Owner `grup_id`. Target tidak boleh Owner Grup itu |
 
 ## Enum
 
-- `status_akun`: aktif, dibekukan
 - `sumber_sesi`: solo, meja
 - `visibilitas_grup`: publik, privat
 - `peran_grup`: owner, anggota
@@ -201,8 +243,10 @@ Semua `id` bertipe `uuid` (default `gen_random_uuid()`), waktu bertipe `timestam
 - `jenis_rak`: link, file
 - `status_meja`: terjadwal, berlangsung, istirahat (segmen istirahat), jeda (istirahat mendadak), selesai, dibatalkan
 - `status_segmen`: menunggu, berjalan, selesai, dilewati
-- `aktivitas_rundown`: belajar_mandiri, flashcard, quiz, challenge, bedah_soal, presentasi, diskusi, debat, istirahat
-- `target_laporan`: user, grup, meja, rak_item
+- `aktivitas_rundown`: belajar_mandiri, istirahat, flashcard, quiz, presentasi, bedah_soal, diskusi (lima terakhir disebut Challenge)
+- `sumber_konten`: manual, ai
+- `target_laporan`: user, meja, rak_item
+- `tindakan_laporan`: abaikan, hapus_konten, bekukan
 - `status_laporan`: baru, ditinjau, selesai
 
 ## Rumus & view

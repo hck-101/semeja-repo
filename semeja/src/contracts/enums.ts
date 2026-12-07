@@ -1,7 +1,6 @@
 /** Enum yang sama persis dengan enum Postgres di ERD (docs/erd.md). */
 import { z } from "zod";
 
-export const StatusAkun = z.enum(["aktif", "dibekukan"]);
 export const SumberSesi = z.enum(["solo", "meja"]);
 export const ModeTimer = z.enum(["pomodoro", "kustom"]);
 export const VisibilitasGrup = z.enum(["publik", "privat"]);
@@ -13,18 +12,21 @@ export const StatusMeja = z.enum(["terjadwal", "berlangsung", "istirahat", "jeda
 export const StatusSegmen = z.enum(["menunggu", "berjalan", "selesai", "dilewati"]);
 export const AktivitasRundown = z.enum([
   "belajar_mandiri",
+  "istirahat",
+  // Challenge:
   "flashcard",
   "quiz",
-  "challenge",
-  "bedah_soal",
   "presentasi",
+  "bedah_soal",
   "diskusi",
-  "debat",
-  "istirahat",
 ]);
-export const TargetLaporan = z.enum(["user", "grup", "meja", "rak_item"]);
+/** Aktivitas yang disebut "Challenge". Hanya flashcard & quiz yang punya konten; sisanya hanya timer. */
+export const AKTIVITAS_CHALLENGE = ["flashcard", "quiz", "presentasi", "bedah_soal", "diskusi"] as const;
+export const SumberKonten = z.enum(["manual", "ai"]);
+export const TargetLaporan = z.enum(["user", "meja", "rak_item"]);
 export const StatusLaporan = z.enum(["baru", "ditinjau", "selesai"]);
-export const AksiAdmin = z.enum(["bekukan_akun", "hapus_konten", "abaikan"]);
+/** Tindakan Owner Grup atas laporan (tidak ada admin platform, ADR-0012). */
+export const TindakanLaporan = z.enum(["abaikan", "hapus_konten", "bekukan"]);
 /** berikutnya = "Lanjut ke [segmen berikutnya]"; jeda/lanjut = istirahat mendadak di luar rundown. */
 export const AksiJamMeja = z.enum(["mulai", "berikutnya", "jeda", "lanjut", "selesai"]);
 export const RentangWaktu = z.enum(["sekarang", "hari_ini", "minggu_ini"]);
@@ -34,6 +36,9 @@ export const JenisNotifikasi = z.enum([
   "permintaan_gabung",
   "permintaan_diterima",
   "permintaan_ditolak",
+  "laporan_baru", // ke Owner
+  "laporan_ditangani", // ke pelapor
+  "dibekukan", // ke pengguna yang dibekukan
 ]);
 
 export type StatusMeja = z.infer<typeof StatusMeja>;

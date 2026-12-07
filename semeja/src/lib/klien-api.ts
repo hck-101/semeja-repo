@@ -1,6 +1,6 @@
 // Pemanggil /api dari browser: otomatis menyisipkan token login dan membuka bungkus { data } / { error }
 import type { ErrorCode } from "@/contracts";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { supabase } from "@/lib/supabase";
 
 // Error dari API yang bisa ditampilkan di UI (message sudah bahasa Indonesia)
 export class ErrorApi extends Error {
@@ -18,7 +18,7 @@ type OpsiPanggil = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknow
 
 // Contoh: const meja = await panggilApi<MejaDetail>(`/meja/${id}`)
 export async function panggilApi<T>(path: string, { method = "GET", body }: OpsiPanggil = {}): Promise<T> {
-  const { data } = await supabaseBrowser().auth.getSession();
+  const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
 
   const res = await fetch(`/api${path}`, {

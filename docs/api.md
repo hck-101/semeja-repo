@@ -57,11 +57,11 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/places/autocomplete` | `q, session_token, lat?, lng?` | Proxy Google Places Autocomplete (API key tetap di server) | P0 |
-| POST | `/api/places/resolve` | `google_place_id, session_token` | Ambil Place Details, simpan/ambil dari tabel `tempat`; kembalikan `is_publik` dari daftar putih tipe dan kecamatan | P0 |
-| POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?` | Hanya Owner/anggota berizin. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
+| GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?` | Proxy Geoapify Address Autocomplete, dibatasi ke Indonesia; sessionToken opsional untuk kompatibilitas klien | P0 |
+| POST | `/api/places/resolve` | `{ placeId, sessionToken? }` | Autentikasi, cek cache `tempat`, ambil Place Details bila perlu, geocode pusat kecamatan, simpan hasil dan kembalikan kategori/`isPublik` | P0 |
+| POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?, materiRakIds?` | Hanya Owner/anggota berizin. Pengguna yang dibekukan di Grup ini → 403 `FROZEN_IN_GROUP`. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
 | GET | `/api/meja/:id` | — | Detail Meja. Non-anggota Grup privat: alamat diganti area kecamatan | P0 |
-| PATCH | `/api/meja/:id` | field form | Host/co-host; hanya saat status `terjadwal` | P0 |
+| PATCH | `/api/meja/:id` | field form, termasuk `materiRakIds` | Host/co-host; hanya saat status `terjadwal`. `materiRakIds` (P1) mengganti seluruh daftar materi; item harus dari Rak Grup yang sama | P0 |
 | POST | `/api/meja/:id/cancel` | `alasan?` | Host; status → `dibatalkan`; notifikasi ke peserta | P0 |
 | POST | `/api/meja/:id/join` | — | Gabung Meja. Grup privat: harus anggota. Publik: otomatis jadi anggota Grup | P0 |
 | DELETE | `/api/meja/:id/join` | — | Batal gabung (sebelum check-in) | P0 |
@@ -73,11 +73,27 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | POST | `/api/meja/:id/leave` | — | Pulang duluan: isi `pulang_at`, hitung `durasi_detik`, buat `study_sessions` sumber Meja | P0 |
 | DELETE | `/api/meja/:id/peserta/:userId` | — | Host mengeluarkan peserta | P0 |
 | GET | `/api/meja/:id/review` | — | Hadir, rencana vs realisasi, rencana vs realita per segmen, total jam bersama, waktuku, catatan Host, kalimat peserta | P1 |
-| PATCH | `/api/meja/:id/review` | `catatan_host` (Host) atau `kalimat` (peserta) | Hanya setelah status `selesai` | P1 |
+| PATCH | `/api/meja/:id/review` | `catatanHost` (Host) atau `kalimat` (peserta) | Hanya setelah status `selesai` | P1 |
 
-**Realtime (bukan REST):** klien berlangganan channel Broadcast `meja:<id>`. Server mengirim event `jam` (jam Meja + seluruh segmen) setiap aksi Host, `segmen` saat segmen dilewati/ditambah, serta `checkin`, `pulang`, `dikeluarkan`, `dibatalkan`. Detik berjalan dihitung di klien dengan `src/contracts/clock.ts`.
+## Challenge: Flashcard & Quiz
 
-## Peta/daftar, notifikasi, moderasi, admin, AI & cron
+`:segmenId` harus segmen dengan aktivitas yang sesuai; jika tidak → 422 `SEGMENT_TYPE_MISMATCH`. Mengubah isi segmen yang sudah mulai → 409 `CONTENT_LOCKED`.
+
+| Method | Endpoint | Body / query | Respons & aturan | P |
+| --- | --- | --- | --- | --- |
+| GET | `/api/segmen/:segmenId/flashcards` | — | Kartu set ini; peserta Meja dan Host | P0 |
+| POST | `/api/segmen/:segmenId/flashcards` | `kartu[]: { depan, belakang }` (1–50) | Host/co-host; simpan set manual. 409 `CONTENT_LOCKED` jika set sudah ada (hapus dulu) atau segmen sudah mulai. Tidak ada endpoint edit | P0 |
+| DELETE | `/api/segmen/:segmenId/flashcards` | — | Host/co-host; hapus seluruh set, hanya saat segmen `menunggu` | P0 |
+| POST | `/api/segmen/:segmenId/flashcards/generate` | `topik, jumlah` (5–30) | Host/co-host; AI membuat set dan langsung menyimpannya sebagai final (sumber `ai`). Aturan sama dengan POST manual | P1 |
+| GET | `/api/segmen/:segmenId/quiz` | — | Host/co-host: soal lengkap + kunci. Peserta: soal tanpa kunci saat segmen `berjalan`, plus jawabanku; 403 sebelum segmen mulai | P0 |
+| PUT | `/api/segmen/:segmenId/quiz` | `soal[]: { pertanyaan, pilihan[2–4], jawabanBenar, pembahasan? }` (1–30) | Host/co-host; mengganti seluruh soal. Hanya saat segmen `menunggu` | P0 |
+| POST | `/api/segmen/:segmenId/quiz/generate` | `topik, jumlah` (5–20) | Host/co-host; AI mengembalikan **draf** soal (belum disimpan) untuk diedit Host, lalu disimpan lewat PUT | P1 |
+| POST | `/api/segmen/:segmenId/quiz/jawab` | `soalId, pilihan` | Peserta yang sudah check-in, saat segmen `berjalan`. Sekali per soal (409 `QUIZ_ALREADY_ANSWERED`); setelah ditutup → 409 `QUIZ_CLOSED`. Respons tidak memberi tahu benar/salah | P0 |
+| GET | `/api/segmen/:segmenId/quiz/hasil` | — | Setelah segmen `selesai`: skor tiap peserta, soal + kunci + pembahasan, jawabanku | P0 |
+
+**Realtime (bukan REST):** klien berlangganan channel Broadcast `meja:<id>`. Server mengirim event `jam` (jam Meja + seluruh segmen) setiap aksi Host, `segmen` saat segmen dilewati/ditambah, serta `checkin`, `pulang`, `dikeluarkan`, `dibatalkan`, dan `quiz_progres` (jumlah peserta yang sudah menjawab semua soal). Detik berjalan dihitung di klien dengan `src/contracts/clock.ts`.
+
+## Peta/daftar, notifikasi, moderasi, AI & cron
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
@@ -87,11 +103,12 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | PATCH | `/api/notifications/read` | `ids[]` | Tandai dibaca | P1 |
 | POST | `/api/blocks` | `user_id` | Blokir | P0 |
 | DELETE | `/api/blocks/:userId` | — | Buka blokir | P0 |
-| POST | `/api/reports` | `target_jenis: user\|grup\|meja\|rak_item, target_id, alasan, detail?` | Laporan baru; status `baru` | P0 |
-| GET | `/api/admin/reports` | `status, cursor` | Hanya admin | P1 |
-| POST | `/api/admin/reports/:id/action` | `aksi: bekukan_akun\|hapus_konten\|abaikan, catatan?` | Hanya admin; menutup laporan | P1 |
-| POST | `/api/ai/rundown` | `mapel, topik, durasi_menit, suasana?` | Saran rundown (baris jam · aktivitas · catatan) untuk diedit Host | P2 |
-| POST | `/api/ai/flashcards` | `meja_id, storage_path` (PDF) | Membuat flashcard Meja untuk diedit Host | P2 |
+| POST | `/api/reports` | `grupId, targetJenis: user\|meja\|rak_item, targetId, alasan, detail?` | Anggota Grup; laporan baru berstatus `baru`, notifikasi ke Owner. Target harus milik/di dalam Grup itu. Melaporkan Owner → 422 `CANNOT_REPORT_OWNER` | P0 |
+| GET | `/api/groups/:id/reports` | `status, cursor` | Hanya Owner Grup | P1 |
+| POST | `/api/groups/:id/reports/:reportId/action` | `aksi: abaikan\|hapus_konten\|bekukan, catatan?` | Hanya Owner. `hapus_konten`: hapus item Rak / batalkan Meja. `bekukan`: buat `grup_pembekuan` 3 hari untuk pengguna terlapor (atau pembuat konten) dan keluarkan dari Meja Grup yang akan datang. Menutup laporan | P1 |
+| GET | `/api/groups/:id/pembekuan` | — | Hanya Owner; pembekuan yang masih aktif | P1 |
+| DELETE | `/api/groups/:id/pembekuan/:userId` | — | Hanya Owner; batalkan pembekuan lebih awal | P1 |
+| POST | `/api/ai/rundown` | `mapel, topik, durasiMenit, suasana?` | Saran segmen (aktivitas · durasi · catatan) untuk diedit Host | P2 |
 | POST | `/api/ai/summary` | `meja_id` | Ringkasan materi untuk Review Meja | P2 |
 
 **Tugas terjadwal:** fungsi SQL `tutup_meja_otomatis()` dijalankan `pg_cron` setiap menit di Supabase: menyelesaikan Meja yang sudah lewat 60 menit dari `selesai_rencana` (menutup segmen aktif dan mengisi waktu peserta yang belum pulang) dan membatalkan Meja tanpa check-in 30 menit setelah `mulai_rencana`.

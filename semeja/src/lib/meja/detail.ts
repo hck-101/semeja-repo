@@ -1,10 +1,12 @@
 // Menyusun MejaDetail (GET /api/meja/:id dan respons Buka Meja) dari meja + tabel terkait
 import "server-only";
-import { Id, type KeanggotaanSaya, type LokasiMeja, type MejaDetail, type VisibilitasGrup } from "@/contracts";
-import { GagalApi } from "@/lib/api/respons";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { Id, type KeanggotaanSaya, type LokasiMeja, type MejaDetail, type RakItemRingkas, type VisibilitasGrup } from "@/contracts";
+import { HttpError } from "@/lib/api";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 import { ambilKeanggotaan, diblokirOleh } from "./akses";
 import { keLatLng } from "./geo";
+import { hitungJumlahKonten } from "./konten";
+import { ambilMateri } from "./materi";
 import { aktivitasSekarang, isoUtc, isoUtcAtauNull, keDaftarSegmen, keJamMeja, keSayaDiMeja } from "./mapper";
 import type { MejaRow, PesertaRow, SegmenRow } from "./rows";
 
@@ -12,7 +14,7 @@ type ProfilRow = { id: string; username: string; nama: string };
 
 type TempatRow = {
   id: string;
-  google_place_id: string;
+  external_place_id: string;
   nama: string;
   alamat: string;
   lokasi: unknown;
@@ -36,7 +38,7 @@ export type MejaGabungan = MejaRow & {
 const SELECT_MEJA = `
   *,
   grup:grup!meja_grup_id_fkey ( id, nama, visibilitas ),
-  tempat:tempat!meja_tempat_id_fkey ( id, google_place_id, nama, alamat, lokasi, tipe_utama, is_publik, kecamatan, kecamatan_pusat ),
+  tempat:tempat!meja_tempat_id_fkey ( id, external_place_id, nama, alamat, lokasi, tipe_utama, is_publik, kecamatan, kecamatan_pusat ),
   host:profiles!meja_host_id_fkey ( id, username, nama ),
   cohost:profiles!meja_cohost_id_fkey ( id, username, nama ),
   segmen:meja_segmen!meja_segmen_meja_id_fkey ( * ),
@@ -45,14 +47,14 @@ const SELECT_MEJA = `
 
 // Ambil satu Meja lengkap dari database; 404 jika tidak ada atau Host memblokir saya
 export async function ambilMejaGabungan(mejaId: string, userId: string): Promise<MejaGabungan> {
-  if (!Id.safeParse(mejaId).success) throw new GagalApi("NOT_FOUND");
+  if (!Id.safeParse(mejaId).success) throw new HttpError("NOT_FOUND");
 
-  const { data, error } = await supabaseAdmin().from("meja").select(SELECT_MEJA).eq("id", mejaId).maybeSingle();
+  const { data, error } = await supabaseAdmin.from("meja").select(SELECT_MEJA).eq("id", mejaId).maybeSingle();
   if (error) throw error;
-  if (!data) throw new GagalApi("NOT_FOUND");
+  if (!data) throw new HttpError("NOT_FOUND");
 
   const meja = data as unknown as MejaGabungan;
-  if (meja.host_id !== userId && (await diblokirOleh(meja.host_id, userId))) throw new GagalApi("BLOCKED");
+  if (meja.host_id !== userId && (await diblokirOleh(meja.host_id, userId))) throw new HttpError("BLOCKED");
   return meja;
 }
 
@@ -60,11 +62,17 @@ export async function ambilMejaGabungan(mejaId: string, userId: string): Promise
 export async function ambilMejaDetail(mejaId: string, userId: string): Promise<MejaDetail> {
   const meja = await ambilMejaGabungan(mejaId, userId);
   const keanggotaan = await ambilKeanggotaan(meja.grup_id, userId);
-  return susunMejaDetail(meja, userId, keanggotaan, new Date());
+  const [materi, jumlahKonten] = await Promise.all([
+    keanggotaan.isAnggota ? ambilMateri(meja.id) : Promise.resolve([]),
+    hitungJumlahKonten(meja.segmen),
+  ]);
+  return susunMejaDetail(meja, userId, keanggotaan, new Date(), { materi, jumlahKonten });
 }
 
+type Lampiran = { materi: RakItemRingkas[]; jumlahKonten: Map<string, number> };
+
 // Fungsi murni: memilih apa yang boleh dilihat user ini (lokasi persis/area, patokan, daftar peserta)
-export function susunMejaDetail(meja: MejaGabungan, userId: string, keanggotaan: KeanggotaanSaya, now: Date): MejaDetail {
+export function susunMejaDetail(meja: MejaGabungan, userId: string, keanggotaan: KeanggotaanSaya, now: Date, lampiran: Lampiran): MejaDetail {
   const pesertaSaya = meja.peserta.find((p) => p.profile_id === userId) ?? null;
   const saya = keSayaDiMeja(meja, userId, pesertaSaya);
   const isPengelola = saya.isHost || saya.isCohost;
@@ -89,7 +97,8 @@ export function susunMejaDetail(meja: MejaGabungan, userId: string, keanggotaan:
     patokanTeks: lihatPersis ? meja.patokan_teks : null,
     patokanFotoUrl: null, // foto patokan menyusul (Hari 6, Supabase Storage)
     suasana: meja.suasana,
-    segmen: keDaftarSegmen(meja.mulai_rencana, meja.segmen),
+    segmen: keDaftarSegmen(meja.mulai_rencana, meja.segmen, lampiran.jumlahKonten),
+    materi: keanggotaan.isAnggota ? lampiran.materi : [],
     jam: keJamMeja(meja, now),
     saya,
     keanggotaan,
@@ -109,7 +118,7 @@ function lokasiPersis(t: TempatRow): LokasiMeja {
     tingkat: "persis",
     tempat: {
       id: t.id,
-      googlePlaceId: t.google_place_id,
+      placeId: t.external_place_id,
       nama: t.nama,
       alamat: t.alamat,
       lokasi,

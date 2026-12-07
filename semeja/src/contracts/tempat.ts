@@ -1,45 +1,56 @@
-/** Kontrak Dev 4: tempat (Google Places). DIPAKAI DEV 3 di form Buka Meja. */
+/** Kontrak Dev 4: tempat Geoapify. Dipakai Dev 3 di form Buka Meja. */
 import { z } from "zod";
 import { Id, LatLng } from "./common";
 
 /**
- * Daftar putih tipe Google Places yang dihitung "tempat umum".
+ * Daftar putih kategori Geoapify yang dihitung "tempat umum".
  * Hanya tempat dengan salah satu tipe ini yang boleh dipakai Meja di Grup publik.
- * Cek ulang nama tipe di dokumentasi Places API (New) sebelum dipakai.
+ * Cek ulang kategori pada dokumentasi Geoapify sebelum menambahkannya.
  */
 export const TIPE_TEMPAT_UMUM = [
-  "cafe",
-  "coffee_shop",
-  "library",
-  "university",
-  "book_store",
-  "shopping_mall",
+  "catering.cafe",
+  "catering.restaurant",
+  "education.library",
+  "education.university",
+  "education.college",
+  "commercial.books",
+  "commercial.shopping_mall",
+  "office.coworking",
 ] as const;
 
-/** GET /api/places/autocomplete?q=kcf&sessionToken=...&lat=&lng= */
+/** GET /api/places/autocomplete?q=kcf&lat=&lng= (sessionToken opsional, tidak dipakai provider). */
 export const AutocompleteQuery = z.object({
   q: z.string().min(2).max(100),
-  sessionToken: z.string().uuid(),
+  sessionToken: z.string().min(1).max(200).optional(),
   lat: z.coerce.number().optional(),
   lng: z.coerce.number().optional(),
+}).refine((query) => (query.lat === undefined) === (query.lng === undefined), {
+  message: "lat dan lng harus dikirim bersama",
+  path: ["lat"],
+}).refine((query) => {
+  if (query.lat === undefined || query.lng === undefined) return true;
+  return query.lat >= -90 && query.lat <= 90 && query.lng >= -180 && query.lng <= 180;
+}, {
+  message: "koordinat berada di luar rentang yang valid",
+  path: ["lat"],
 });
 
 export const SaranTempat = z.object({
-  googlePlaceId: z.string(),
+  placeId: z.string().min(1),
   judul: z.string(), // "KCF Kemang"
   subjudul: z.string(), // "Jl. Kemang Raya No. 1, Jakarta Selatan"
 });
 
 /** POST /api/places/resolve */
-export const ResolveBody = z.object({
-  googlePlaceId: z.string(),
-  sessionToken: z.string().uuid(),
+export const ResolvePlaceBody = z.object({
+  placeId: z.string().min(1).max(300),
+  sessionToken: z.string().min(1).max(200).optional(),
 });
 
 /** Objek tempat lengkap. Hanya dikirim ke pengguna yang boleh melihat alamat persis. */
 export const Tempat = z.object({
   id: Id,
-  googlePlaceId: z.string(),
+  placeId: z.string(),
   nama: z.string(),
   alamat: z.string(),
   lokasi: LatLng,

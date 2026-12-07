@@ -1,6 +1,8 @@
 import "server-only";
+import { QueryTypes } from "sequelize";
 import { z } from "zod";
 import { SaranTempat, Tempat, TIPE_TEMPAT_UMUM } from "@/contracts/tempat";
+import { sequelize } from "@/lib/db";
 
 const GeoProperties = z.object({
   place_id: z.string().min(1),
@@ -31,10 +33,8 @@ const PlaceRow = z.object({
   external_place_id: z.string(),
   nama: z.string(),
   alamat: z.string(),
-  lokasi: z.union([
-    z.object({ type: z.literal("Point"), coordinates: z.tuple([z.number(), z.number()]) }),
-    z.string(),
-  ]),
+  lng: z.number().min(-180).max(180),
+  lat: z.number().min(-90).max(90),
   tipe_utama: z.string().nullable(),
   is_publik: z.boolean(),
   kecamatan: z.string(),
@@ -51,13 +51,6 @@ function geoapifyApiKey(): string {
   const key = process.env.GEOAPIFY_API_KEY;
   if (!key) throw new GeoapifyError("Kunci Geoapify belum dikonfigurasi.", "INTERNAL");
   return key;
-}
-
-function supabaseAdminConfig(): { url: string; key: string } {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new GeoapifyError("Konfigurasi database tempat belum tersedia.", "INTERNAL");
-  return { url: url.replace(/\/$/, ""), key };
 }
 
 function isPublicPlace(categories: string[]): boolean {
@@ -123,72 +116,35 @@ export async function searchGeoapifyPlaces(input: {
 }
 
 async function readCachedPlace(placeId: string): Promise<z.infer<typeof Tempat> | null> {
-  const { url, key } = supabaseAdminConfig();
-  const query = new URLSearchParams({
-    select: "id,external_place_id,nama,alamat,lokasi,tipe_utama,is_publik,kecamatan",
-    external_place_id: `eq.${placeId}`,
-    limit: "1",
-  });
-  const response = await fetch(`${url}/rest/v1/tempat?${query}`, {
-    headers: { apikey: key, authorization: `Bearer ${key}` },
-    cache: "no-store",
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!response.ok) throw new GeoapifyError("Data tempat dari database gagal dibaca.", "INTERNAL");
+  let rawRows: unknown;
+  try {
+    rawRows = await sequelize.query(
+      `SELECT id, external_place_id, nama, alamat,
+        extensions.ST_X(lokasi::extensions.geometry) AS lng,
+        extensions.ST_Y(lokasi::extensions.geometry) AS lat,
+        tipe_utama, is_publik, kecamatan
+      FROM tempat WHERE external_place_id = :placeId LIMIT 1`,
+      { replacements: { placeId }, type: QueryTypes.SELECT },
+    );
+  } catch {
+    throw new GeoapifyError("Data tempat dari database gagal dibaca.", "INTERNAL");
+  }
 
-  const rows = z.array(PlaceRow).safeParse(await response.json());
+  const rows = z.array(PlaceRow).safeParse(rawRows);
   if (!rows.success) throw new GeoapifyError("Format data tempat di database tidak sesuai.", "INTERNAL");
   const row = rows.data[0];
   if (!row) return null;
-
-  let lokasi: { lat: number; lng: number };
-  if (typeof row.lokasi === "string") {
-    const match = row.lokasi.match(/^POINT\((-?[\d.]+) (-?[\d.]+)\)$/);
-    if (match) {
-      lokasi = { lng: Number(match[1]), lat: Number(match[2]) };
-    } else {
-      lokasi = parseEwkbPoint(row.lokasi);
-    }
-  } else {
-    lokasi = { lng: row.lokasi.coordinates[0], lat: row.lokasi.coordinates[1] };
-  }
 
   return Tempat.parse({
     id: row.id,
     placeId: row.external_place_id,
     nama: row.nama,
     alamat: row.alamat,
-    lokasi,
+    lokasi: { lat: row.lat, lng: row.lng },
     tipeUtama: row.tipe_utama,
     isPublik: row.is_publik,
     kecamatan: row.kecamatan,
   });
-}
-
-// Supabase serializes PostGIS geography values as EWKB hex in REST responses.
-function parseEwkbPoint(value: string): { lat: number; lng: number } {
-  if (!/^(?:[0-9a-f]{2})+$/i.test(value)) {
-    throw new GeoapifyError("Format koordinat tempat di database tidak dikenali.", "INTERNAL");
-  }
-
-  const bytes = Uint8Array.from(value.match(/.{2}/g) ?? [], (byte) => Number.parseInt(byte, 16));
-  if (bytes.length < 21) throw new GeoapifyError("Koordinat tempat di database tidak lengkap.", "INTERNAL");
-  const view = new DataView(bytes.buffer);
-  const littleEndian = bytes[0] === 1;
-  if (!littleEndian && bytes[0] !== 0) throw new GeoapifyError("Format koordinat tempat di database tidak dikenali.", "INTERNAL");
-
-  const geometryType = view.getUint32(1, littleEndian);
-  const isPoint = (geometryType & 0xff) === 1;
-  const hasSrid = (geometryType & 0x20000000) !== 0;
-  if (!isPoint) throw new GeoapifyError("Lokasi cache bukan titik koordinat.", "INTERNAL");
-
-  const coordinateOffset = 1 + 4 + (hasSrid ? 4 : 0);
-  const lng = view.getFloat64(coordinateOffset, littleEndian);
-  const lat = view.getFloat64(coordinateOffset + 8, littleEndian);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-    throw new GeoapifyError("Koordinat tempat di database tidak valid.", "INTERNAL");
-  }
-  return { lat, lng };
 }
 
 async function fetchPlaceDetails(placeId: string) {
@@ -261,40 +217,45 @@ export async function resolveGeoapifyPlace(placeId: string): Promise<z.infer<typ
   const pusat = await districtCenter(kecamatan, properties.city ?? properties.county);
   const categories = properties.categories ?? [];
   const placeType = categories.at(-1) ?? null;
-  const { url, key } = supabaseAdminConfig();
-  const query = new URLSearchParams({ on_conflict: "external_place_id", select: "id,external_place_id,nama,alamat,lokasi,tipe_utama,is_publik,kecamatan" });
-  const response = await fetch(`${url}/rest/v1/tempat?${query}`, {
-    method: "POST",
-    headers: {
-      apikey: key,
-      authorization: `Bearer ${key}`,
-      "content-type": "application/json",
-      prefer: "resolution=merge-duplicates,return=representation",
-    },
-    body: JSON.stringify({
-      external_place_id: placeId,
-      nama,
-      alamat: properties.formatted ?? properties.address_line2 ?? properties.address_line1 ?? nama,
-      lokasi: `POINT(${lokasi.lng} ${lokasi.lat})`,
-      tipe_utama: placeType,
-      is_publik: isPublicPlace(categories),
-      kecamatan,
-      kecamatan_pusat: `POINT(${pusat.lng} ${pusat.lat})`,
-    }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!response.ok) throw new GeoapifyError("Tempat gagal disimpan ke database.", "INTERNAL");
-  const rows = z.array(PlaceRow).safeParse(await response.json());
-  if (!rows.success || !rows.data[0]) throw new GeoapifyError("Respons penyimpanan tempat tidak dikenali.", "INTERNAL");
-  return (await readCachedPlace(rows.data[0].external_place_id)) ?? Tempat.parse({
-    id: rows.data[0].id,
-    placeId,
-    nama,
-    alamat: properties.formatted ?? properties.address_line2 ?? properties.address_line1 ?? nama,
-    lokasi,
-    tipeUtama: placeType,
-    isPublik: isPublicPlace(categories),
-    kecamatan,
-  });
+  try {
+    await sequelize.query(
+      `INSERT INTO tempat (
+        external_place_id, nama, alamat, lokasi, tipe_utama, is_publik, kecamatan, kecamatan_pusat
+      ) VALUES (
+        :placeId, :nama, :alamat,
+        extensions.ST_SetSRID(extensions.ST_MakePoint(:placeLng, :placeLat), 4326)::extensions.geography,
+        :placeType, :isPublic, :kecamatan,
+        extensions.ST_SetSRID(extensions.ST_MakePoint(:centerLng, :centerLat), 4326)::extensions.geography
+      )
+      ON CONFLICT (external_place_id) DO UPDATE SET
+        nama = EXCLUDED.nama,
+        alamat = EXCLUDED.alamat,
+        lokasi = EXCLUDED.lokasi,
+        tipe_utama = EXCLUDED.tipe_utama,
+        is_publik = EXCLUDED.is_publik,
+        kecamatan = EXCLUDED.kecamatan,
+        kecamatan_pusat = EXCLUDED.kecamatan_pusat`,
+      {
+        replacements: {
+          placeId,
+          nama,
+          alamat: properties.formatted ?? properties.address_line2 ?? properties.address_line1 ?? nama,
+          placeLng: lokasi.lng,
+          placeLat: lokasi.lat,
+          placeType,
+          isPublic: isPublicPlace(categories),
+          kecamatan,
+          centerLng: pusat.lng,
+          centerLat: pusat.lat,
+        },
+        type: QueryTypes.RAW,
+      },
+    );
+  } catch {
+    throw new GeoapifyError("Tempat gagal disimpan ke database.", "INTERNAL");
+  }
+
+  const storedPlace = await readCachedPlace(placeId);
+  if (!storedPlace) throw new GeoapifyError("Tempat tersimpan tetapi tidak dapat dibaca kembali.", "INTERNAL");
+  return storedPlace;
 }

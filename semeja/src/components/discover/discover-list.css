@@ -1,0 +1,518 @@
+.discover-list {
+  inline-size: 100%;
+  max-inline-size: 70rem;
+  margin-inline: auto;
+}
+
+.discover-list__page-heading {
+  margin-block-end: 1.25rem;
+}
+
+.discover-list__page-heading > p:last-child {
+  max-inline-size: 60ch;
+  margin: 0;
+  color: #d1c4e6;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.discover-list__eyebrow {
+  margin: 0 0 0.4rem;
+  color: var(--teal);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.discover-list__filters {
+  padding: 1rem;
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 #080713;
+  background: var(--foreground);
+  color: var(--ink);
+}
+
+.discover-list__filters-heading,
+.discover-list__filter-footer,
+.discover-list__results-heading,
+.discover-list__card-top,
+.discover-list__card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.discover-list__filters-heading {
+  margin: -1rem -1rem 1rem;
+  padding: 0.625rem 0.875rem;
+  background: var(--panel-bar);
+  color: var(--foreground);
+}
+
+.discover-list__filters-heading h2,
+.discover-list__filters-heading span {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.discover-list__filters-heading span {
+  color: #c9b9e0;
+  font-size: 0.625rem;
+}
+
+.discover-list__filter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(10rem, 1fr) minmax(10rem, 1fr);
+  gap: 0.75rem;
+}
+
+.discover-list__field {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.discover-list__field > span,
+.discover-list__field legend {
+  padding: 0;
+  color: #514261;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.discover-list__field input[type="search"],
+.discover-list__field select,
+.discover-list__interest-picker > summary {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.625rem 0.7rem;
+  border: 1px solid #806e91;
+  border-radius: 4px;
+  background: #fffdf5;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.discover-list__field input:focus-visible,
+.discover-list__field select:focus-visible,
+.discover-list__interest-picker > summary:focus-visible,
+.discover-list__filters button:focus-visible,
+.discover-list__link:focus-visible,
+.discover-list__button:focus-visible {
+  outline: 3px solid #147e75;
+  outline-offset: 2px;
+}
+
+.discover-list__interest-field {
+  gap: 0.375rem;
+}
+
+.discover-list__interest-picker > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+}
+
+.discover-list__interest-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.discover-list__interest-picker > summary::after {
+  content: "▾";
+  color: #514261;
+}
+
+.discover-list__interest-picker[open] > summary::after {
+  content: "▴";
+}
+
+.discover-list__interest-options {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline: 0;
+  display: grid;
+  gap: 0.125rem;
+  max-block-size: 13rem;
+  overflow: auto;
+  padding: 0.375rem;
+  border: 1px solid #806e91;
+  box-shadow: 2px 3px 0 #21192c44;
+  background: #fffdf5;
+}
+
+.discover-list__interest-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2rem;
+  padding: 0.25rem 0.375rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.discover-list__interest-options label:hover {
+  background: #f1e9d5;
+}
+
+.discover-list__interest-options input {
+  accent-color: #147e75;
+}
+
+.discover-list__interest-options p {
+  margin: 0;
+  padding: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.discover-list__filter-footer {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-block-start: 0.875rem;
+}
+
+.discover-list__location-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.discover-list__filters button,
+.discover-list__button {
+  min-block-size: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 #21192c;
+  background: var(--teal);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.discover-list__filters button:hover:not(:disabled),
+.discover-list__button:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #21192c;
+}
+
+.discover-list__filters button:disabled,
+.discover-list__button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.discover-list__filters .discover-list__text-button {
+  min-block-size: 2.25rem;
+  padding-inline: 0.25rem;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #514261;
+  text-decoration: underline;
+}
+
+.discover-list__sort-note,
+.discover-list__location-message {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+}
+
+.discover-list__location-message {
+  margin-block-start: 0.5rem;
+  color: #8b2e27;
+}
+
+.discover-list__results {
+  margin-block-start: 2rem;
+}
+
+.discover-list__results-heading {
+  align-items: end;
+  margin-block-end: 0.75rem;
+}
+
+.discover-list__results-heading h2 {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-pixelify), monospace;
+  font-size: 1.25rem;
+}
+
+.discover-list__results-heading > p {
+  margin: 0;
+  color: #c9b9e0;
+  font-size: 0.6875rem;
+}
+
+.discover-list__content {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.discover-list__group {
+  min-inline-size: 0;
+}
+
+.discover-list__group-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.125rem;
+  border-block-end: 1px solid var(--line);
+  color: var(--foreground);
+}
+
+.discover-list__group-heading h3,
+.discover-list__group-heading p {
+  margin: 0;
+}
+
+.discover-list__group-heading h3 {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+}
+
+.discover-list__group-heading p {
+  flex: none;
+  color: #c9b9e0;
+  font-size: 0.6875rem;
+}
+
+.discover-list__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  list-style: none;
+}
+
+.discover-list__card {
+  min-inline-size: 0;
+  padding: 0.875rem;
+  border: 1px solid #806e91;
+  box-shadow: 2px 2px 0 #080713;
+  background: var(--foreground);
+  color: var(--ink);
+}
+
+.discover-list__topic {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.discover-list__visibility,
+.discover-list__status {
+  flex: none;
+  padding: 0.2rem 0.4rem;
+  border: 1px solid currentColor;
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+.discover-list__visibility--publik {
+  color: #145e50;
+}
+
+.discover-list__visibility--privat {
+  color: #704b00;
+}
+
+.discover-list__location,
+.discover-list__address,
+.discover-list__meta {
+  margin: 0.5rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.discover-list__location {
+  font-weight: 600;
+}
+
+.discover-list__address,
+.discover-list__meta {
+  color: #5c5263;
+}
+
+.discover-list__card-footer {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-block-start: 0.75rem;
+}
+
+.discover-list__status--berlangsung,
+.discover-list__status--istirahat,
+.discover-list__status--jeda {
+  color: #145e50;
+}
+
+.discover-list__status--terjadwal {
+  color: #704b00;
+}
+
+.discover-list__link {
+  margin-inline-start: auto;
+  color: #30204e;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.discover-list__notice {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  background: #231d39;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.discover-list__notice p {
+  margin: 0;
+}
+
+.discover-list__notice .discover-list__button {
+  margin-block-start: 0.75rem;
+}
+
+.discover-list__notice-title {
+  margin-block-end: 0.25rem !important;
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.discover-list__notice--error {
+  border-color: #d66b5e;
+}
+
+.discover-list__notice--error .discover-list__button {
+  margin-block-start: 0.75rem;
+}
+
+.discover-list__skeleton {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 0.75rem;
+}
+
+.discover-list__skeleton span {
+  min-block-size: 9rem;
+  border: 1px solid var(--line);
+  background: linear-gradient(90deg, #231d39, #33274b, #231d39);
+  background-size: 200% 100%;
+  animation: discover-list-skeleton 1.2s ease-in-out infinite;
+}
+
+.discover-list__load-more {
+  justify-self: start;
+  background: var(--orange);
+}
+
+.discover-list__more-error {
+  margin: 0;
+  color: #ffb5a9;
+  font-size: 0.75rem;
+}
+
+.discover-list__page-error {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.discover-list__page-error button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--teal);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.discover-list__filter-skeleton {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+  padding: 1rem;
+  border: 2px solid var(--line);
+  background: #231d39;
+}
+
+.discover-list__filter-skeleton span {
+  min-block-size: 4rem;
+  border: 1px solid var(--line);
+  background: linear-gradient(90deg, #33274b, #49375f, #33274b);
+  background-size: 200% 100%;
+  animation: discover-list-skeleton 1.2s ease-in-out infinite;
+}
+
+@keyframes discover-list-skeleton {
+  50% { background-position: 100% 0; }
+}
+
+@media (max-width: 48rem) {
+  .discover-list__filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .discover-list__filters {
+    padding: 0.875rem;
+  }
+
+  .discover-list__filters-heading {
+    margin: -0.875rem -0.875rem 0.875rem;
+  }
+
+  .discover-list__group-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .discover-list__filter-skeleton {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discover-list__skeleton span {
+    animation: none;
+  }
+
+  .discover-list__filter-skeleton span {
+    animation: none;
+  }
+
+  .discover-list__filters button,
+  .discover-list__button {
+    transition: none;
+  }
+}

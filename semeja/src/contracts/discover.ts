@@ -9,9 +9,11 @@ import { RentangWaktu } from "./enums";
 /** "id1,id2" → ["id1","id2"] */
 const DaftarId = z
   .string()
+  .max(800)
   .optional()
-  .transform((s) => (s ? s.split(",").filter(Boolean) : []))
-  .pipe(z.array(Id));
+  .transform((value) => value?.split(",").map((id) => id.trim()).filter(Boolean) ?? [])
+  .pipe(z.array(Id).max(20))
+  .transform((ids) => [...new Set(ids)]);
 
 /** GET /api/discover/map */
 export const PetaQuery = z.object({
@@ -46,15 +48,20 @@ export type PetaRespons = z.infer<typeof PetaRespons>;
 /** GET /api/discover/list — isi area ATAU lat+lng ("Sekitar saya"). */
 export const DaftarQuery = z
   .object({
-    area: z.string().optional(), // "Jakarta Selatan" atau nama kecamatan
-    lat: z.coerce.number().optional(),
-    lng: z.coerce.number().optional(),
+    area: z.string().trim().min(1).max(100).optional(), // "Jakarta Selatan" atau nama kecamatan
+    lat: z.coerce.number().finite().min(-90).max(90).optional(),
+    lng: z.coerce.number().finite().min(-180).max(180).optional(),
     waktu: RentangWaktu.default("hari_ini"),
     minat: DaftarId,
-    cursor: z.string().optional(),
+    cursor: z.string().regex(/^(0|[1-9]\d{0,7})$/).optional(),
   })
-  .refine((q) => q.area || (q.lat !== undefined && q.lng !== undefined), {
+  .refine((query) => (query.lat === undefined) === (query.lng === undefined), {
+    message: "lat dan lng harus dikirim bersama",
+    path: ["lat"],
+  })
+  .refine((query) => Boolean(query.area) || query.lat !== undefined, {
     message: "isi area atau lat+lng",
+    path: ["area"],
   });
 
 export const MejaDiDaftar = MejaRingkas.extend({

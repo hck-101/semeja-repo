@@ -1,43 +1,11 @@
 import "server-only";
-import { z } from "zod";
 import type { AreaPeta, PetaQuery, PetaRespons, TitikPeta } from "@/contracts/discover";
-import { AktivitasRundown, StatusMeja, VisibilitasGrup } from "@/contracts/enums";
-import { MejaRingkas } from "@/contracts/meja";
-import { LokasiMeja } from "@/contracts/tempat";
 import { selectDiscoverRows } from "@/lib/discover-data";
+import { MejaDiscoverRow, mejaDariRow } from "@/lib/discover-meja";
 import { rentangWaktu } from "@/lib/discover-waktu";
 
 // Batas atas supaya peta yang di-zoom jauh tidak menarik seluruh tabel; cluster tetap terbaca di angka ini.
 const BATAS_MEJA_PETA = 500;
-
-const DateValue = z.union([z.date(), z.string().datetime({ offset: true })]);
-
-const PetaRow = z.object({
-  meja_id: z.string().uuid(),
-  grup_id: z.string().uuid(),
-  grup_nama: z.string(),
-  visibilitas: VisibilitasGrup,
-  mapel: z.string(),
-  topik: z.string(),
-  mulai_rencana: DateValue,
-  selesai_rencana: DateValue,
-  status: StatusMeja,
-  aktivitas: AktivitasRundown.nullable(),
-  aktif_terakhir_at: DateValue.nullable(),
-  jumlah_gabung: z.number().int().nonnegative(),
-  jumlah_hadir: z.number().int().nonnegative(),
-  lokasi_persis: z.boolean(),
-  tempat_id: z.string().uuid(),
-  tempat_place_id: z.string().nullable(),
-  tempat_nama: z.string().nullable(),
-  tempat_alamat: z.string().nullable(),
-  tipe_utama: z.string().nullable(),
-  is_publik: z.boolean().nullable(),
-  kecamatan: z.string(),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
-});
-type PetaRow = z.infer<typeof PetaRow>;
 
 /**
  * Lokasi persis hanya untuk Grup publik, Owner, atau anggota Grup privat (ADR-0005).
@@ -141,56 +109,9 @@ WHERE lat BETWEEN :swLat AND :neLat
 ORDER BY mulai_rencana ASC, meja_id ASC
 LIMIT :limit`;
 
-function timestamp(value: Date | string): string {
-  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
-function labelArea(kecamatan: string): string {
-  return `Area ${kecamatan}`;
-}
-
-function lokasiMeja(row: PetaRow): LokasiMeja {
-  if (!row.lokasi_persis) {
-    return LokasiMeja.parse({
-      tingkat: "area",
-      area: { kecamatan: row.kecamatan, label: labelArea(row.kecamatan), pusat: { lat: row.lat, lng: row.lng } },
-    });
-  }
-  return LokasiMeja.parse({
-    tingkat: "persis",
-    tempat: {
-      id: row.tempat_id,
-      placeId: row.tempat_place_id,
-      nama: row.tempat_nama,
-      alamat: row.tempat_alamat,
-      lokasi: { lat: row.lat, lng: row.lng },
-      tipeUtama: row.tipe_utama,
-      isPublik: row.is_publik,
-      kecamatan: row.kecamatan,
-    },
-  });
-}
-
-function mejaDari(row: PetaRow): MejaRingkas {
-  return MejaRingkas.parse({
-    id: row.meja_id,
-    grup: { id: row.grup_id, nama: row.grup_nama, visibilitas: row.visibilitas },
-    mapel: row.mapel,
-    topik: row.topik,
-    mulaiRencana: timestamp(row.mulai_rencana),
-    selesaiRencana: timestamp(row.selesai_rencana),
-    status: row.status,
-    aktivitasSekarang: row.aktivitas,
-    aktifTerakhirAt: row.aktif_terakhir_at ? timestamp(row.aktif_terakhir_at) : null,
-    jumlahGabung: row.jumlah_gabung,
-    jumlahHadir: row.jumlah_hadir,
-    lokasi: lokasiMeja(row),
-  });
-}
-
 export async function loadDiscoverMap(input: PetaQuery, userId: string): Promise<PetaRespons> {
   const rentang = rentangWaktu(input.waktu, new Date());
-  const rows = await selectDiscoverRows(PETA_QUERY, PetaRow, {
+  const rows = await selectDiscoverRows(PETA_QUERY, MejaDiscoverRow, {
     userId,
     mulai: rentang.mulai.toISOString(),
     selesai: rentang.selesai.toISOString(),
@@ -207,7 +128,7 @@ export async function loadDiscoverMap(input: PetaQuery, userId: string): Promise
   const areaPerKecamatan = new Map<string, AreaPeta>();
 
   for (const row of rows) {
-    const meja = mejaDari(row);
+    const meja = mejaDariRow(row);
 
     if (meja.lokasi.tingkat === "persis") {
       const { tempat } = meja.lokasi;

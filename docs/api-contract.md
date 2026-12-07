@@ -19,7 +19,7 @@ Kontrak ini melengkapi [daftar endpoint](api.md) dengan bentuk data persis untuk
 | `enums.ts` | Dev 5 | Enum yang sama dengan enum Postgres | Semua |
 | `akun.ts` | Dev 1 | `ProfilRingkas`, `ProfilSaya`, `Topik`, `Sesi`, `Statistik` | Semua (`ProfilRingkas`) |
 | `grup.ts` | Dev 2 | `GrupRingkas`, `GrupDetail`, `KeanggotaanSaya`, Rak, `Leaderboard` | Dev 3, Dev 4 |
-| `tempat.ts` | Dev 4 | `Tempat`, `AreaPrivat`, `LokasiMeja`, `TIPE_TEMPAT_UMUM` | Dev 3 |
+| `tempat.ts` | Dev 4 | `Tempat`, `AreaPrivat`, `LokasiMeja`, `SaranTempat`, `ResolvePlaceBody`, `TIPE_TEMPAT_UMUM` | Dev 3 |
 | `meja.ts` | Dev 3 | `MejaRingkas`, `MejaDetail`, `JamMeja`, `Segmen`, body Meja & segmen, `MejaRealtimeEvent`, `ReviewMeja` | Dev 1, Dev 2, Dev 4 |
 | `clock.ts` | Dev 3 | `detikMeja`, `detikPeserta`, `detikSegmen`, `segmenBerikutnya`, `terapkanAksi`, `AKSI_SAH` | Dev 1, Dev 3 |
 | `discover.ts` | Dev 4 | Query dan respons peta/daftar | Dev 4 |
@@ -67,7 +67,7 @@ Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contract
 | `CANNOT_OPEN_MEJA` | 403 | Bukan Owner dan tidak punya izin buka Meja |
 | `FILE_TOO_LARGE` / `FILE_TYPE_NOT_ALLOWED` | 422 | Upload Rak > 10 MB / tipe tidak diizinkan |
 | `PLACE_NOT_PUBLIC` | 422 | Grup publik memilih tempat yang bukan tempat umum |
-| `PLACE_NOT_FOUND` | 404 | Place ID tidak ditemukan Google |
+| `PLACE_NOT_FOUND` | 404 | Place ID tidak ditemukan Geoapify |
 | `INVALID_TIME_RANGE` | 422 | Total durasi segmen > 12 jam |
 | `NOT_MEJA_HOST` | 403 | Aksi khusus Host/co-host |
 | `MEJA_NOT_EDITABLE` | 409 | Edit Meja yang sudah dimulai |
@@ -108,11 +108,11 @@ Grup publik, atau anggota Grup privat:
   "tingkat": "persis",
   "tempat": {
     "id": "t-91...",
-    "googlePlaceId": "ChIJ...",
+    "placeId": "5100...",
     "nama": "KCF Kemang",
     "alamat": "Jl. Kemang Raya No. 1, Jakarta Selatan",
     "lokasi": { "lat": -6.2615, "lng": 106.8106 },
-    "tipeUtama": "cafe",
+    "tipeUtama": "catering.cafe",
     "isPublik": true,
     "kecamatan": "Mampang Prapatan"
   }
@@ -171,11 +171,14 @@ Klien wajib menangani kedua bentuk (`switch (lokasi.tingkat)`).
 
 ```jsonc
 // request
-{ "googlePlaceId": "ChIJ...", "sessionToken": "3f0e..." }
+{ "placeId": "5100...", "sessionToken": "opsional" }
 // 200
-{ "data": { "id": "t-91...", "googlePlaceId": "ChIJ...", "nama": "KCF Kemang", "alamat": "Jl. Kemang Raya No. 1, Jakarta Selatan",
-  "lokasi": { "lat": -6.2615, "lng": 106.8106 }, "tipeUtama": "cafe", "isPublik": true, "kecamatan": "Mampang Prapatan" } }
+{ "data": { "id": "t-91...", "placeId": "5100...", "nama": "KCF Kemang", "alamat": "Jl. Kemang Raya No. 1, Jakarta Selatan",
+  "lokasi": { "lat": -6.2615, "lng": 106.8106 }, "tipeUtama": "catering.cafe", "isPublik": true, "kecamatan": "Mampang Prapatan" } }
 ```
+
+`GET /api/places/autocomplete` menerima `q` (minimal 2 karakter), `lat` dan `lng` opsional berpasangan. `sessionToken` opsional dan tidak memengaruhi penagihan Geoapify. Hasil dibatasi ke Indonesia.
+`POST /api/places/resolve` menggunakan `placeId` dari hasil autocomplete, memeriksa cache berdasarkan `external_place_id`, lalu menyimpan detail baru beserta koordinat pusat kecamatan bila belum ada.
 
 Tanpa rundown, klien mengirim satu segmen `{ "aktivitas": "belajar_mandiri", "durasiRencanaMenit": <durasi pilihan Host> }`.
 

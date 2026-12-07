@@ -57,8 +57,8 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/places/autocomplete` | `q, session_token, lat?, lng?` | Proxy Google Places Autocomplete (API key tetap di server) | P0 |
-| POST | `/api/places/resolve` | `google_place_id, session_token` | Ambil Place Details, simpan/ambil dari tabel `tempat`; kembalikan `is_publik` dari daftar putih tipe dan kecamatan | P0 |
+| GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?` | Proxy Geoapify Address Autocomplete, dibatasi ke Indonesia; sessionToken opsional untuk kompatibilitas klien | P0 |
+| POST | `/api/places/resolve` | `{ placeId, sessionToken? }` | Autentikasi, cek cache `tempat`, ambil Place Details bila perlu, geocode pusat kecamatan, simpan hasil dan kembalikan kategori/`isPublik` | P0 |
 | POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?` | Hanya Owner/anggota berizin. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
 | GET | `/api/meja/:id` | — | Detail Meja. Non-anggota Grup privat: alamat diganti area kecamatan | P0 |
 | PATCH | `/api/meja/:id` | field form | Host/co-host; hanya saat status `terjadwal` | P0 |

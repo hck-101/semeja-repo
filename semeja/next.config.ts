@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Sequelize memakai require dinamis, jadi tidak dibundel Turbopack
+  serverExternalPackages: ["sequelize", "pg-hstore"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

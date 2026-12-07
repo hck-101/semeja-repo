@@ -1,8 +1,8 @@
 // Menyusun MejaDetail (GET /api/meja/:id dan respons Buka Meja) dari meja + tabel terkait
 import "server-only";
 import { Id, type KeanggotaanSaya, type LokasiMeja, type MejaDetail, type RakItemRingkas, type VisibilitasGrup } from "@/contracts";
+import { db, polos } from "@/db";
 import { HttpError } from "@/lib/api";
-import { supabaseAdmin } from "@/lib/supabase-admin";
 import { ambilKeanggotaan, diblokirOleh } from "./akses";
 import { keLatLng } from "./geo";
 import { hitungJumlahKonten } from "./konten";
@@ -24,7 +24,7 @@ type TempatRow = {
   kecamatan_pusat: unknown;
 };
 
-// Satu baris meja beserta relasinya, hasil query SELECT_MEJA
+// Satu baris meja beserta relasinya, hasil findByPk dengan INCLUDE_MEJA
 export type MejaGabungan = MejaRow & {
   grup: { id: string; nama: string; visibilitas: VisibilitasGrup };
   tempat: TempatRow;
@@ -34,26 +34,23 @@ export type MejaGabungan = MejaRow & {
   peserta: (PesertaRow & { profil: ProfilRow })[];
 };
 
-// Nama FK ditulis eksplisit karena meja punya dua relasi ke profiles dan dua relasi dengan meja_segmen
-const SELECT_MEJA = `
-  *,
-  grup:grup!meja_grup_id_fkey ( id, nama, visibilitas ),
-  tempat:tempat!meja_tempat_id_fkey ( id, external_place_id, nama, alamat, lokasi, tipe_utama, is_publik, kecamatan, kecamatan_pusat ),
-  host:profiles!meja_host_id_fkey ( id, username, nama ),
-  cohost:profiles!meja_cohost_id_fkey ( id, username, nama ),
-  segmen:meja_segmen!meja_segmen_meja_id_fkey ( * ),
-  peserta:meja_peserta ( *, profil:profiles ( id, username, nama ) )
-`;
+// Relasi yang ikut diambil bersama meja (didefinisikan di src/db/index.ts)
+const INCLUDE_MEJA = [
+  { association: "grup", attributes: ["id", "nama", "visibilitas"] },
+  { association: "tempat" },
+  { association: "host", attributes: ["id", "username", "nama"] },
+  { association: "cohost", attributes: ["id", "username", "nama"] },
+  { association: "segmen" },
+  { association: "peserta", include: [{ association: "profil", attributes: ["id", "username", "nama"] }] },
+];
 
 // Ambil satu Meja lengkap dari database; 404 jika tidak ada atau Host memblokir saya
 export async function ambilMejaGabungan(mejaId: string, userId: string): Promise<MejaGabungan> {
   if (!Id.safeParse(mejaId).success) throw new HttpError("NOT_FOUND");
 
-  const { data, error } = await supabaseAdmin.from("meja").select(SELECT_MEJA).eq("id", mejaId).maybeSingle();
-  if (error) throw error;
-  if (!data) throw new HttpError("NOT_FOUND");
+  const meja = polos<MejaGabungan | null>(await db().Meja.findByPk(mejaId, { include: INCLUDE_MEJA }));
+  if (!meja) throw new HttpError("NOT_FOUND");
 
-  const meja = data as unknown as MejaGabungan;
   if (meja.host_id !== userId && (await diblokirOleh(meja.host_id, userId))) throw new HttpError("BLOCKED");
   return meja;
 }

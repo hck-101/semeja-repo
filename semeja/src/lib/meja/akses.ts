@@ -1,37 +1,34 @@
 // Cek hak akses di server: keanggotaan Grup, pembekuan, dan blokir (tabel milik Dev 2 & Dev 5, nama kolom sesuai ERD)
 import "server-only";
+import { Op } from "sequelize";
 import type { KeanggotaanSaya } from "@/contracts";
-import { supabaseAdmin as db } from "@/lib/supabase-admin";
+import { db, polos } from "@/db";
 import { isoUtcAtauNull } from "./mapper";
 
 // Status saya di satu Grup: anggota, peran, izin buka Meja, permintaan pending, dan pembekuan aktif (ADR-0012)
 export async function ambilKeanggotaan(grupId: string, userId: string): Promise<KeanggotaanSaya> {
-  const [{ data: anggota }, { data: permintaan }, { data: beku }] = await Promise.all([
-    db.from("grup_anggota").select("peran, boleh_buka_meja").eq("grup_id", grupId).eq("profile_id", userId).maybeSingle(),
-    db.from("grup_permintaan").select("id").eq("grup_id", grupId).eq("profile_id", userId).eq("status", "pending").maybeSingle(),
-    db
-      .from("grup_pembekuan")
-      .select("sampai")
-      .eq("grup_id", grupId)
-      .eq("profile_id", userId)
-      .is("dibatalkan_at", null)
-      .gt("sampai", new Date().toISOString())
-      .order("sampai", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+  const { GrupAnggota, GrupPermintaan, GrupPembekuan } = db();
+  const [anggota, permintaan, beku] = await Promise.all([
+    GrupAnggota.findOne({ where: { grup_id: grupId, profile_id: userId } }),
+    GrupPermintaan.findOne({ where: { grup_id: grupId, profile_id: userId, status: "pending" } }),
+    GrupPembekuan.findOne({
+      where: { grup_id: grupId, profile_id: userId, dibatalkan_at: null, sampai: { [Op.gt]: new Date() } },
+      order: [["sampai", "DESC"]],
+    }),
   ]);
+  const a = polos<{ peran: "owner" | "anggota"; boleh_buka_meja: boolean } | null>(anggota);
 
   return {
-    isAnggota: Boolean(anggota),
-    peran: anggota?.peran ?? null,
-    bolehBukaMeja: anggota?.peran === "owner" || anggota?.boleh_buka_meja === true,
+    isAnggota: Boolean(a),
+    peran: a?.peran ?? null,
+    bolehBukaMeja: a?.peran === "owner" || a?.boleh_buka_meja === true,
     permintaanPending: Boolean(permintaan),
-    dibekukanSampai: isoUtcAtauNull(beku?.sampai ?? null),
+    dibekukanSampai: isoUtcAtauNull(polos<{ sampai: string } | null>(beku)?.sampai ?? null),
   };
 }
 
 // true jika pemblokirId memblokir userId (yang diblokir tidak boleh melihat Meja pemblokir)
 export async function diblokirOleh(pemblokirId: string, userId: string): Promise<boolean> {
-  const { data } = await db.from("blokir").select("pemblokir_id").eq("pemblokir_id", pemblokirId).eq("diblokir_id", userId).maybeSingle();
-  return Boolean(data);
+  const ada = await db().Blokir.findOne({ where: { pemblokir_id: pemblokirId, diblokir_id: userId } });
+  return Boolean(ada);
 }

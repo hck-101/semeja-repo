@@ -1,8 +1,10 @@
 // Materi Meja: item Rak Grup yang dilampirkan Host (tabel meja_materi & rak_item milik Dev 2)
 import "server-only";
+import type { Transaction } from "sequelize";
 import type { RakItemRingkas } from "@/contracts";
+import { db, polos } from "@/db";
 import { HttpError } from "@/lib/api";
-import { supabaseAdmin as db } from "@/lib/supabase-admin";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const BUCKET_RAK = "rak"; // samakan dengan nama bucket Storage Rak dari Dev 2
 const UMUR_URL_DETIK = 60 * 60;
@@ -13,40 +15,30 @@ type RakRow = { id: string; jenis: "link" | "file"; judul: string; url: string |
 export async function cekMateri(grupId: string, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const unik = [...new Set(ids)];
-  const { data, error } = await db.from("rak_item").select("id").eq("grup_id", grupId).in("id", unik);
-  if (error) throw error;
-  if (data.length !== unik.length) {
+  const jumlah = await db().RakItem.count({ where: { grup_id: grupId, id: unik } });
+  if (jumlah !== unik.length) {
     throw new HttpError("VALIDATION_FAILED", "Data tidak valid", { materiRakIds: "Materi harus dari Rak Grup ini" });
   }
 }
 
-// Ganti seluruh daftar materi; jika insert gagal, daftar lama dikembalikan
-export async function gantiMateri(mejaId: string, ids: string[]): Promise<void> {
-  const { data: lama } = await db.from("meja_materi").select("meja_id, rak_item_id, urutan").eq("meja_id", mejaId);
-  await db.from("meja_materi").delete().eq("meja_id", mejaId);
-  if (ids.length === 0) return;
+// Ganti seluruh daftar materi (dipanggil di dalam transaksi Buka/Ubah Meja)
+export async function gantiMateri(mejaId: string, ids: string[], transaction: Transaction): Promise<void> {
+  const { MejaMateri } = db();
+  await MejaMateri.destroy({ where: { meja_id: mejaId }, transaction });
   const baris = [...new Set(ids)].map((rak_item_id, i) => ({ meja_id: mejaId, rak_item_id, urutan: i + 1 }));
-  const { error } = await db.from("meja_materi").insert(baris);
-  if (error) {
-    if (lama?.length) await db.from("meja_materi").insert(lama);
-    throw error;
-  }
+  if (baris.length > 0) await MejaMateri.bulkCreate(baris, { transaction });
 }
 
-// Materi untuk MejaDetail; file diberi signed URL berumur pendek
+// Materi untuk MejaDetail; file diberi signed URL berumur pendek dari Supabase Storage
 export async function ambilMateri(mejaId: string): Promise<RakItemRingkas[]> {
-  const { data, error } = await db
-    .from("meja_materi")
-    .select("urutan, rak:rak_item ( id, jenis, judul, url, storage_path, mime )")
-    .eq("meja_id", mejaId)
-    .order("urutan");
-  if (error) throw error;
-  const items = (data as unknown as { rak: RakRow }[]).map((d) => d.rak);
+  const { MejaMateri } = db();
+  const hasil = await MejaMateri.findAll({ where: { meja_id: mejaId }, include: [{ association: "rak" }], order: [["urutan", "ASC"]] });
+  const items = hasil.map((h) => polos<{ rak: RakRow }>(h).rak);
 
   const paths = items.flatMap((r) => (r.jenis === "file" && r.storage_path ? [r.storage_path] : []));
   const urlPerPath = new Map<string, string>();
   if (paths.length > 0) {
-    const { data: signed } = await db.storage.from(BUCKET_RAK).createSignedUrls(paths, UMUR_URL_DETIK);
+    const { data: signed } = await supabaseAdmin.storage.from(BUCKET_RAK).createSignedUrls(paths, UMUR_URL_DETIK);
     for (const s of signed ?? []) if (s.path && s.signedUrl) urlPerPath.set(s.path, s.signedUrl);
   }
 

@@ -1,12 +1,12 @@
 // GET /api/meja/:id — detail Meja; PATCH /api/meja/:id — Host/co-host mengubah Meja yang belum dimulai
 import { UbahMejaBody } from "@/contracts";
+import { db, polos } from "@/db";
 import { handle, HttpError, ok, parseBody, requireUser } from "@/lib/api";
 import { ambilKeanggotaan } from "@/lib/meja/akses";
 import { ambilMejaDetail, ambilMejaGabungan } from "@/lib/meja/detail";
-import { cekMateri, gantiMateri } from "@/lib/meja/materi";
 import { segmenRencanaKeBaris } from "@/lib/meja/mapper";
+import { cekMateri, gantiMateri } from "@/lib/meja/materi";
 import { kolomUbahMeja, MAKS_TOTAL_MENIT, totalMenit } from "@/lib/meja/ubah";
-import { supabaseAdmin as db } from "@/lib/supabase-admin";
 
 const TOLERANSI_MULAI_MS = 5 * 60_000;
 
@@ -20,6 +20,7 @@ export const PATCH = handle(async (req, ctx: RouteContext<"/api/meja/[id]">) => 
   const user = await requireUser(req);
   const { id } = await ctx.params;
   const body = await parseBody(req, UbahMejaBody);
+  const { sequelize, Tempat, Meja, MejaSegmen } = db();
 
   // 1. Hanya Host/co-host, dan hanya selama Meja masih terjadwal
   const meja = await ambilMejaGabungan(id, user.id);
@@ -34,7 +35,7 @@ export const PATCH = handle(async (req, ctx: RouteContext<"/api/meja/[id]">) => 
 
   // 3. Tempat baru: harus ada, dan Grup publik hanya boleh tempat umum
   if (body.tempatId && body.tempatId !== meja.tempat_id) {
-    const { data: tempat } = await db.from("tempat").select("id, is_publik").eq("id", body.tempatId).maybeSingle();
+    const tempat = polos<{ is_publik: boolean } | null>(await Tempat.findByPk(body.tempatId, { attributes: ["id", "is_publik"] }));
     if (!tempat) throw new HttpError("PLACE_NOT_FOUND");
     if (meja.grup.visibilitas === "publik" && !tempat.is_publik) throw new HttpError("PLACE_NOT_PUBLIC");
   }
@@ -51,29 +52,19 @@ export const PATCH = handle(async (req, ctx: RouteContext<"/api/meja/[id]">) => 
   // 5. Materi baru (opsional) harus item Rak Grup ini
   if (body.materiRakIds) await cekMateri(meja.grup_id, body.materiRakIds);
 
-  // 6. Update meja; filter status=terjadwal mencegah edit jika Host baru saja menekan Mulai
+  // 6. Simpan semua perubahan dalam satu transaksi; gagal di tengah = tidak ada yang berubah
   const kolom = kolomUbahMeja(body, meja, meja.segmen);
-  if (Object.keys(kolom).length > 0) {
-    const { data: diubah, error } = await db.from("meja").update(kolom).eq("id", id).eq("status", "terjadwal").select("id");
-    if (error) throw error;
-    if (diubah.length === 0) throw new HttpError("MEJA_NOT_EDITABLE");
-  }
+  await sequelize.transaction(async (transaction) => {
+    // Filter status=terjadwal mencegah edit jika Host baru saja menekan Mulai
+    const [diubah] = await Meja.update({ ...kolom, status: "terjadwal" }, { where: { id, status: "terjadwal" }, transaction });
+    if (diubah === 0) throw new HttpError("MEJA_NOT_EDITABLE");
 
-  // 7. Ganti seluruh rundown; jika insert gagal, kembalikan rundown dan kolom meja yang lama
-  if (body.segmen) {
-    const segmenLama = meja.segmen.map(({ meja_id, urutan, aktivitas, catatan, durasi_rencana_menit }) => ({ meja_id, urutan, aktivitas, catatan, durasi_rencana_menit }));
-    await db.from("meja_segmen").delete().eq("meja_id", id);
-    const { error } = await db.from("meja_segmen").insert(segmenRencanaKeBaris(id, body.segmen));
-    if (error) {
-      await db.from("meja_segmen").insert(segmenLama);
-      const kolomLama = Object.fromEntries(Object.keys(kolom).map((k) => [k, meja[k as keyof typeof kolom]]));
-      if (Object.keys(kolomLama).length > 0) await db.from("meja").update(kolomLama).eq("id", id);
-      throw error;
+    if (body.segmen) {
+      await MejaSegmen.destroy({ where: { meja_id: id }, transaction });
+      await MejaSegmen.bulkCreate(segmenRencanaKeBaris(id, body.segmen), { transaction });
     }
-  }
-
-  // 8. Ganti seluruh daftar materi (P1)
-  if (body.materiRakIds) await gantiMateri(id, body.materiRakIds);
+    if (body.materiRakIds) await gantiMateri(id, body.materiRakIds, transaction);
+  });
 
   return ok(await ambilMejaDetail(id, user.id));
 });

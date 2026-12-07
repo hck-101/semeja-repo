@@ -1,3 +1,4 @@
+import "server-only";
 import { z } from "zod";
 import { SaranTempat, Tempat, TIPE_TEMPAT_UMUM } from "@/contracts/tempat";
 

@@ -14,16 +14,15 @@ Semeja menggabungkan study timer dengan **Meja**: sesi belajar bareng di tempat 
 2. Menyediakan timer solo dan statistik yang cukup baik untuk dipakai harian.
 3. Menjaga keamanan: hanya 18+, lokasi privat tidak bocor, ada blokir dan laporan.
 
-**Bukan tujuan MVP:** monetisasi, aplikasi native, chat, dan pengguna di bawah 18 tahun.
+**Bukan tujuan MVP:** monetisasi, aplikasi native, chat, admin platform, dan pengguna di bawah 18 tahun.
 
 ## Pengguna & persona
 
 | Persona | Siapa | Kebutuhan utama |
 | --- | --- | --- |
 | Pelajar mandiri | Mahasiswa/pekerja 18+ yang sering belajar sendirian di kafe | Menemukan orang yang sedang belajar di dekatnya dan ikut bergabung |
-| Owner Grup | Pengurus komunitas, misal English Club Jaksel | Mengelola anggota, menjadwalkan Meja rutin, berbagi materi |
+| Owner Grup | Pengurus komunitas, misal English Club Jaksel | Mengelola anggota, menjadwalkan Meja rutin, berbagi materi, menangani laporan di grupnya |
 | Host Meja | Anggota yang diberi izin membuka Meja | Membuat Meja dengan rundown, mencatat siapa yang datang, mengatur jam belajar |
-| Admin Semeja | Tim pengembang | Meninjau laporan dan menindak akun atau konten yang melanggar |
 
 Komunitas uji pertama: English club di Jakarta Selatan.
 
@@ -44,19 +43,24 @@ Komunitas uji pertama: English club di Jakarta Selatan.
 | US-11 | Host | Menjalankan rundown per segmen | Mulai, Lanjut ke segmen berikutnya, Jeda/Lanjut, Selesai, lewati segmen, tambah segmen di akhir; tersinkron ke semua peserta dalam 2 detik; segmen Istirahat dan jeda tidak dihitung; segmen molor ditandai | P0 |
 | US-12 | Peserta | Pulang duluan | Waktunya berhenti dihitung saat tombol ditekan | P0 |
 | US-13 | Sistem | Menutup atau membatalkan Meja otomatis | Selesai 60 menit setelah jam selesai rencana jika Host belum menekan Selesai; batal jika 30 menit setelah jam mulai tidak ada check-in; peserta diberi notifikasi | P0 |
-| US-14 | Pengguna | Memblokir dan melaporkan | Tersedia di profil, Grup, dan Meja; yang diblokir tidak melihat Meja dan profil pemblokir | P0 |
+| US-14 | Pengguna | Memblokir dan melaporkan | Blokir di profil dan Meja; yang diblokir tidak melihat Meja dan profil pemblokir. Laporan (anggota, Meja, item Rak) dikirim ke Owner Grup terkait; Owner tidak bisa dilaporkan | P0 |
+| US-22 | Host | Menyiapkan Flashcard untuk segmen | Buat kartu manual (depan · belakang); setelah disimpan final, hanya bisa dihapus dan dibuat ulang sebelum segmen mulai; peserta membuka dan membalik kartu di HP | P0 |
+| US-23 | Host | Menyiapkan Quiz untuk segmen | Soal pilihan ganda manual (2–4 pilihan, 1 benar, pembahasan opsional); bisa diedit sampai segmen mulai | P0 |
+| US-24 | Peserta | Mengerjakan Quiz di Meja | Hanya peserta yang sudah check-in; tiap soal dijawab sekali; saat segmen berganti quiz ditutup dan semua peserta melihat skor tiap peserta + pembahasan | P0 |
 | US-15 | Peserta | Melihat Review Meja | Jumlah hadir, rencana vs realisasi, grafik rencana vs realita per segmen, total jam bersama, waktuku, catatan Host, 1 kalimat tiap peserta | P1 |
 | US-16 | Anggota | Berbagi materi di Rak | Link dan file (PDF/gambar/dokumen, maks. 10 MB); hanya anggota bisa membuka | P1 |
 | US-17 | Anggota | Melihat leaderboard Grup | Mingguan (reset Senin) dan sepanjang waktu; hanya waktu Meja grup itu | P1 |
-| US-18 | Admin | Meninjau laporan | Daftar laporan; tindakan bekukan akun atau hapus konten | P1 |
+| US-18 | Owner | Menangani laporan di Grup | Daftar laporan Grup; tindakan abaikan, hapus konten (item Rak/batalkan Meja), atau bekukan pengguna 3 hari (tidak bisa gabung/check-in Meja Grup itu); bisa membatalkan pembekuan lebih awal | P1 |
+| US-25 | Host | Melampirkan materi dari Rak ke Meja | Pilih item Rak Grup di form/halaman Meja; peserta membukanya dari halaman Meja | P1 |
+| US-26 | Host | Generate Flashcard & Quiz dengan AI | Dari topik yang diketik Host; flashcard hasil AI langsung final (tidak bisa diedit); quiz hasil AI bisa diedit sebelum disimpan | P1 |
 | US-19 | Pengguna | Menerima notifikasi | Meja baru di Grup, permintaan gabung, Meja batal | P1 |
-| US-20 | Host | Dibantu AI | Saran rundown, flashcard dari PDF, ringkasan materi di Review | P2 |
+| US-20 | Host | Dibantu AI | Saran rundown dan ringkasan materi di Review | P2 |
 | US-21 | Pengguna | Ikut liga mingguan | 20 orang per liga, 5 teratas naik, 5 terbawah turun | P2 |
 
 ## Ruang lingkup & prioritas
 
-- **P0 (hari 2–4), wajib untuk demo:** US-01 sampai US-14.
-- **P1 (hari 5–6):** US-15 sampai US-19.
+- **P0 (hari 2–4), wajib untuk demo:** US-01 sampai US-14, US-22 sampai US-24.
+- **P1 (hari 5–6):** US-15 sampai US-19, US-25, US-26.
 - **P2 (hari 6–7, jika sempat):** US-20, US-21, dan highlight "Meja paling ramai minggu ini".
 - **Di luar MVP:** Meja tanpa Grup, chat, batas kapasitas Meja, verifikasi identitas, anti-curang timer, pengguna di bawah 18 tahun, aplikasi native.
 
@@ -78,8 +82,9 @@ Target ini perkiraan awal untuk uji coba di satu kota, bukan untuk demo bootcamp
 | Risiko | Dampak | Mitigasi |
 | --- | --- | --- |
 | Peta kosong saat rilis | Orang menutup aplikasi | Demo: data contoh 10–15 Grup/Meja di Jaksel. Rilis: kafe mitra + Meja rutin tim |
-| Orang asing bertemu langsung | Masalah keamanan | Hanya 18+, Meja publik hanya di tempat umum, alamat privat dilindungi RLS, blokir/lapor |
+| Orang asing bertemu langsung | Masalah keamanan | Hanya 18+, Meja publik hanya di tempat umum, alamat privat dilindungi RLS, blokir, laporan ke Owner, pembekuan 3 hari |
+| Tidak ada admin platform | Owner atau Grup yang bermasalah tidak bisa ditindak siapa pun | Diterima untuk MVP; anggota memblokir dan keluar dari Grup. Pertimbangkan jalur laporan ke tim Semeja sebelum rilis publik |
 | Tanggal lahir bisa dipalsukan | Pengguna di bawah umur lolos | Diterima untuk MVP; verifikasi menyusul |
 | Timer dibiarkan jalan | Leaderboard tidak adil | Leaderboard hanya dari waktu Meja (butuh check-in QR) |
 | Waktu 1 minggu | Fitur tidak selesai | Urutan P0 → P1 → P2; alur inti selesai lebih dulu |
-| Batas paket gratis | Supabase tertidur setelah 7 hari tanpa aktivitas; kuota Google Maps | Buka project sebelum demo; pasang batas kuota di Google Cloud |
+| Batas paket gratis | Supabase tertidur setelah 7 hari tanpa aktivitas; kuota Geoapify | Buka project sebelum demo; pantau pemakaian kredit Geoapify dan batasi permintaan |

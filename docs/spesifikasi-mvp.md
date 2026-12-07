@@ -27,6 +27,9 @@ Semeja adalah aplikasi web yang menggabungkan study timer dengan belajar bareng 
 | Check-in | Scan QR di HP Host/Co-host saat tiba di lokasi. Bukti kehadiran fisik. |
 | Segmen | Satu bagian rundown Meja: aktivitas + durasi rencana, misal "Flashcard 20 m". Host memindahkan segmen saat Meja berjalan. |
 | Jeda | Istirahat mendadak di luar rundown (misal adzan, listrik mati). Waktunya tidak dihitung. |
+| Challenge | Segmen kegiatan belajar bersama: Flashcard, Quiz, Presentasi, Bedah soal, atau Diskusi. |
+| Materi Meja | Item Rak (link atau file) yang dilampirkan Host ke sebuah Meja. |
+| Pembekuan | Hukuman dari Owner: pengguna tidak bisa ikut Meja di Grup itu selama 3 hari. |
 
 ## Registrasi & profil
 
@@ -41,7 +44,7 @@ Pendaftaran mewajibkan usia 18+ dan minimal 1 minat belajar.
 | Minat belajar | Ya, minimal 1 | Dipakai untuk template topik dan rekomendasi Meja di peta. |
 | Bio | Tidak | Teks singkat tentang diri, seperti bio Instagram. |
 
-**Profil** (salah satu dari 4 tab: Timer, Peta, Grup, Profil) menampilkan nama, username, bio, minat, statistik belajar (solo + Meja), riwayat Meja, dan Grup yang diikuti. Di profil orang lain ada tombol Blokir dan Laporkan.
+**Profil** (salah satu dari 4 tab: Timer, Peta, Grup, Profil) menampilkan nama, username, bio, minat, statistik belajar (solo + Meja), riwayat Meja, dan Grup yang diikuti. Di profil orang lain ada tombol Blokir; Laporkan tersedia di dalam konteks Grup.
 
 ## Belajar solo
 
@@ -93,6 +96,7 @@ Privasi diatur di level Grup, dan semua Meja di dalamnya mengikuti aturan Grup.
 - Letaknya di Grup, karena materi dipakai lintas Meja.
 - Isi: link (YouTube, Google Drive) dan upload file.
 - Batas upload: PDF, gambar, dan dokumen; maksimal 10 MB per file. Hanya anggota Grup yang bisa membuka.
+- Di Meja, Host bisa melampirkan item dari Rak sebagai **Materi Meja**. Peserta membukanya langsung dari halaman Meja tanpa mencari di Rak. Upload file baru tetap lewat Rak, bukan dari Meja.
 
 **Leaderboard Grup**
 
@@ -113,12 +117,13 @@ Setiap Meja wajib berada di dalam Grup dan punya jam mulai. Jam selesai rencana 
 | Tanggal & jam mulai | Ya | Misal Sabtu 13.00. Jam selesai dihitung otomatis dari total durasi segmen. |
 | Lokasi | Ya | Lokasi terkini atau cari nama/alamat (seperti Gojek). Grup publik hanya tempat umum. |
 | Patokan | Tidak | Teks + foto, misal "meja panjang dekat jendela, lt. 2" |
-| Rundown (segmen) | Tidak | Urutan segmen: aktivitas · durasi rencana · catatan. Diisi manual atau dari saran AI. Tanpa rundown, Host memilih durasi dan Meja punya satu segmen "Belajar mandiri". |
+| Materi dari Rak | Tidak | Pilih link/file dari Rak Grup untuk ditampilkan di halaman Meja |
+| Rundown (segmen) | Tidak | Urutan segmen: aktivitas · durasi rencana · catatan. Diisi manual atau dari saran AI (P2). Isi Flashcard dan Quiz disiapkan per segmen (lihat Challenge). Tanpa rundown, Host memilih durasi dan Meja punya satu segmen "Belajar mandiri". |
 | Suasana | Tidak | Misal tenang, diskusi aktif |
 | Co-host | Tidak | Pengganti jika Host berhalangan |
 | Kapasitas | — | Tanpa batas di MVP |
 
-**Rundown** berisi urutan **segmen**: *aktivitas · durasi rencana · catatan*, misal Diskusi 30 m → Istirahat 10 m → Flashcard 20 m → Bedah soal 40 m. Jam mulai tiap segmen dihitung otomatis dari jam mulai Meja. Aktivitas dipilih dari label: Belajar mandiri, Flashcard, Quiz, Challenge, Bedah soal, Presentasi, Diskusi terbuka, Debat, Istirahat. Label ini hanya penanda; kegiatannya dilakukan langsung di lokasi, kecuali Flashcard yang punya fitur sendiri. Segmen **Istirahat** tidak dihitung sebagai waktu belajar.
+**Rundown** berisi urutan **segmen**: *aktivitas · durasi rencana · catatan*, misal Diskusi 30 m → Istirahat 10 m → Flashcard 20 m → Bedah soal 40 m. Jam mulai tiap segmen dihitung otomatis dari jam mulai Meja. Aktivitas yang bisa dipilih: **Belajar mandiri**, **Istirahat**, dan lima jenis **Challenge**: Flashcard, Quiz, Presentasi, Bedah soal, Diskusi. Segmen **Istirahat** tidak dihitung sebagai waktu belajar.
 
 **Menjalankan segmen**
 
@@ -129,7 +134,19 @@ Setiap Meja wajib berada di dalam Grup dan punya jam mulai. Jam selesai rencana 
 - Peserta melihat kartu yang sama tanpa tombol; kartu berpindah lewat Realtime.
 - Notifikasi bunyi/getar saat segmen berganti: fitur lanjutan.
 
-**Flashcard AI (P2):** Host mengunggah materi atau PDF, AI membuat flashcard, Host mengedit, peserta membukanya di dalam Meja.
+**Challenge**
+
+| Aktivitas | Yang disiapkan Host | Saat segmen berjalan |
+| --- | --- | --- |
+| Flashcard | Kartu (depan · belakang), dibuat manual (P0) atau digenerate AI dari topik yang diketik Host (P1). Setelah disimpan, kartu **final dan tidak bisa diedit**; Host hanya bisa menghapus seluruh set lalu membuat ulang, selama segmen belum dimulai. | Peserta membuka kartu di HP masing-masing dan membaliknya; timer segmen tetap berjalan. |
+| Quiz | Soal pilihan ganda (2–4 pilihan, 1 jawaban benar, pembahasan opsional), diisi manual (P0) atau digenerate AI dari topik yang diketik Host (P1). Hasil AI **bisa diedit** sebelum disimpan. Soal terkunci saat segmen dimulai. | Peserta yang sudah check-in menjawab di HP; setiap soal hanya bisa dijawab sekali. Saat Host pindah segmen, quiz ditutup dan semua peserta melihat **skor tiap peserta** beserta pembahasan. Soal yang tidak dijawab dihitung salah. |
+| Presentasi | — | Hanya timer segmen. |
+| Bedah soal | — | Hanya timer segmen. |
+| Diskusi | — | Hanya timer segmen. |
+
+- Isi Flashcard dan Quiz disiapkan Host atau Co-host setelah Meja dibuat, dari halaman Meja (per segmen).
+- Segmen Flashcard/Quiz yang belum ada isinya tetap bisa berjalan sebagai timer biasa; Host melihat peringatan "Belum ada kartu/soal" di form dan di kartu rundown.
+- Skor quiz hanya untuk Meja itu; tidak masuk leaderboard Grup (leaderboard tetap dari waktu belajar).
 
 **Alur Meja**
 
@@ -150,6 +167,7 @@ Setiap Meja wajib berada di dalam Grup dan punya jam mulai. Jam selesai rencana 
 
 - Ringkasan Meja: jumlah yang hadir, waktu rencana vs realisasi (misal rencana 2 jam, realisasi 1 jam 20 menit), dan total jam belajar bersama (misal "5 orang · 8 jam"). Waktu tiap peserta tidak ditampilkan sebagai daftar atau peringkat; setiap orang hanya melihat waktunya sendiri ("Kamu belajar 1 j 40 m"), yang tetap masuk statistik pribadi dan leaderboard Grup.
 - Grafik **rencana vs realita per segmen** (misal Diskusi 30 m / 34 m, Flashcard 20 m / 18 m); segmen yang dilewati ditandai "dilewati".
+- Hasil setiap segmen Quiz: skor tiap peserta dan pembahasan soal.
 - Daftar peserta yang check-in.
 - Review materi: catatan Host, satu kalimat pemahaman dari tiap peserta, dan ringkasan materi buatan AI (P2).
 - Setelah selesai, Meja hanya bisa dilihat sebagai riwayat.
@@ -173,14 +191,23 @@ Karena Semeja mempertemukan orang asing secara fisik, fitur keamanan dasar masuk
 - Hanya pengguna 18+ (dari tanggal lahir saat daftar).
 - Meja di Grup publik hanya bisa memakai tempat umum dari peta. Rumah/kos hanya bisa di Grup privat.
 - Alamat persis Grup privat hanya terlihat oleh anggota.
-- Tombol **Blokir** dan **Laporkan** di profil, Grup, dan Meja. Pengguna yang diblokir tidak bisa melihat Meja dan profil orang yang memblokirnya.
+- Tombol **Blokir** di profil dan Meja. Pengguna yang diblokir tidak bisa melihat Meja dan profil orang yang memblokirnya.
+- Tombol **Laporkan** pada anggota, Meja, dan item Rak di dalam sebuah Grup.
 - Owner bisa mengeluarkan anggota Grup; Host bisa mengeluarkan peserta Meja.
 - File di Rak hanya bisa dibuka anggota Grup, dengan batas tipe dan ukuran.
 
-**Admin**
+**Laporan & pembekuan (tanpa admin)**
 
-- Tugas: meninjau laporan, lalu membekukan akun atau menghapus Grup/Meja/file yang melanggar.
-- Panel admin sederhana: daftar laporan (pelapor, yang dilaporkan, alasan, waktu) + tombol tindakan. Jika waktu tidak cukup, tindakan dilakukan langsung lewat database.
+Semeja tidak punya admin. Setiap laporan ditangani **Owner Grup** tempat masalah itu terjadi.
+
+- Siapa pun anggota Grup bisa melaporkan anggota lain, Meja, atau item Rak di Grup itu, dengan alasan (pelecehan, spam, konten tidak pantas, akun palsu, keamanan, lainnya) dan detail opsional.
+- Owner melihat daftar laporan di halaman Grup, lalu memilih tindakan:
+    - **Abaikan**: laporan ditutup.
+    - **Hapus konten**: item Rak dihapus, atau Meja dibatalkan.
+    - **Bekukan pengguna 3 hari**: pengguna tetap anggota dan masih bisa melihat Grup dan Rak, tapi tidak bisa Gabung Meja, check-in, atau membuka Meja di Grup itu selama 3 × 24 jam. Jika ia sudah tergabung di Meja yang akan datang, ia dikeluarkan dari Meja itu. Pembekuan berakhir otomatis; Owner bisa membatalkannya lebih awal.
+    - Owner juga tetap bisa **mengeluarkan anggota** dari Grup.
+- Pengguna yang dibekukan dan pelapor mendapat notifikasi; identitas pelapor tidak ditampilkan ke pengguna yang dilaporkan.
+- **Owner tidak bisa dilaporkan**, dan tidak ada pihak yang menangani laporan terhadap Owner atau Grup itu sendiri. Jika Owner atau Grup bermasalah, anggota disarankan memblokir dan keluar dari Grup. Risiko ini diterima untuk MVP (lihat PRD).
 
 ## Prioritas pengerjaan & pembagian tim
 
@@ -188,7 +215,7 @@ Semua fitur yang sudah disetujui instruktur tetap dikerjakan, dengan urutan supa
 
 - **P0 (hari 1–4):** wajib jalan untuk demo.
 - **P1 (hari 5–6):** melengkapi pengalaman.
-- **P2 (hari 6–7, jika sempat):** fitur AI dan gamifikasi.
+- **P2 (hari 6–7, jika sempat):** saran rundown AI, ringkasan AI, dan liga.
 - **Hari 7:** integrasi, uji alur end-to-end, siapkan demo.
 
 | Fitur | Prioritas | PIC |
@@ -200,14 +227,16 @@ Semua fitur yang sudah disetujui instruktur tetap dikerjakan, dengan urutan supa
 | Gabung Meja, check-in QR, jalankan segmen (lanjut, jeda, lewati, tambah), auto-selesai/batal | P0 | Dev 3 |
 | Peta (titik per lokasi, area privat, clustering) + daftar | P0 | Dev 4 |
 | Blokir, laporkan, keluarkan anggota/peserta | P0 | Dev 5 |
+| Flashcard & quiz manual, jawab quiz di HP + skor | P0 | Dev 5 |
+| Materi Meja dari Rak | P1 | Dev 2 |
 | Review Meja (waktu, peserta, catatan Host, 1 kalimat peserta) | P1 | Dev 1 |
 | Rak: link + upload file | P1 | Dev 2 |
 | Leaderboard Grup mingguan | P1 | Dev 2 |
-| Panel admin laporan | P1 | Dev 5 |
+| Penanganan laporan oleh Owner + pembekuan 3 hari | P1 | Dev 2 |
+| Generate flashcard & quiz dengan AI | P1 | Dev 5 |
 | Notifikasi (Meja baru, permintaan gabung, Meja batal) | P1 | Dev 4 |
 | Rekomendasi Meja dari minat | P1 | Dev 4 |
 | Saran rundown AI | P2 | Dev 5 |
-| Flashcard AI dari PDF | P2 | Dev 5 |
 | Ringkasan materi AI di Review Meja | P2 | Dev 5 |
 | Liga mingguan | P2 | Dev 1 |
 
@@ -220,7 +249,7 @@ Urutan ini juga dipakai untuk menjelaskan ke instruktur: semua fitur ada di renc
 **Keputusan teknis**
 
 - **Stack:** Next.js + TypeScript di Vercel; Supabase untuk Postgres (+ PostGIS), Auth, Storage, dan Realtime. Detail dan alasannya ada di [ADR](adr/README.md).
-- **Peta & tempat:** Google Maps untuk peta, Google Places untuk pencarian dan detail tempat.
-- **Tempat umum:** tipe tempat dari Google Places dicocokkan dengan daftar putih di kode (misal kafe, kedai kopi, perpustakaan, kampus, toko buku, mal). Tempat di luar daftar, atau alamat ketik manual, hanya boleh untuk Grup privat.
+- **Peta & tempat:** Leaflet untuk peta web, dengan tile OpenStreetMap/Carto dan clustering; Geoapify untuk autocomplete, detail tempat, dan geocoding pusat kecamatan. Tampilkan atribusi peta serta data sesuai syarat sumber.
+- **Tempat umum:** kategori Geoapify dicocokkan dengan daftar putih di kode (`catering.cafe`, `catering.restaurant`, `education.library`, `education.university`, `education.college`, `commercial.books`, `commercial.shopping_mall`, `office.coworking`). Tempat di luar daftar hanya boleh untuk Grup privat.
 - **Demo bootcamp:** database diisi data contoh 10–15 Grup dan Meja di Jakarta Selatan supaya peta dan daftar terlihat hidup.
 - **Setelah bootcamp:** 2–3 kafe/coworking mitra dan Meja rutin tim (misal Sabtu 14.00) untuk mengisi peta di minggu-minggu awal.

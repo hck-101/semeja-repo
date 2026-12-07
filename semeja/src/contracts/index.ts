@@ -6,4 +6,5 @@ export * from "./tempat";
 export * from "./meja";
 export * from "./discover";
 export * from "./moderasi";
+export * from "./challenge";
 export * from "./clock";

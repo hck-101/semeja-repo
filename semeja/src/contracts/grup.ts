@@ -25,6 +25,8 @@ export const KeanggotaanSaya = z.object({
   peran: PeranGrup.nullable(),
   bolehBukaMeja: z.boolean(), // owner selalu true
   permintaanPending: z.boolean(),
+  /** Terisi jika Owner membekukan saya: tidak bisa Gabung Meja / check-in di Grup ini sampai waktu ini. */
+  dibekukanSampai: Timestamp.nullable(),
 });
 export type KeanggotaanSaya = z.infer<typeof KeanggotaanSaya>;
 
@@ -93,6 +95,10 @@ export const RakItem = z.object({
   uploader: ProfilRingkas,
   dibuatAt: Timestamp,
 });
+
+/** Versi ringkas item Rak, dipakai sebagai Materi Meja (DIPAKAI DEV 3). */
+export const RakItemRingkas = RakItem.pick({ id: true, jenis: true, judul: true, url: true, fileUrl: true, mime: true });
+export type RakItemRingkas = z.infer<typeof RakItemRingkas>;
 
 export const TambahLinkBody = z.object({ jenis: z.literal("link"), judul: z.string().min(1).max(100), url: z.string().url() });
 export const MintaUploadBody = z.object({

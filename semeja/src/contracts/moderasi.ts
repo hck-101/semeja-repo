@@ -1,9 +1,12 @@
-/** Kontrak Dev 4 (notifikasi) dan Dev 5 (blokir, laporan, admin, AI). */
+/**
+ * Kontrak Dev 4 (notifikasi), Dev 5 (blokir, laporan, AI P2) dan Dev 2 (penanganan laporan oleh Owner, pembekuan).
+ * Tidak ada admin platform: laporan ditangani Owner Grup (ADR-0012).
+ */
 import { z } from "zod";
 import { Id, Timestamp } from "./common";
 import { ProfilRingkas } from "./akun";
 import { SegmenRencana } from "./meja";
-import { AksiAdmin, JenisNotifikasi, StatusLaporan, TargetLaporan } from "./enums";
+import { JenisNotifikasi, StatusLaporan, TargetLaporan, TindakanLaporan } from "./enums";
 
 // ---------- Notifikasi ----------
 
@@ -20,34 +23,72 @@ export type Notifikasi = z.infer<typeof Notifikasi>;
 
 export const TandaiDibacaBody = z.object({ ids: z.array(Id).min(1).max(100) });
 
-// ---------- Blokir & laporan ----------
+// ---------- Blokir ----------
 
 export const BlokirBody = z.object({ userId: Id });
 
+// ---------- Laporan (dikirim anggota, ditangani Owner Grup) ----------
+
 export const AlasanLaporan = z.enum(["pelecehan", "spam", "konten_tidak_pantas", "akun_palsu", "keamanan", "lainnya"]);
 
+/**
+ * POST /api/reports
+ * Target harus berada di Grup `grupId`: anggota Grup (user), Meja Grup itu, atau item Rak Grup itu.
+ * Owner Grup tidak bisa dilaporkan → CANNOT_REPORT_OWNER.
+ */
 export const LaporanBody = z.object({
+  grupId: Id,
   targetJenis: TargetLaporan,
   targetId: Id,
   alasan: AlasanLaporan,
   detail: z.string().max(500).optional(),
 });
 
-// ---------- Admin (P1) ----------
-
-export const LaporanAdmin = z.object({
+/** GET /api/groups/:id/reports (hanya Owner). Identitas pelapor hanya terlihat oleh Owner. */
+export const LaporanUntukOwner = z.object({
   id: Id,
   pelapor: ProfilRingkas,
   targetJenis: TargetLaporan,
   targetId: Id,
-  targetLabel: z.string(), // nama user / grup / judul Meja untuk ditampilkan
+  targetLabel: z.string(), // nama user / judul Meja / judul item Rak
+  /** Pengguna yang akan dibekukan jika Owner memilih "bekukan": user terlapor, host Meja, atau pengunggah item Rak. */
+  penanggungJawab: ProfilRingkas,
   alasan: AlasanLaporan,
   detail: z.string().nullable(),
   status: StatusLaporan,
+  tindakan: TindakanLaporan.nullable(),
   dibuatAt: Timestamp,
 });
+export type LaporanUntukOwner = z.infer<typeof LaporanUntukOwner>;
 
-export const AksiAdminBody = z.object({ aksi: AksiAdmin, catatan: z.string().max(500).optional() });
+/**
+ * POST /api/groups/:id/reports/:reportId/action (hanya Owner)
+ * - abaikan: tutup laporan
+ * - hapus_konten: hapus item Rak, atau batalkan Meja
+ * - bekukan: pembekuan 3 hari untuk penanggungJawab (lihat PEMBEKUAN_HARI)
+ */
+export const TindakLaporanBody = z.object({
+  aksi: TindakanLaporan,
+  catatan: z.string().max(500).optional(),
+});
+
+// ---------- Pembekuan (per Grup) ----------
+
+export const PEMBEKUAN_HARI = 3;
+
+/**
+ * Selama dibekukan: tetap anggota, masih bisa melihat Grup dan Rak,
+ * tetapi tidak bisa Gabung Meja / check-in di Meja Grup itu (FROZEN_IN_GROUP),
+ * dan dikeluarkan dari Meja Grup itu yang masih terjadwal.
+ */
+export const Pembekuan = z.object({
+  id: Id,
+  profil: ProfilRingkas,
+  sampai: Timestamp,
+  laporanId: Id.nullable(),
+  dibuatAt: Timestamp,
+});
+export type Pembekuan = z.infer<typeof Pembekuan>;
 
 // ---------- AI (P2) ----------
 
@@ -58,10 +99,6 @@ export const AiRundownBody = z.object({
   suasana: z.string().optional(),
 });
 export const AiRundownRespons = z.object({ segmen: z.array(SegmenRencana) });
-
-export const AiFlashcardBody = z.object({ mejaId: Id, storagePath: z.string() });
-export const Flashcard = z.object({ depan: z.string(), belakang: z.string() });
-export const AiFlashcardRespons = z.object({ flashcards: z.array(Flashcard) });
 
 export const AiRingkasanBody = z.object({ mejaId: Id });
 export const AiRingkasanRespons = z.object({ ringkasan: z.string() });

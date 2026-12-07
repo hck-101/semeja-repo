@@ -36,6 +36,7 @@ export const MejaRingkasPeta = z.object({
   selesaiRencana: Timestamp,
   status: StatusMeja,
   aktivitasSekarang: AktivitasRundown.nullable(),
+  aktifTerakhirAt: Timestamp.nullable(),
   jumlahGabung: z.number().int().min(0),
   jumlahHadir: z.number().int().min(0),
 });
@@ -76,12 +77,12 @@ const DaftarId = MinatIds;
 /** GET /api/discover/list — isi area ATAU lat+lng ("Sekitar saya"). */
 export const DaftarQuery = z
   .object({
-    area: z.string().optional(),
+    area: z.string().trim().min(1).max(80).optional(),
     lat: z.coerce.number().min(-90).max(90).optional(),
     lng: z.coerce.number().min(-180).max(180).optional(),
     waktu: RentangWaktu.default("hari_ini"),
     minat: DaftarId,
-    cursor: z.string().optional(),
+    cursor: z.string().regex(/^\d{1,7}$/).optional(),
   })
   .refine((query) => Boolean(query.area) || (query.lat !== undefined && query.lng !== undefined), {
     message: "isi area atau lat+lng",

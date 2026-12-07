@@ -1,6 +1,6 @@
 # ADR-0003 · Google Maps + Google Places
 
-- **Status:** Diterima
+- **Status:** Digantikan oleh [ADR-0011](0011-geoapify-leaflet.md)
 - **Tanggal:** 2026-12-06
 
 ## Konteks

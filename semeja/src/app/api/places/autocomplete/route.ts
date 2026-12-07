@@ -1,13 +1,10 @@
 import { AutocompleteQuery } from "@/contracts/tempat";
-import { apiError } from "@/lib/api-response";
+import { handle, HttpError, ok, requireUser } from "@/lib/api";
 import { GeoapifyError, searchGeoapifyPlaces } from "@/lib/geoapify";
-import { requireSupabaseUser } from "@/lib/supabase-auth";
 
 // Menyediakan autocomplete tempat yang sudah divalidasi dan dibatasi ke Indonesia.
-export async function GET(request: Request): Promise<Response> {
-  const authenticatedUser = await requireSupabaseUser(request);
-  if (authenticatedUser instanceof Response) return authenticatedUser;
-
+export const GET = handle(async (request: Request) => {
+  await requireUser(request);
   const url = new URL(request.url);
   const query = AutocompleteQuery.safeParse({
     q: url.searchParams.get("q")?.trim() ?? "",
@@ -21,17 +18,14 @@ export async function GET(request: Request): Promise<Response> {
       query.error.issues.map((issue) => [String(issue.path[0] ?? "query"), issue.message]),
     );
 
-    return apiError("VALIDATION_FAILED", "Parameter pencarian tempat tidak valid.", fields);
+    throw new HttpError("VALIDATION_FAILED", "Parameter pencarian tempat tidak valid.", fields);
   }
 
   try {
     const suggestions = await searchGeoapifyPlaces(query.data);
-    return Response.json({ data: suggestions });
+    return ok(suggestions);
   } catch (error) {
-    if (error instanceof GeoapifyError) {
-      return apiError(error.code, error.message);
-    }
-
-    return apiError("INTERNAL", "Pencarian tempat gagal. Coba lagi.");
+    if (error instanceof GeoapifyError) throw new HttpError(error.code, error.message);
+    throw error;
   }
-}
+});

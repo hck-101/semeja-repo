@@ -1,0 +1,33 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const tabs = [
+  { href: "/", label: "Timer", icon: "timer" },
+  { href: "/peta", label: "Peta", icon: "peta" },
+  { href: "/grup", label: "Grup", icon: "grup" },
+  { href: "/profil", label: "Profil", icon: "profil" },
+];
+
+export function TabNavigation() {
+  const pathname = usePathname();
+
+  return (
+    <nav className="tab-navigation" aria-label="Navigasi utama">
+      {tabs.map(({ href, label, icon }) => (
+        <Link
+          key={href}
+          href={href}
+          className="tab-link"
+          aria-current={pathname === href ? "page" : undefined}
+        >
+          <span className="tab-icon-frame" aria-hidden="true">
+            <span className={`tab-icon tab-icon-${icon}`} />
+          </span>
+          <span>{label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}

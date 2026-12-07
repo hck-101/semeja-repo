@@ -19,11 +19,13 @@ export function useDiscoverMap({
   bounds,
   waktu,
   minat,
+  enabled,
 }: {
   accessToken: string;
   bounds: Bounds;
   waktu: WaktuFilter;
   minat: string[];
+  enabled: boolean;
 }) {
   const [data, setData] = useState<DiscoverMapResponse | null>(null);
   const [fetchState, setFetchState] = useState<FetchState>("loading");
@@ -31,6 +33,7 @@ export function useDiscoverMap({
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setFetchState("loading");
@@ -78,7 +81,7 @@ export function useDiscoverMap({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [accessToken, attempt, bounds, minat, waktu]);
+  }, [accessToken, attempt, bounds, enabled, minat, waktu]);
 
   function retry() {
     setFetchState("loading");

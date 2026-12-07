@@ -54,7 +54,6 @@ export const ErrorCode = z.enum([
   // akun
   "UNDER_AGE",
   "USERNAME_TAKEN",
-  "ACCOUNT_FROZEN",
   "PROFILE_INCOMPLETE",
   // sesi solo
   "SESSION_ALREADY_ACTIVE",
@@ -83,8 +82,16 @@ export const ErrorCode = z.enum([
   "ALREADY_CHECKED_IN",
   "NOT_CHECKED_IN",
   "BLOCKED",
-  // admin & AI
-  "NOT_ADMIN",
+  "FROZEN_IN_GROUP",
+  // challenge (flashcard & quiz)
+  "SEGMENT_TYPE_MISMATCH",
+  "CONTENT_LOCKED",
+  "QUIZ_NOT_OPEN",
+  "QUIZ_CLOSED",
+  "QUIZ_ALREADY_ANSWERED",
+  // laporan
+  "CANNOT_REPORT_OWNER",
+  // AI
   "AI_UNAVAILABLE",
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
@@ -98,7 +105,6 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   INTERNAL: 500,
   UNDER_AGE: 422,
   USERNAME_TAKEN: 409,
-  ACCOUNT_FROZEN: 403,
   PROFILE_INCOMPLETE: 403,
   SESSION_ALREADY_ACTIVE: 409,
   SESSION_NOT_ACTIVE: 409,
@@ -123,7 +129,13 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   ALREADY_CHECKED_IN: 409,
   NOT_CHECKED_IN: 409,
   BLOCKED: 404, // sengaja 404 supaya keberadaan pemblokir tidak bocor
-  NOT_ADMIN: 403,
+  FROZEN_IN_GROUP: 403,
+  SEGMENT_TYPE_MISMATCH: 422,
+  CONTENT_LOCKED: 409,
+  QUIZ_NOT_OPEN: 403,
+  QUIZ_CLOSED: 409,
+  QUIZ_ALREADY_ANSWERED: 409,
+  CANNOT_REPORT_OWNER: 422,
   AI_UNAVAILABLE: 503,
 };
 

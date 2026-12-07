@@ -1,9 +1,10 @@
+import "server-only";
 import { z } from "zod";
 import { DiscoverMapQuery, MejaRingkasPeta, type DiscoverMapResponse } from "@/contracts/discover";
 import { LatLng, Timestamp } from "@/contracts/common";
 import { AktivitasRundown, RentangWaktu, StatusMeja, VisibilitasGrup } from "@/contracts/enums";
 
-const MejaRow = z.object({
+export const MejaRow = z.object({
   id: z.string().uuid(),
   grup_id: z.string().uuid(),
   tempat_id: z.string().uuid(),
@@ -11,37 +12,45 @@ const MejaRow = z.object({
   cohost_id: z.string().uuid().nullable(),
   mapel: z.string(),
   topik: z.string(),
+  jam_mulai_at: Timestamp.nullable(),
   mulai_rencana: Timestamp,
   selesai_rencana: Timestamp,
   status: StatusMeja,
   segmen_aktif_id: z.string().uuid().nullable(),
 }).passthrough();
 
-const GrupRow = z.object({
+export const GrupRow = z.object({
   id: z.string().uuid(),
   owner_id: z.string().uuid(),
   nama: z.string(),
   visibilitas: VisibilitasGrup,
 }).passthrough();
 
-const TempatRow = z.object({
+export const TempatRow = z.object({
   id: z.string().uuid(),
+  external_place_id: z.string(),
   nama: z.string(),
   alamat: z.string(),
   lokasi: z.unknown(),
+  tipe_utama: z.string().nullable(),
+  is_publik: z.boolean(),
   kecamatan: z.string(),
   kecamatan_pusat: z.unknown(),
 }).passthrough();
 
-const AnggotaRow = z.object({ grup_id: z.string().uuid(), profile_id: z.string().uuid() }).passthrough();
-const BlockRow = z.object({ pemblokir_id: z.string().uuid(), diblokir_id: z.string().uuid() }).passthrough();
-const PesertaRow = z.object({
+export const AnggotaRow = z.object({ grup_id: z.string().uuid(), profile_id: z.string().uuid() }).passthrough();
+export const BlockRow = z.object({ pemblokir_id: z.string().uuid(), diblokir_id: z.string().uuid() }).passthrough();
+export const PesertaRow = z.object({
   meja_id: z.string().uuid(),
   profile_id: z.string().uuid(),
   checkin_at: Timestamp.nullable(),
 }).passthrough();
-const SegmenRow = z.object({ id: z.string().uuid(), aktivitas: AktivitasRundown }).passthrough();
-const MinatRow = z.object({ id: z.string().uuid(), nama: z.string() }).passthrough();
+export const SegmenRow = z.object({
+  id: z.string().uuid(),
+  aktivitas: AktivitasRundown,
+  mulai_at: Timestamp.nullable(),
+}).passthrough();
+export const MinatRow = z.object({ id: z.string().uuid(), nama: z.string() }).passthrough();
 
 const RawRows = z.array(z.unknown());
 
@@ -59,7 +68,7 @@ function serviceConfig(): { url: string; key: string } {
   return { url: url.replace(/\/$/, ""), key };
 }
 
-async function fetchRows(table: string, filters: Record<string, string>): Promise<unknown[]> {
+export async function fetchRows(table: string, filters: Record<string, string>): Promise<unknown[]> {
   const { url, key } = serviceConfig();
   const query = new URLSearchParams(filters);
   let response: Response;
@@ -78,17 +87,23 @@ async function fetchRows(table: string, filters: Record<string, string>): Promis
   return parsed.data;
 }
 
-function parseRows<T extends z.ZodType>(schema: T, rows: unknown[]): z.output<T>[] {
+export function parseRows<T extends z.ZodType>(schema: T, rows: unknown[]): z.output<T>[] {
   const parsed = z.array(schema).safeParse(rows);
   if (!parsed.success) throw new DiscoverMapError("Data peta di database tidak sesuai kontrak.");
   return parsed.data;
 }
 
-function inFilter(ids: string[]): string {
+export function inFilter(ids: string[]): string {
   return `in.(${ids.join(",")})`;
 }
 
-function pointFromGeography(value: unknown): z.infer<typeof LatLng> | null {
+export function mostRecentTimestamp(values: (string | null)[]): string | null {
+  const timestamps = values.filter((value): value is string => value !== null);
+  return timestamps.reduce<string | null>((latest, value) =>
+    latest === null || Date.parse(value) > Date.parse(latest) ? value : latest, null);
+}
+
+export function pointFromGeography(value: unknown): z.infer<typeof LatLng> | null {
   if (typeof value === "object" && value !== null && "coordinates" in value) {
     const parsed = z.object({ coordinates: z.tuple([z.number(), z.number()]) }).safeParse(value);
     if (parsed.success) return LatLng.parse({ lat: parsed.data.coordinates[1], lng: parsed.data.coordinates[0] });
@@ -122,7 +137,7 @@ function wibMidnight(date: Date): Date {
   return new Date(Date.UTC(wibDate.getUTCFullYear(), wibDate.getUTCMonth(), wibDate.getUTCDate()) - 7 * 60 * 60 * 1000);
 }
 
-function timeRange(waktu: z.infer<typeof RentangWaktu>, now: Date): { start: Date; end: Date } {
+export function timeRange(waktu: z.infer<typeof RentangWaktu>, now: Date): { start: Date; end: Date } {
   const dayMilliseconds = 24 * 60 * 60 * 1000;
   if (waktu === "minggu_ini") return { start: now, end: new Date(now.getTime() + 7 * dayMilliseconds) };
   const start = wibMidnight(now);
@@ -138,17 +153,17 @@ function normalizeText(value: string): string {
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("id").trim();
 }
 
-function matchesInterests(row: z.infer<typeof MejaRow>, minatNames: string[]): boolean {
+export function matchesInterests(row: z.infer<typeof MejaRow>, minatNames: string[]): boolean {
   if (minatNames.length === 0) return true;
   const subject = normalizeText(`${row.mapel} ${row.topik}`);
   return minatNames.some((name) => subject.includes(normalizeText(name)));
 }
 
-function isLive(status: z.infer<typeof StatusMeja>): boolean {
+export function isLive(status: z.infer<typeof StatusMeja>): boolean {
   return status === "berlangsung" || status === "istirahat" || status === "jeda";
 }
 
-function matchesTime(row: z.infer<typeof MejaRow>, waktu: z.infer<typeof RentangWaktu>, range: { start: Date; end: Date }): boolean {
+export function matchesTime(row: z.infer<typeof MejaRow>, waktu: z.infer<typeof RentangWaktu>, range: { start: Date; end: Date }): boolean {
   if (isLive(row.status)) return true;
   if (waktu === "sekarang" || row.status !== "terjadwal") return false;
   const start = Date.parse(row.mulai_rencana);
@@ -157,8 +172,8 @@ function matchesTime(row: z.infer<typeof MejaRow>, waktu: z.infer<typeof Rentang
 
 function mapQuery(waktu: z.infer<typeof RentangWaktu>, range: { start: Date; end: Date }): Record<string, string> {
   const filters: Record<string, string> = {
-    select: "id,grup_id,tempat_id,host_id,cohost_id,mapel,topik,mulai_rencana,selesai_rencana,status,segmen_aktif_id",
-    limit: "500",
+    select: "id,grup_id,tempat_id,host_id,cohost_id,mapel,topik,jam_mulai_at,mulai_rencana,selesai_rencana,status,segmen_aktif_id",
+    limit: "1000",
   };
   const liveStatuses = "berlangsung,istirahat,jeda";
   if (waktu === "sekarang") {
@@ -186,7 +201,7 @@ export async function loadDiscoverMap(input: z.infer<typeof DiscoverMapQuery>, u
   const mejaIds = candidateMeja.map((row) => row.id);
   const [rawGroups, rawPlaces, rawMembers, rawBlocks, rawParticipants, rawMinat] = await Promise.all([
     fetchRows("grup", { select: "id,owner_id,nama,visibilitas", id: inFilter(groupIds) }),
-    fetchRows("tempat", { select: "id,nama,alamat,lokasi,kecamatan,kecamatan_pusat", id: inFilter(placeIds) }),
+    fetchRows("tempat", { select: "id,external_place_id,nama,alamat,lokasi,tipe_utama,is_publik,kecamatan,kecamatan_pusat", id: inFilter(placeIds) }),
     fetchRows("grup_anggota", { select: "grup_id,profile_id", profile_id: `eq.${userId}`, grup_id: inFilter(groupIds) }),
     fetchRows("blokir", { select: "pemblokir_id,diblokir_id", or: `(pemblokir_id.eq.${userId},diblokir_id.eq.${userId})` }),
     fetchRows("meja_peserta", { select: "meja_id,profile_id,checkin_at", meja_id: inFilter(mejaIds) }),
@@ -201,6 +216,7 @@ export async function loadDiscoverMap(input: z.infer<typeof DiscoverMapQuery>, u
   const blocks = parseRows(BlockRow, rawBlocks);
   const participants = parseRows(PesertaRow, rawParticipants);
   const interests = parseRows(MinatRow, rawMinat);
+  if (input.minat.length > 0 && interests.length === 0) return emptyResponse();
   const groupById = new Map(groups.map((group) => [group.id, group]));
   const placeById = new Map(places.map((place) => [place.id, place]));
   const memberGroupIds = new Set(members.map((member) => member.grup_id));
@@ -213,10 +229,11 @@ export async function loadDiscoverMap(input: z.infer<typeof DiscoverMapQuery>, u
   }
   const activeSegmentIds = [...new Set(candidateMeja.flatMap((row) => row.segmen_aktif_id ? [row.segmen_aktif_id] : []))];
   const rawSegments = activeSegmentIds.length > 0
-    ? await fetchRows("meja_segmen", { select: "id,aktivitas", id: inFilter(activeSegmentIds) })
+    ? await fetchRows("meja_segmen", { select: "id,aktivitas,mulai_at", id: inFilter(activeSegmentIds) })
     : [];
   const segments = parseRows(SegmenRow, rawSegments);
   const activityById = new Map(segments.map((segment) => [segment.id, segment.aktivitas]));
+  const activityTimeById = new Map(segments.map((segment) => [segment.id, segment.mulai_at]));
   const minatNames = interests.map((interest) => interest.nama);
 
   const titikByPlace = new Map<string, DiscoverMapResponse["titik"][number]>();
@@ -246,6 +263,11 @@ export async function loadDiscoverMap(input: z.infer<typeof DiscoverMapQuery>, u
       selesaiRencana: row.selesai_rencana,
       status: row.status,
       aktivitasSekarang: row.segmen_aktif_id ? activityById.get(row.segmen_aktif_id) ?? null : null,
+      aktifTerakhirAt: mostRecentTimestamp([
+        row.jam_mulai_at,
+        ...(row.segmen_aktif_id ? [activityTimeById.get(row.segmen_aktif_id) ?? null] : []),
+        ...tableParticipants.map((participant) => participant.checkin_at),
+      ]),
       jumlahGabung: tableParticipants.length,
       jumlahHadir: tableParticipants.filter((participant) => participant.checkin_at !== null).length,
     });

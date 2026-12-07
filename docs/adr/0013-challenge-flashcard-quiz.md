@@ -1,6 +1,6 @@
 # ADR-0013 · Challenge: Flashcard final, Quiz bisa diedit dan dikerjakan di HP
 
-- **Status:** Diterima
+- **Status:** Digantikan oleh [ADR-0015](0015-konten-challenge.md)
 - **Tanggal:** 2026-12-07
 - **Memperluas:** [ADR-0010](0010-rundown-segmen.md)
 

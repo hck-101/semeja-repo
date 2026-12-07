@@ -1,11 +1,14 @@
 // POST /api/groups/:id/meja — Host membuka Meja baru di Grup (US-07)
 import { BuatMejaBody } from "@/contracts";
-import { db, polos } from "@/db";
 import { handle, HttpError, ok, parseBody, requireUser } from "@/lib/api";
+import { sequelize } from "@/lib/db";
 import { ambilKeanggotaan } from "@/lib/meja/akses";
 import { ambilMejaDetail } from "@/lib/meja/detail";
 import { hitungSelesaiRencana, segmenRencanaKeBaris } from "@/lib/meja/mapper";
 import { cekMateri, gantiMateri } from "@/lib/meja/materi";
+import { polos } from "@/lib/meja/polos";
+import { Meja, MejaSegmen } from "@/models/meja";
+import { Grup, Tempat } from "@/models/terkait-meja";
 
 // Jam mulai boleh mundur sedikit (misal Host mengisi form pas jamnya), tapi tidak lebih dari 5 menit
 const TOLERANSI_MULAI_MS = 5 * 60_000;
@@ -14,7 +17,6 @@ export const POST = handle(async (req, ctx: RouteContext<"/api/groups/[id]/meja"
   const user = await requireUser(req);
   const { id: grupId } = await ctx.params;
   const body = await parseBody(req, BuatMejaBody);
-  const { sequelize, Grup, Tempat, Meja, MejaSegmen } = db();
 
   // 1. Grup harus ada, saya Owner/anggota berizin, dan tidak sedang dibekukan di Grup ini (ADR-0012)
   const grup = polos<{ visibilitas: string } | null>(await Grup.findByPk(grupId, { attributes: ["id", "visibilitas"] }));

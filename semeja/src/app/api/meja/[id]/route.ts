@@ -1,12 +1,15 @@
 // GET /api/meja/:id — detail Meja; PATCH /api/meja/:id — Host/co-host mengubah Meja yang belum dimulai
 import { UbahMejaBody } from "@/contracts";
-import { db, polos } from "@/db";
 import { handle, HttpError, ok, parseBody, requireUser } from "@/lib/api";
-import { ambilKeanggotaan } from "@/lib/meja/akses";
+import { sequelize } from "@/lib/db";
+import { ambilKeanggotaan, requireHost } from "@/lib/meja/akses";
 import { ambilMejaDetail, ambilMejaGabungan } from "@/lib/meja/detail";
 import { segmenRencanaKeBaris } from "@/lib/meja/mapper";
 import { cekMateri, gantiMateri } from "@/lib/meja/materi";
+import { polos } from "@/lib/meja/polos";
 import { kolomUbahMeja, MAKS_TOTAL_MENIT, totalMenit } from "@/lib/meja/ubah";
+import { Meja, MejaSegmen } from "@/models/meja";
+import { Tempat } from "@/models/terkait-meja";
 
 const TOLERANSI_MULAI_MS = 5 * 60_000;
 
@@ -20,11 +23,10 @@ export const PATCH = handle(async (req, ctx: RouteContext<"/api/meja/[id]">) => 
   const user = await requireUser(req);
   const { id } = await ctx.params;
   const body = await parseBody(req, UbahMejaBody);
-  const { sequelize, Tempat, Meja, MejaSegmen } = db();
 
   // 1. Hanya Host/co-host, dan hanya selama Meja masih terjadwal
   const meja = await ambilMejaGabungan(id, user.id);
-  if (user.id !== meja.host_id && user.id !== meja.cohost_id) throw new HttpError("NOT_MEJA_HOST");
+  requireHost(meja, user.id);
   if (meja.status !== "terjadwal") throw new HttpError("MEJA_NOT_EDITABLE");
 
   // 2. Aturan yang sama dengan Buka Meja: jam mulai belum lewat, total rundown maks. 12 jam

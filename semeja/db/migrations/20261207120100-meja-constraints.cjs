@@ -1,4 +1,3 @@
-"use strict";
 // Dev 3 · Aturan data (CHECK) dan index tabel Meja; CHECK berbentuk CASE ditulis SQL langsung
 
 const CHECK = {
@@ -21,6 +20,7 @@ const CHECK = {
     segmen_durasi_valid: "durasi_rencana_menit between 5 and 240",
     segmen_urutan_positif: "urutan >= 1",
     segmen_jeda_tidak_negatif: "jeda_detik >= 0",
+    segmen_indeks_tidak_negatif: "indeks_tampil >= 0",
     segmen_waktu_konsisten: `case status
       when 'menunggu' then mulai_at is null and selesai_at is null
       when 'berjalan' then mulai_at is not null and selesai_at is null

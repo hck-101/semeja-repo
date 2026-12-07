@@ -4,7 +4,7 @@ import { Id, Timestamp } from "./common";
 import { ProfilRingkas } from "./akun";
 import { GrupRingkas, KeanggotaanSaya, RakItemRingkas } from "./grup";
 import { LokasiMeja } from "./tempat";
-import { AksiJamMeja, AktivitasRundown, StatusMeja, StatusSegmen } from "./enums";
+import { AksiJamMeja, AktivitasRundown, StatusMeja, StatusSegmen, SumberKonten } from "./enums";
 
 // ---------- Jam Meja (ADR-0004, ADR-0010) ----------
 
@@ -31,6 +31,8 @@ export const SegmenRencana = z.object({
   aktivitas: AktivitasRundown, // "istirahat" = waktunya tidak dihitung sebagai belajar
   durasiRencanaMenit: z.number().int().min(5).max(240),
   catatan: z.string().max(200).nullable().default(null),
+  /** Topik segmen Challenge, bahan konten manual/AI (ADR-0015); diabaikan untuk aktivitas lain. */
+  topik: z.string().max(120).nullable().default(null),
 });
 export type SegmenRencana = z.infer<typeof SegmenRencana>;
 
@@ -48,8 +50,12 @@ export const Segmen = z.object({
   selesaiAt: Timestamp.nullable(),
   /** Total jeda yang terjadi di dalam segmen ini (tidak dihitung sebagai realita). */
   jedaDetik: z.number().int().min(0),
-  /** Jumlah kartu (flashcard) atau soal (quiz) yang sudah disiapkan; 0 untuk aktivitas lain. Lihat challenge.ts. */
+  topik: z.string().nullable(),
+  /** Jumlah item konten Challenge yang sudah disiapkan (kartu, soal, slide, pemantik); 0 untuk aktivitas lain. */
   jumlahKonten: z.number().int().min(0),
+  sumberKonten: SumberKonten.nullable(),
+  /** Slide/soal/pemantik yang sedang ditampilkan Host (Presentasi, Bedah soal, Diskusi). */
+  indeksTampil: z.number().int().min(0),
 });
 export type Segmen = z.infer<typeof Segmen>;
 

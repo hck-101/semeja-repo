@@ -29,6 +29,9 @@ erDiagram
     profiles ||--o{ meja_peserta : hadir
     meja_segmen ||--o{ flashcards : "segmen Flashcard"
     meja_segmen ||--o{ quiz_soal : "segmen Quiz"
+    meja_segmen ||--o{ presentasi_slide : "segmen Presentasi"
+    meja_segmen ||--o{ bedah_soal_item : "segmen Bedah soal"
+    meja_segmen ||--o{ diskusi_pemantik : "segmen Diskusi"
     quiz_soal ||--o{ quiz_jawaban : dijawab
     profiles ||--o{ quiz_jawaban : menjawab
     meja ||--o{ meja_materi : melampirkan
@@ -134,6 +137,9 @@ erDiagram
         timestamptz mulai_at
         timestamptz selesai_at
         int jeda_detik
+        text topik
+        sumber_konten sumber_konten
+        int indeks_tampil
     }
     meja_peserta {
         uuid meja_id PK,FK
@@ -150,7 +156,28 @@ erDiagram
         int urutan
         text depan
         text belakang
-        sumber_konten sumber
+    }
+    presentasi_slide {
+        uuid id PK
+        uuid segmen_id FK
+        int urutan
+        text judul
+        jsonb poin
+        text catatan_pembicara
+    }
+    bedah_soal_item {
+        uuid id PK
+        uuid segmen_id FK
+        int urutan
+        text soal
+        text jawaban
+        timestamptz dibuka_at
+    }
+    diskusi_pemantik {
+        uuid id PK
+        uuid segmen_id FK
+        int urutan
+        text teks
     }
     quiz_soal {
         uuid id PK
@@ -208,7 +235,7 @@ Diagram hanya menampilkan kolom kunci. Daftar kolom lengkap ada di tabel berikut
 
 ## Kolom per tabel
 
-Semua `id` bertipe `uuid` (default `gen_random_uuid()`), waktu bertipe `timestamptz`, dan setiap tabel punya `created_at`. RLS aktif di semua tabel. Kolom bertanda `?` boleh kosong.
+Semua `id` bertipe `uuid` (default `gen_random_uuid()`), waktu bertipe `timestamptz`, dan setiap tabel punya `created_at`. Tabel dibuat lewat migrasi Sequelize (`semeja/db/migrations`) dan diakses lewat model Sequelize (ADR-0014). RLS **dinyalakan tanpa policy** di semua tabel untuk menutup akses langsung lewat anon key; aturan akses ditulis di API route. Kolom bertanda `?` boleh kosong.
 
 | Tabel | Kolom | Catatan |
 | --- | --- | --- |
@@ -223,10 +250,13 @@ Semua `id` bertipe `uuid` (default `gen_random_uuid()`), waktu bertipe `timestam
 | `rak_item` | `id`, `grup_id` FK, `uploader_id` FK, `jenis`, `judul`, `url?`, `storage_path?`, `mime?`, `ukuran_byte?` | File maks. 10 MB |
 | `tempat` | `id`, `external_place_id` UNIQUE, `nama`, `alamat`, `lokasi` geography(Point), `tipe_utama`, `is_publik` bool, `kecamatan`, `kecamatan_pusat` geography(Point) | Cache hasil Geoapify; `external_place_id` berisi `place_id` provider |
 | `meja` | `id`, `grup_id` FK, `host_id` FK, `cohost_id?` FK, `tempat_id` FK, `mapel`, `topik`, `mulai_rencana`, `selesai_rencana`, `patokan_teks?`, `patokan_foto_path?`, `suasana?`, `status`, `jam_mulai_at?`, `istirahat_sejak?`, `total_istirahat_detik` int, `segmen_aktif_id?` FK, `selesai_at?`, `alasan_batal?`, `catatan_host?`, `qr_secret` | Jam Meja berbasis timestamp |
-| `meja_segmen` | `id`, `meja_id` FK, `urutan` int, `aktivitas`, `catatan?`, `durasi_rencana_menit` int, `status`, `mulai_at?`, `selesai_at?`, `jeda_detik` int | Rundown yang dijalankan; `selesai_rencana` Meja = `mulai_rencana` + jumlah `durasi_rencana_menit` |
+| `meja_segmen` | `id`, `meja_id` FK, `urutan` int, `aktivitas`, `catatan?`, `durasi_rencana_menit` int, `status`, `mulai_at?`, `selesai_at?`, `jeda_detik` int, `topik?`, `sumber_konten?`, `indeks_tampil` int (default 0) | Rundown yang dijalankan; `indeks_tampil` = slide/soal/pemantik yang sedang ditampilkan Host; `selesai_rencana` Meja = `mulai_rencana` + jumlah `durasi_rencana_menit` |
 | `meja_peserta` | `meja_id` FK, `profile_id` FK, `gabung_at`, `checkin_at?`, `meja_detik_saat_checkin?` int, `pulang_at?`, `durasi_detik?`, `kalimat?` | PK gabungan |
-| `flashcards` | `id`, `segmen_id` FK, `urutan` int, `depan`, `belakang`, `sumber` | Hanya untuk segmen beraktivitas `flashcard`. Tidak ada UPDATE: set diganti dengan hapus semua lalu insert ulang, hanya saat segmen `menunggu` |
-| `quiz_soal` | `id`, `segmen_id` FK, `urutan` int, `pertanyaan`, `pilihan` jsonb (2–4 teks), `jawaban_benar` int (indeks), `pembahasan?`, `sumber` | Hanya untuk segmen `quiz`. Boleh diubah selama segmen `menunggu`; terkunci setelah segmen mulai. `jawaban_benar` tidak dikirim ke peserta sebelum quiz ditutup |
+| `flashcards` | `id`, `segmen_id` FK, `urutan` int, `depan`, `belakang` | Segmen `flashcard`. Konten Challenge disimpan dengan cara hapus semua item segmen lalu insert ulang dalam satu transaksi, hanya selama konten belum terkunci (Meja belum mulai dan jam mulai rencana belum lewat) |
+| `quiz_soal` | `id`, `segmen_id` FK, `urutan` int, `pertanyaan`, `pilihan` jsonb (2–4 teks), `jawaban_benar` int (indeks), `pembahasan?` | Segmen `quiz`. Aturan kunci sama dengan `flashcards`. `jawaban_benar` tidak dikirim ke peserta sebelum quiz ditutup |
+| `presentasi_slide` | `id`, `segmen_id` FK, `urutan` int, `judul`, `poin` jsonb (1–6 teks), `catatan_pembicara?` | Segmen `presentasi`. `catatan_pembicara` hanya untuk Host |
+| `bedah_soal_item` | `id`, `segmen_id` FK, `urutan` int, `soal`, `jawaban`, `dibuka_at?` | Segmen `bedah_soal`. `jawaban` dikirim ke peserta hanya jika `dibuka_at` terisi |
+| `diskusi_pemantik` | `id`, `segmen_id` FK, `urutan` int, `teks` | Segmen `diskusi` |
 | `quiz_jawaban` | `soal_id` FK, `profile_id` FK, `pilihan` int, `benar` bool, `dijawab_at` | PK gabungan (sekali jawab per soal). Hanya peserta yang sudah check-in, selama segmen `berjalan` |
 | `meja_materi` | `meja_id` FK, `rak_item_id` FK, `urutan` int | PK gabungan. Item Rak harus dari Grup yang sama dengan Meja |
 | `grup_pembekuan` | `id`, `grup_id` FK, `profile_id` FK, `sampai`, `laporan_id?` FK, `dibuat_oleh` FK, `dibatalkan_at?` | Aktif jika `sampai` > sekarang dan `dibatalkan_at` kosong. `sampai` = waktu dibekukan + 3 hari |

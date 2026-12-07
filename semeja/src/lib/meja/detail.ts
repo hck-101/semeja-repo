@@ -1,12 +1,13 @@
 // Menyusun MejaDetail (GET /api/meja/:id dan respons Buka Meja) dari meja + tabel terkait
 import "server-only";
 import { Id, type KeanggotaanSaya, type LokasiMeja, type MejaDetail, type RakItemRingkas, type VisibilitasGrup } from "@/contracts";
-import { db, polos } from "@/db";
 import { HttpError } from "@/lib/api";
+import { Meja } from "@/models/meja";
 import { ambilKeanggotaan, diblokirOleh } from "./akses";
 import { keLatLng } from "./geo";
 import { hitungJumlahKonten } from "./konten";
 import { ambilMateri } from "./materi";
+import { polos } from "./polos";
 import { aktivitasSekarang, isoUtc, isoUtcAtauNull, keDaftarSegmen, keJamMeja, keSayaDiMeja } from "./mapper";
 import type { MejaRow, PesertaRow, SegmenRow } from "./rows";
 
@@ -34,7 +35,7 @@ export type MejaGabungan = MejaRow & {
   peserta: (PesertaRow & { profil: ProfilRow })[];
 };
 
-// Relasi yang ikut diambil bersama meja (didefinisikan di src/db/index.ts)
+// Relasi yang ikut diambil bersama meja (didefinisikan di src/models/meja.ts)
 const INCLUDE_MEJA = [
   { association: "grup", attributes: ["id", "nama", "visibilitas"] },
   { association: "tempat" },
@@ -48,7 +49,7 @@ const INCLUDE_MEJA = [
 export async function ambilMejaGabungan(mejaId: string, userId: string): Promise<MejaGabungan> {
   if (!Id.safeParse(mejaId).success) throw new HttpError("NOT_FOUND");
 
-  const meja = polos<MejaGabungan | null>(await db().Meja.findByPk(mejaId, { include: INCLUDE_MEJA }));
+  const meja = polos<MejaGabungan | null>(await Meja.findByPk(mejaId, { include: INCLUDE_MEJA }));
   if (!meja) throw new HttpError("NOT_FOUND");
 
   if (meja.host_id !== userId && (await diblokirOleh(meja.host_id, userId))) throw new HttpError("BLOCKED");

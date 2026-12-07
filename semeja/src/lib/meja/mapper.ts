@@ -1,10 +1,11 @@
 // Penerjemah baris database (snake_case) <-> bentuk kontrak & clock.ts (camelCase)
+import { AKTIVITAS_CHALLENGE } from "@/contracts";
 import type { AktivitasRundown, JamMeja, Segmen, SegmenJam, SegmenRencana, SayaDiMeja, StatusJam } from "@/contracts";
 import type { KolomJamMeja, KolomJamSegmen, MejaRow, PesertaRow, SegmenInsert, SegmenRow } from "./rows";
 
 // ---------- Waktu ----------
 
-// Supabase mengirim "2026-12-13T06:00:00+00:00", kontrak (zod) hanya menerima "2026-12-13T06:00:00.000Z"
+// Waktu dari database bisa berformat "2026-12-13T06:00:00+00:00", kontrak (zod) hanya menerima "2026-12-13T06:00:00.000Z"
 export function isoUtc(waktu: string): string {
   return new Date(waktu).toISOString();
 }
@@ -84,7 +85,10 @@ export function keDaftarSegmen(mulaiRencanaMeja: string, rows: SegmenRow[], juml
       ...keSegmenJam(row),
       catatan: row.catatan,
       mulaiRencana,
+      topik: row.topik,
       jumlahKonten: jumlahKonten.get(row.id) ?? 0,
+      sumberKonten: row.sumber_konten,
+      indeksTampil: row.indeks_tampil,
     };
   });
 }
@@ -117,7 +121,13 @@ export function segmenRencanaKeBaris(mejaId: string, segmen: SegmenRencana[], ur
     aktivitas: s.aktivitas,
     catatan: s.catatan ?? null,
     durasi_rencana_menit: s.durasiRencanaMenit,
+    topik: adalahChallenge(s.aktivitas) ? (s.topik ?? null) : null,
   }));
+}
+
+// Hanya segmen Challenge yang punya topik dan konten (ADR-0015)
+export function adalahChallenge(aktivitas: AktivitasRundown): boolean {
+  return (AKTIVITAS_CHALLENGE as readonly string[]).includes(aktivitas);
 }
 
 // Aktivitas segmen yang sedang berjalan, untuk label "Sekarang: Quiz" di peta/daftar

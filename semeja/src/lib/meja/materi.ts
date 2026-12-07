@@ -2,9 +2,10 @@
 import "server-only";
 import type { Transaction } from "sequelize";
 import type { RakItemRingkas } from "@/contracts";
-import { db, polos } from "@/db";
 import { HttpError } from "@/lib/api";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { MejaMateri, RakItem } from "@/models/terkait-meja";
+import { polos } from "./polos";
 
 const BUCKET_RAK = "rak"; // samakan dengan nama bucket Storage Rak dari Dev 2
 const UMUR_URL_DETIK = 60 * 60;
@@ -15,7 +16,7 @@ type RakRow = { id: string; jenis: "link" | "file"; judul: string; url: string |
 export async function cekMateri(grupId: string, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const unik = [...new Set(ids)];
-  const jumlah = await db().RakItem.count({ where: { grup_id: grupId, id: unik } });
+  const jumlah = await RakItem.count({ where: { grup_id: grupId, id: unik } });
   if (jumlah !== unik.length) {
     throw new HttpError("VALIDATION_FAILED", "Data tidak valid", { materiRakIds: "Materi harus dari Rak Grup ini" });
   }
@@ -23,7 +24,6 @@ export async function cekMateri(grupId: string, ids: string[]): Promise<void> {
 
 // Ganti seluruh daftar materi (dipanggil di dalam transaksi Buka/Ubah Meja)
 export async function gantiMateri(mejaId: string, ids: string[], transaction: Transaction): Promise<void> {
-  const { MejaMateri } = db();
   await MejaMateri.destroy({ where: { meja_id: mejaId }, transaction });
   const baris = [...new Set(ids)].map((rak_item_id, i) => ({ meja_id: mejaId, rak_item_id, urutan: i + 1 }));
   if (baris.length > 0) await MejaMateri.bulkCreate(baris, { transaction });
@@ -31,7 +31,6 @@ export async function gantiMateri(mejaId: string, ids: string[], transaction: Tr
 
 // Materi untuk MejaDetail; file diberi signed URL berumur pendek dari Supabase Storage
 export async function ambilMateri(mejaId: string): Promise<RakItemRingkas[]> {
-  const { MejaMateri } = db();
   const hasil = await MejaMateri.findAll({ where: { meja_id: mejaId }, include: [{ association: "rak" }], order: [["urutan", "ASC"]] });
   const items = hasil.map((h) => polos<{ rak: RakRow }>(h).rak);
 

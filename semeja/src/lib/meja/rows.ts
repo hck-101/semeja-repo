@@ -1,5 +1,6 @@
-// Bentuk baris tabel Meja persis seperti di database (snake_case), sesuai migrasi supabase/migrations
-import type { AktivitasRundown, StatusMeja, StatusSegmen } from "@/contracts";
+// Bentuk baris tabel Meja persis seperti di database (snake_case), sesuai db/migrations
+import type { z } from "zod";
+import type { AktivitasRundown, StatusMeja, StatusSegmen, SumberKonten } from "@/contracts";
 
 export type MejaRow = {
   id: string;
@@ -37,6 +38,9 @@ export type SegmenRow = {
   mulai_at: string | null;
   selesai_at: string | null;
   jeda_detik: number;
+  topik: string | null;
+  sumber_konten: z.infer<typeof SumberKonten> | null;
+  indeks_tampil: number;
   created_at: string;
 };
 
@@ -62,4 +66,4 @@ export type KolomJamMeja = Pick<
 export type KolomJamSegmen = Pick<SegmenRow, "id" | "status" | "mulai_at" | "selesai_at" | "jeda_detik">;
 
 // Baris baru meja_segmen saat Buka Meja atau tambah segmen
-export type SegmenInsert = Pick<SegmenRow, "meja_id" | "urutan" | "aktivitas" | "catatan" | "durasi_rencana_menit">;
+export type SegmenInsert = Pick<SegmenRow, "meja_id" | "urutan" | "aktivitas" | "catatan" | "durasi_rencana_menit" | "topik">;

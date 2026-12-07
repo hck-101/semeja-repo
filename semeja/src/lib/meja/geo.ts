@@ -1,7 +1,7 @@
-// Ubah kolom geography(Point) dari Supabase menjadi { lat, lng }
+// Ubah kolom geography(Point) menjadi { lat, lng }
 import type { LatLng } from "@/contracts";
 
-// PostgREST bisa mengirim titik sebagai hex EWKB ("0101000020E6...") atau GeoJSON ({ coordinates: [lng, lat] })
+// Model Sequelize memberi GeoJSON ({ coordinates: [lng, lat] }); query mentah memberi hex EWKB ("0101000020E6...")
 export function keLatLng(nilai: unknown): LatLng | null {
   if (!nilai) return null;
   if (typeof nilai === "object" && "coordinates" in nilai) {

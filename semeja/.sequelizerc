@@ -1,8 +1,8 @@
-// Lokasi file sequelize-cli (config, migration, seeder); model ditulis TypeScript di src/db/models
 const path = require("path");
 
 module.exports = {
-  config: path.resolve("database", "config.js"),
-  "migrations-path": path.resolve("database", "migrations"),
-  "seeders-path": path.resolve("database", "seeders"),
+  config: path.resolve("db/config.cjs"),
+  "migrations-path": path.resolve("db/migrations"),
+  "seeders-path": path.resolve("db/seeders"),
+  "models-path": path.resolve("src/models"),
 };

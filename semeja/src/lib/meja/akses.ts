@@ -1,13 +1,19 @@
-// Cek hak akses di server: keanggotaan Grup, pembekuan, dan blokir (tabel milik Dev 2 & Dev 5, nama kolom sesuai ERD)
+// Cek izin fitur Meja di server; wajib dipanggil di setiap route karena Sequelize melewati RLS (ADR-0014)
 import "server-only";
 import { Op } from "sequelize";
 import type { KeanggotaanSaya } from "@/contracts";
-import { db, polos } from "@/db";
+import { HttpError } from "@/lib/api";
+import { Blokir, GrupAnggota, GrupPembekuan, GrupPermintaan } from "@/models/terkait-meja";
 import { isoUtcAtauNull } from "./mapper";
+import { polos } from "./polos";
+
+// Hanya Host atau co-host Meja ini; selain itu 403 NOT_MEJA_HOST
+export function requireHost(meja: { host_id: string; cohost_id: string | null }, userId: string): void {
+  if (userId !== meja.host_id && userId !== meja.cohost_id) throw new HttpError("NOT_MEJA_HOST");
+}
 
 // Status saya di satu Grup: anggota, peran, izin buka Meja, permintaan pending, dan pembekuan aktif (ADR-0012)
 export async function ambilKeanggotaan(grupId: string, userId: string): Promise<KeanggotaanSaya> {
-  const { GrupAnggota, GrupPermintaan, GrupPembekuan } = db();
   const [anggota, permintaan, beku] = await Promise.all([
     GrupAnggota.findOne({ where: { grup_id: grupId, profile_id: userId } }),
     GrupPermintaan.findOne({ where: { grup_id: grupId, profile_id: userId, status: "pending" } }),
@@ -29,6 +35,6 @@ export async function ambilKeanggotaan(grupId: string, userId: string): Promise<
 
 // true jika pemblokirId memblokir userId (yang diblokir tidak boleh melihat Meja pemblokir)
 export async function diblokirOleh(pemblokirId: string, userId: string): Promise<boolean> {
-  const ada = await db().Blokir.findOne({ where: { pemblokir_id: pemblokirId, diblokir_id: userId } });
+  const ada = await Blokir.findOne({ where: { pemblokir_id: pemblokirId, diblokir_id: userId } });
   return Boolean(ada);
 }

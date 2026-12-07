@@ -1,20 +1,17 @@
-"use strict";
-// Dev 3 · Tabel meja, meja_segmen, meja_peserta
-// Enum status_meja, status_segmen, aktivitas_rundown dari supabase/migrations/20261206000000_fondasi.sql
-// Tabel grup, profiles, tempat dari migrasi dev lain (harus sudah jalan duluan)
+// Dev 3 · Tabel meja, meja_segmen, meja_peserta (enum dari 20261206000000-fondasi; grup, profiles, tempat harus sudah ada)
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    const uuidBaru = { type: Sequelize.UUID, primaryKey: true, defaultValue: Sequelize.literal("gen_random_uuid()") };
+    const uuidBaru = () => ({ type: Sequelize.UUID, primaryKey: true, defaultValue: Sequelize.literal("gen_random_uuid()") });
     const ref = (model, onDelete) => ({ references: { model, key: "id" }, onDelete, onUpdate: "CASCADE" });
-    const dibuat = { type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn("now") };
+    const dibuat = () => ({ type: Sequelize.DATE, allowNull: false, defaultValue: Sequelize.fn("now") });
 
     await queryInterface.sequelize.transaction(async (transaction) => {
       await queryInterface.createTable(
         "meja",
         {
-          id: uuidBaru,
+          id: uuidBaru(),
           grup_id: { type: Sequelize.UUID, allowNull: false, ...ref("grup", "CASCADE") },
           host_id: { type: Sequelize.UUID, allowNull: false, ...ref("profiles", "CASCADE") },
           cohost_id: { type: Sequelize.UUID, ...ref("profiles", "SET NULL") },
@@ -35,7 +32,7 @@ module.exports = {
           alasan_batal: Sequelize.TEXT,
           catatan_host: Sequelize.TEXT,
           qr_secret: { type: Sequelize.TEXT, allowNull: false }, // diisi model (crypto), tidak pernah dikirim ke klien
-          created_at: dibuat,
+          created_at: dibuat(),
         },
         { transaction },
       );
@@ -43,7 +40,7 @@ module.exports = {
       await queryInterface.createTable(
         "meja_segmen",
         {
-          id: uuidBaru,
+          id: uuidBaru(),
           meja_id: { type: Sequelize.UUID, allowNull: false, ...ref("meja", "CASCADE") },
           urutan: { type: Sequelize.INTEGER, allowNull: false },
           aktivitas: { type: "aktivitas_rundown", allowNull: false },
@@ -53,7 +50,10 @@ module.exports = {
           mulai_at: Sequelize.DATE,
           selesai_at: Sequelize.DATE,
           jeda_detik: { type: Sequelize.INTEGER, allowNull: false, defaultValue: 0 },
-          created_at: dibuat,
+          topik: Sequelize.TEXT, // topik segmen Challenge (ADR-0015)
+          sumber_konten: { type: "sumber_konten" },
+          indeks_tampil: { type: Sequelize.INTEGER, allowNull: false, defaultValue: 0 },
+          created_at: dibuat(),
         },
         { transaction },
       );
@@ -79,7 +79,7 @@ module.exports = {
           pulang_at: Sequelize.DATE,
           durasi_detik: Sequelize.INTEGER,
           kalimat: Sequelize.TEXT,
-          created_at: dibuat,
+          created_at: dibuat(),
         },
         { transaction },
       );

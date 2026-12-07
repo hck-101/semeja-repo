@@ -1,0 +1,128 @@
+.leaflet-map-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  background: #283d43;
+  font-family: var(--font-geist-mono, "IBM Plex Mono", ui-monospace, monospace);
+}
+
+.leaflet-map-canvas::after {
+  position: absolute;
+  z-index: 350;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(36 28 54 / 14%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(36 28 54 / 14%) 1px, transparent 1px);
+  background-size: 22px 22px;
+  content: "";
+  pointer-events: none;
+}
+
+.leaflet-map-canvas .leaflet-tile-pane {
+  filter: saturate(0.72) contrast(1.08);
+}
+
+.leaflet-map-canvas .leaflet-control-attribution {
+  border: 1px solid #19152a;
+  background: #f5e8c5;
+  padding: 2px 5px;
+  color: #302044;
+  font-size: 9px;
+}
+
+.leaflet-map-canvas .leaflet-control-attribution a {
+  color: #302044;
+}
+
+.leaflet-map-canvas .leaflet-control-zoom {
+  overflow: hidden;
+  border: 2px solid #19152a;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #100d1a;
+}
+
+.leaflet-map-canvas .leaflet-control-zoom a {
+  width: 32px;
+  height: 32px;
+  border-color: #c6b78f;
+  background: #f5e8c5;
+  color: #19152a;
+  font-family: var(--font-geist-mono, ui-monospace, monospace);
+  line-height: 30px;
+}
+
+.leaflet-map-canvas .leaflet-control-zoom a:hover {
+  background: #cbb7ed;
+  color: #19152a;
+}
+
+.discover-pin {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+}
+
+.discover-pin__count {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 2px solid #19152a;
+  border-radius: 2px;
+  background: #ffa65b;
+  color: #19152a;
+  font-size: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 3px 3px 0 #19152a;
+}
+
+.leaflet-marker-icon:hover .discover-pin__count {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #19152a;
+}
+
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background: transparent;
+}
+
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 2px solid #19152a;
+  border-radius: 2px;
+  background: #cbb7ed;
+  color: #19152a;
+  font-family: var(--font-geist-mono, ui-monospace, monospace);
+  font-size: 13px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 34px;
+  box-shadow: 3px 3px 0 #19152a;
+}
+
+.discover-area-label {
+  border: 2px solid #46315f;
+  border-radius: 0;
+  background: #cbb7ed;
+  padding: 3px 6px;
+  color: #19152a;
+  font-family: var(--font-geist-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 #19152a;
+}
+
+.discover-area-label::before {
+  display: none;
+}

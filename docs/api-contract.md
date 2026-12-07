@@ -291,18 +291,28 @@ Server juga membuat baris `study_sessions` dengan `sumber: "meja"`, sehingga oto
 ### 8. `GET /api/discover/map` (Dev 4)
 
 ```
-GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=hari_ini&minat=m-english-uuid
+GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=hari_ini&minat=00000000-0000-4000-8000-000000000001
 ```
+
+Query wajib memuat batas koordinat yang valid. `waktu` bernilai `sekarang`, `hari_ini` (default), atau `minggu_ini`; `minat` opsional berupa maksimal 20 ID minat dipisahkan koma dan dicocokkan ke nama minat yang muncul di mapel atau topik. Respons memakai `titik[]` untuk lokasi persis dan `area[]` untuk Meja privat yang lokasinya disamarkan. Kartu Meja di dalam area tidak memuat nama tempat, alamat, atau koordinat tempat.
 
 ```jsonc
 { "data": {
   "titik": [
-    { "tempatId": "t-91...", "nama": "KCF Kemang", "lokasi": { "lat": -6.2615, "lng": 106.8106 },
-      "meja": [ { "id": "mj-55...", "...": "MejaRingkas" } ] }
+    { "tempatId": "t-91...", "nama": "Perpustakaan Kemang", "alamat": "Jl. Kemang Raya, Jakarta Selatan",
+      "lokasi": { "lat": -6.2615, "lng": 106.8106 },
+      "meja": [ { "id": "mj-55...", "grup": { "id": "g-12...", "nama": "English Club", "visibilitas": "publik" },
+        "mapel": "Bahasa Inggris", "topik": "Latihan speaking", "mulaiRencana": "2026-12-13T06:00:00.000Z",
+        "selesaiRencana": "2026-12-13T07:00:00.000Z", "status": "terjadwal", "aktivitasSekarang": null,
+        "jumlahGabung": 6, "jumlahHadir": 0 } ] }
   ],
   "area": [
-    { "kecamatan": "Kebayoran Baru", "label": "Area Blok M", "pusat": { "lat": -6.2433, "lng": 106.7993 },
-      "jumlahMeja": 3, "meja": [ { "id": "mj-60...", "lokasi": { "tingkat": "area", "area": { "...": "..." } } } ] }
+    { "kecamatan": "Kebayoran Baru", "label": "Area Kebayoran Baru · 3 Meja privat",
+      "pusat": { "lat": -6.2433, "lng": 106.7993 }, "jumlahMeja": 3,
+      "meja": [ { "id": "mj-60...", "grup": { "id": "g-13...", "nama": "Ruang Belajar", "visibilitas": "privat" },
+        "mapel": "Matematika", "topik": "Aljabar linear", "mulaiRencana": "2026-12-13T06:30:00.000Z",
+        "selesaiRencana": "2026-12-13T07:30:00.000Z", "status": "terjadwal", "aktivitasSekarang": null,
+        "jumlahGabung": 4, "jumlahHadir": 0 } ] }
   ]
 } }
 ```

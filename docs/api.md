@@ -81,7 +81,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng), waktu=sekarang\|hari_ini\|minggu_ini, minat?` | `points[]` per tempat (Meja publik) + `areas[]` per kecamatan (Meja privat, pusat kecamatan, jumlah Meja). Pengguna yang diblokir disaring | P0 |
+| GET | `/api/discover/map` | `swLat, swLng, neLat, neLng, waktu=sekarang\|hari_ini\|minggu_ini, minat?` (ID minat dipisah koma) | `{ titik[], area[] }`; titik membawa lokasi persis, area privat hanya membawa pusat kecamatan. Meja dari pengguna yang saling memblokir disaring | P0 |
 | GET | `/api/discover/list` | `area? \| lat,lng, waktu, minat?, cursor` | Meja dikelompokkan per Grup, urut jarak; privat: area + jarak kira-kira dari pusat kecamatan | P0 |
 | GET | `/api/notifications` | `cursor` | Notifikasi sendiri, terbaru dulu | P1 |
 | PATCH | `/api/notifications/read` | `ids[]` | Tandai dibaca | P1 |

@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+const parentTab = (pathname: string) => {
+  if (pathname === "/topik") return "/";
+  if (pathname.startsWith("/profil/") || (pathname.startsWith("/meja/") && pathname.endsWith("/review"))) return "/profil";
+  if (pathname.startsWith("/meja/")) return "/peta";
+};
+
 const tabs = [
   { href: "/", label: "Timer", icon: "timer" },
   { href: "/peta", label: "Peta", icon: "peta" },
@@ -20,7 +26,7 @@ export function TabNavigation() {
           key={href}
           href={href}
           className="tab-link"
-          aria-current={pathname === href ? "page" : undefined}
+          aria-current={pathname === href ? "page" : parentTab(pathname) === href ? "location" : undefined}
         >
           <span className="tab-icon-frame" aria-hidden="true">
             <span className={`tab-icon tab-icon-${icon}`} />

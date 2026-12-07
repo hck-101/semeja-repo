@@ -1,0 +1,258 @@
+.page, .columns, .stack {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.columns { align-items: start; }
+
+.page :is(h1, p),
+.body p {
+  margin: 0;
+}
+
+.header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.subtitle {
+  color: #d8ccef;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.back {
+  inline-size: fit-content;
+  min-block-size: 2.25rem;
+  padding-block: 0.25rem;
+  color: var(--teal);
+  font-size: 0.8125rem;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.overview {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.segmentCard {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  padding: 0.7rem 0.75rem;
+  border: 2px solid var(--line);
+  background: var(--foreground);
+  color: var(--ink);
+  box-shadow: 3px 3px #080713;
+  overflow-wrap: anywhere;
+}
+
+.segmentCard:nth-child(2) { background: var(--teal); }
+
+.segmentCard:nth-child(3) {
+  grid-column: 1 / -1;
+  background: #352849;
+  color: var(--foreground);
+}
+
+.segmentCard h2 {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.segmentCard strong {
+  font-family: var(--font-pixelify), monospace;
+  font-size: clamp(1.125rem, 3.25vw, 1.5rem);
+  line-height: 1.1;
+}
+
+.segmentCard p { font-size: 0.6875rem; }
+
+.body {
+  display: grid;
+  gap: 0.7rem;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.clock {
+  background: #171e35;
+  color: var(--foreground);
+}
+
+.clockRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.7rem;
+}
+
+.bigNumber {
+  color: var(--ink);
+  font-family: var(--font-pixelify), monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(2.75rem, 11vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.clock .bigNumber { color: var(--orange); }
+.clock .bigNumber[data-molor="true"] { color: #ffa3a3; }
+
+.status {
+  border: 1px solid var(--line);
+  background: #ddccef;
+  padding: 0.25rem 0.55rem;
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.segments, .upcoming {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+}
+
+.segments li, .upcoming li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  border-block-end: 1px solid #ac9ab2;
+  padding: 0.55rem 0.35rem;
+  font-size: 0.75rem;
+}
+
+.segments li:last-child, .upcoming li:last-child { border-block-end: 0; }
+.segments li[data-status="berjalan"] { background: #cae8df; }
+.segments li[data-status="dilewati"] { color: #62536d; }
+
+.segments small, .upcoming small {
+  display: block;
+  font-size: 0.6875rem;
+}
+
+.upcoming { padding: 0; }
+.upcoming li { grid-template-columns: minmax(0, 1fr) auto; }
+
+.primary, .secondary, .attendance {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-block-size: 2.625rem;
+  border: 2px solid var(--ink);
+  background: var(--orange);
+  padding: 0.5rem 0.75rem;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 2px 2px 0 var(--line);
+  cursor: pointer;
+}
+
+.secondary { background: #fff4d7; }
+
+.attendance {
+  display: grid;
+  justify-content: start;
+  background: #decff1;
+  text-align: start;
+}
+
+.attendance span { font-weight: 500; }
+
+.primary:hover:not(:disabled), .secondary:hover:not(:disabled), .attendance:hover {
+  background: var(--teal);
+}
+
+.primary:disabled, .secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.controls:empty { display: none; }
+.controls > button { flex: 1 1 auto; }
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #fff4d7;
+  padding: 0.55rem;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.feedback, .materials {
+  border: 1px solid var(--line);
+  background: #ddccef;
+  padding: 0.65rem 0.75rem;
+}
+
+.materials summary { cursor: pointer; font-weight: 600; }
+.materials ul { margin-block: 0.3rem 0; padding-inline-start: 1.25rem; list-style: square; }
+.materials a { text-decoration: underline; text-underline-offset: 0.17em; }
+.cancelCard { background: #ffd4b6; }
+.doneCard { background: #9edacf; }
+
+.flashcard {
+  inline-size: min(100%, 42rem);
+  background: #ddccef;
+}
+
+.flashcard[data-jawaban="true"] { background: #9edacf; }
+
+.flashcard .body {
+  min-block-size: 10rem;
+  align-content: center;
+  font-family: var(--font-pixelify), monospace;
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cardActions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+@media (min-width: 60rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1.45fr) minmax(14rem, 0.8fr);
+    grid-template-areas:
+      "main side"
+      "segments side";
+    grid-template-rows: auto 1fr;
+  }
+
+  .main { grid-area: main; }
+  .side { grid-area: side; }
+  .segmentList { grid-area: segments; }
+
+  .overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .segmentCard:nth-child(3) { grid-column: auto; }
+
+  .actionPanel, .doneCard, .cancelCard {
+    inline-size: min(100%, 42rem);
+  }
+}

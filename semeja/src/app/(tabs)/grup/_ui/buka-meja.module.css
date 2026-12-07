@@ -1,0 +1,282 @@
+.page,
+.stack,
+.columns {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.columns {
+  align-items: start;
+}
+
+.page > h1 {
+  margin: 0;
+}
+
+.back {
+  inline-size: fit-content;
+  min-block-size: 2.5rem;
+  padding-block: 0.5rem;
+  color: var(--teal);
+  font-size: 0.8125rem;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.body,
+.choices,
+.pair,
+.field {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.body {
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  font-size: 0.8125rem;
+}
+
+.body p {
+  margin: 0;
+}
+
+.field {
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.field input,
+.field textarea,
+.field select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #fff4d7;
+  color: var(--ink);
+  padding: 0.5rem 0.625rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  color-scheme: light;
+}
+
+.field :is(input, textarea, select):focus-visible,
+.choice:focus-visible,
+.segmentActions button:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.back:focus-visible {
+  outline: 2px solid #6b4a96;
+  outline-offset: 2px;
+}
+
+.back:focus-visible {
+  outline-color: var(--teal);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.hint {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: #544867;
+}
+
+.choice,
+.primary,
+.secondary {
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #fff4d7;
+  color: var(--ink);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--line);
+}
+
+.choice {
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+  min-block-size: 2.75rem;
+  inline-size: 100%;
+  border-color: #8b7999;
+  box-shadow: none;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.choice span,
+.choice small {
+  font-size: 0.6875rem;
+}
+
+.choice:hover,
+.choice[aria-pressed="true"] {
+  background: #decff1;
+  border-color: var(--line);
+}
+
+.choice:disabled,
+.primary:disabled,
+.secondary:disabled,
+.segmentActions button:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-block-size: 2.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.primary {
+  background: var(--orange);
+}
+
+.primary:hover:not(:disabled),
+.secondary:hover:not(:disabled) {
+  background: var(--teal);
+}
+
+.actions,
+.segmentActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2rem;
+  cursor: pointer;
+}
+
+.check input {
+  inline-size: 1rem;
+  block-size: 1rem;
+  accent-color: var(--panel-bar);
+}
+
+.segments {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.segments li {
+  display: grid;
+  gap: 0.45rem;
+  border-block-end: 1px solid #a893b3;
+  padding: 0.55rem 0;
+}
+
+.segmentTitle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.55rem;
+  overflow-wrap: anywhere;
+}
+
+.segmentTitle p {
+  font-size: 0.6875rem;
+}
+
+.step {
+  min-inline-size: 1.45rem;
+  border: 1px solid var(--line);
+  background: var(--teal);
+  padding: 0.1rem 0.25rem;
+  text-align: center;
+}
+
+.segmentActions button {
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  border: 1px solid var(--line);
+  padding-inline: 0.375rem;
+  background: #fff4d7;
+  font-size: 0.6875rem;
+  cursor: pointer;
+}
+
+.segmentActions button:hover:not(:disabled) {
+  background: #decff1;
+}
+
+.summary,
+.error {
+  border: 1px solid var(--line);
+  padding: 0.7rem;
+  background: #decff1;
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.summary p {
+  margin-block-start: 0.2rem;
+}
+
+.error {
+  background: #f5c9c7;
+}
+
+.photo {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 18rem;
+  object-fit: contain;
+}
+
+.published {
+  background: #9dd9c9;
+}
+
+.published h3 {
+  margin: 0;
+  font-family: var(--font-pixelify), monospace;
+  font-size: clamp(1.625rem, 5vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 29rem) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 60rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.8fr);
+  }
+
+  .editor {
+    inline-size: min(100%, 48rem);
+  }
+}

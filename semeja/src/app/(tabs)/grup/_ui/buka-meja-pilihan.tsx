@@ -1,0 +1,173 @@
+import Image from "next/image";
+import { useState, type FormEvent } from "react";
+import type { ProfilRingkas } from "@/contracts/akun";
+import type { GrupDetail } from "@/contracts/grup";
+import { SegmenRencana, type SegmenRencana as Segmen } from "@/contracts/meja";
+import type { Tempat } from "@/contracts/tempat";
+import { labelAktivitas } from "../../_meja/jadwal-meja";
+import { pilihanTempatContoh } from "../../_meja/meja-contoh";
+import styles from "./buka-meja.module.css";
+
+export function PilihTempat({ visibilitas, terpilih, onPilih }: {
+  visibilitas: GrupDetail["visibilitas"];
+  terpilih: Tempat | null;
+  onPilih: (tempat: Tempat) => void;
+}) {
+  const [cari, setCari] = useState("");
+  const [tempat, setTempat] = useState(terpilih);
+  const kata = cari.toLocaleLowerCase("id-ID").trim();
+  const hasil = pilihanTempatContoh.filter((item) => `${item.nama} ${item.alamat} ${item.kecamatan}`.toLocaleLowerCase("id-ID").includes(kata));
+
+  return (
+    <div className={styles.body}>
+      <label className={styles.field}>
+        Nama atau alamat
+        <input type="search" value={cari} onChange={(event) => setCari(event.target.value)} placeholder="Cari tempat di Jakarta Selatan" />
+      </label>
+      {visibilitas === "publik" && <p className={styles.hint}>Grup publik hanya bisa memakai tempat umum.</p>}
+      {hasil.length > 0 ? (
+        <div className={styles.choices} role="group" aria-label="Hasil pencarian tempat">
+          {hasil.map((item) => (
+            <button key={item.id} type="button" className={styles.choice}
+              aria-pressed={tempat?.id === item.id} disabled={visibilitas === "publik" && !item.isPublik}
+              onClick={() => setTempat(item)}
+            >
+              <strong>{item.nama}</strong>
+              <span>{item.alamat}</span>
+              <small>{item.isPublik ? "Tempat umum" : "Tempat privat"}</small>
+            </button>
+          ))}
+        </div>
+      ) : <p role="status">Tempat belum ditemukan. Coba kata kunci lain.</p>}
+      <button type="button" className={styles.primary} disabled={!tempat} onClick={() => tempat && onPilih(tempat)}>
+        {tempat ? `Pakai ${tempat.nama}` : "Pakai lokasi"}
+      </button>
+    </div>
+  );
+}
+
+export type PatokanDraft = { teks: string; fotoUrl: string | null };
+
+export function IsiPatokan({ patokan, onSimpan }: {
+  patokan: PatokanDraft;
+  onSimpan: (value: PatokanDraft) => void;
+}) {
+  const [teks, setTeks] = useState(patokan.teks);
+  const [foto, setFoto] = useState(patokan.fotoUrl);
+  const [error, setError] = useState("");
+  const [membaca, setMembaca] = useState(false);
+
+  function pilihFoto(file: File | undefined) {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      setError("Pilih gambar JPG, PNG, atau WebP dengan ukuran maksimal 2 MB.");
+      return;
+    }
+
+    setMembaca(true);
+    setError("");
+    const reader = new FileReader();
+    reader.onload = () => setFoto(typeof reader.result === "string" ? reader.result : null);
+    reader.onerror = () => setError("Foto belum bisa dibaca. Pilih ulang file.");
+    reader.onloadend = () => setMembaca(false);
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <form className={styles.body} onSubmit={(event) => {
+      event.preventDefault();
+      if (!membaca) onSimpan({ teks: teks.trim(), fotoUrl: foto });
+    }}>
+      <label className={styles.field}>
+        Petunjuk lokasi
+        <textarea value={teks} onChange={(event) => setTeks(event.target.value)}
+          maxLength={200} rows={4} placeholder="Meja panjang dekat jendela, lantai 2"
+        />
+      </label>
+      <label className={styles.field}>
+        Foto patokan <span className={styles.hint}>Opsional</span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={membaca} onChange={(event) => {
+          pilihFoto(event.target.files?.[0]);
+          event.target.value = "";
+        }} />
+      </label>
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {foto && (
+        <div className={styles.photo}>
+          <Image unoptimized width={640} height={400} src={foto} alt="Pratinjau foto patokan" />
+          <button type="button" className={styles.secondary} onClick={() => { setFoto(null); setError(""); }}>Hapus foto</button>
+        </div>
+      )}
+      <button type="submit" className={styles.primary} disabled={membaca}>Simpan patokan</button>
+    </form>
+  );
+}
+
+export function PilihCohost({ anggota, cohost, onPilih }: {
+  anggota: ProfilRingkas[];
+  cohost: ProfilRingkas | null;
+  onPilih: (value: ProfilRingkas | null) => void;
+}) {
+  const [pilihan, setPilihan] = useState(cohost);
+  return (
+    <div className={styles.body}>
+      {anggota.length > 0 ? (
+        <div className={styles.choices} role="group" aria-label="Anggota yang bisa dipilih">
+          {anggota.map((orang) => (
+            <button type="button" key={orang.id} className={styles.choice} aria-pressed={pilihan?.id === orang.id}
+              onClick={() => setPilihan(orang)}
+            >
+              <strong>{orang.nama}</strong><span>@{orang.username}</span>
+            </button>
+          ))}
+        </div>
+      ) : <p>Belum ada anggota lain yang bisa dipilih.</p>}
+      <div className={styles.actions}>
+        {pilihan && <button type="button" className={styles.primary} onClick={() => onPilih(pilihan)}>Pilih {pilihan.nama}</button>}
+        <button type="button" className={styles.secondary} onClick={() => onPilih(null)}>Tanpa co-host</button>
+      </div>
+    </div>
+  );
+}
+
+export function EditSegmen({ awal, onSimpan }: { awal: Segmen | null; onSimpan: (segmen: Segmen) => void }) {
+  const [error, setError] = useState("");
+
+  function simpan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const result = SegmenRencana.safeParse({
+      aktivitas: data.get("aktivitas"),
+      durasiRencanaMenit: Number(data.get("durasi")),
+      catatan: String(data.get("catatan") ?? "").trim() || null,
+    });
+    if (!result.success) {
+      setError("Pilih aktivitas dan durasi antara 5 dan 240 menit.");
+      return;
+    }
+    onSimpan(result.data);
+  }
+
+  return (
+    <form className={styles.body} onSubmit={simpan}>
+      <div className={styles.pair}>
+        <label className={styles.field}>
+          Jenis segmen
+          <select name="aktivitas" defaultValue={awal?.aktivitas ?? "diskusi"}>
+            {Object.entries(labelAktivitas).map(([id, nama]) => <option key={id} value={id}>{nama}</option>)}
+          </select>
+        </label>
+        <label className={styles.field}>
+          Durasi (menit)
+          <input type="number" name="durasi" required min={5} max={240} defaultValue={awal?.durasiRencanaMenit ?? 30} />
+        </label>
+      </div>
+      <label className={styles.field}>
+        Catatan <span className={styles.hint}>Opsional</span>
+        <textarea name="catatan" rows={3} maxLength={200} defaultValue={awal?.catatan ?? ""} />
+      </label>
+      {error && <p role="alert" className={styles.error}>{error}</p>}
+      <button type="submit" className={styles.primary}>Simpan segmen</button>
+    </form>
+  );
+}

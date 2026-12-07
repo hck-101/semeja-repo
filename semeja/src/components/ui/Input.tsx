@@ -41,6 +41,22 @@ export function Pilihan({ label, error, ikon, className = "", ...props }: PropsP
   );
 }
 
+type PropsIsianTombol = { label: string; nilai?: string; placeholder: string; error?: string; ikon?: ReactNode; onClick: () => void };
+
+// Terlihat seperti isian, tapi membuka layar pilihan saat diklik, misal Lokasi dan Co-host
+export function IsianTombol({ label, nilai, placeholder, error, ikon, onClick }: PropsIsianTombol) {
+  return (
+    <div className="min-w-0">
+      <span className="mb-1.5 block text-sm font-bold text-(--warna-label,var(--color-cream))">{label}</span>
+      <button type="button" onClick={onClick} className={`relative flex h-10 items-center text-left lg:h-11 ${ikon ? "pr-10" : ""} ${kelasKotak}`}>
+        <span className={`truncate ${nilai ? "" : "text-muted/70"}`}>{nilai || placeholder}</span>
+        {ikon && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink">{ikon}</span>}
+      </button>
+      {error && <span className="mt-1 block text-xs font-bold text-peach lg:text-merah">{error}</span>}
+    </div>
+  );
+}
+
 type PropsAreaTeks = TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string };
 
 // Isian beberapa baris, misal Patokan

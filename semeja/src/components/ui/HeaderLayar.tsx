@@ -4,14 +4,21 @@ import { ArrowLeft } from "pixelarticons/react/ArrowLeft.js";
 
 export type Remah = { label: string; href?: string };
 
-// Header mobile (< 1024px): tombol kembali + judul kecil
-export function HeaderMobile({ judul, kembali }: { judul: string; kembali?: string }) {
+const kelasKembali = "grid size-[42px] shrink-0 place-items-center border-2 border-ink bg-cream text-ink shadow-keras-kecil";
+
+// Header mobile (< 1024px): tombol kembali (link atau fungsi, misal tutup sub-layar) + judul kecil
+export function HeaderMobile({ judul, kembali }: { judul: string; kembali?: string | (() => void) }) {
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b-2 border-bingkai bg-top px-5 lg:hidden">
-      {kembali && (
-        <Link href={kembali} aria-label="Kembali" className="grid size-[42px] shrink-0 place-items-center border-2 border-ink bg-cream text-ink shadow-keras-kecil">
+      {typeof kembali === "string" && (
+        <Link href={kembali} aria-label="Kembali" className={kelasKembali}>
           <ArrowLeft className="size-6" />
         </Link>
+      )}
+      {typeof kembali === "function" && (
+        <button type="button" onClick={kembali} aria-label="Kembali" className={kelasKembali}>
+          <ArrowLeft className="size-6" />
+        </button>
       )}
       <span className="truncate text-[15px] font-bold">{judul}</span>
     </header>

@@ -6,6 +6,6 @@ export { JudulHalaman, JudulBagian, AngkaTimer } from "./Judul";
 export { Panel } from "./Panel";
 export { Tombol } from "./Tombol";
 export { Kartu, KartuBaris, type WarnaKartu, type WarnaIkon } from "./Kartu";
-export { Input, Pilihan, AreaTeks } from "./Input";
+export { Input, Pilihan, AreaTeks, IsianTombol } from "./Input";
 export { BarBawah } from "./BarBawah";
 export { Lencana } from "./Lencana";

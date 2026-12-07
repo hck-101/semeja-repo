@@ -7,7 +7,7 @@ import { Sidebar, type MenuAktif } from "./Sidebar";
 type Props = {
   menu?: MenuAktif;
   judulHeader: string;
-  kembali?: string;
+  kembali?: string | (() => void);
   remah?: Remah[];
   aksiAtas?: ReactNode;
   judul: string;

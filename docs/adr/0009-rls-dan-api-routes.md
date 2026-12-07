@@ -1,6 +1,6 @@
 # ADR-0009 · Baca langsung via RLS, aksi bisnis lewat API
 
-- **Status:** Diterima
+- **Status:** Digantikan oleh [ADR-0014](0014-sequelize-postgres.md)
 - **Tanggal:** 2026-12-06
 
 ## Konteks

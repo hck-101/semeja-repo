@@ -340,6 +340,8 @@ GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini
 
 `jarakPerkiraan: true` → tampilkan "±2 km" (dihitung dari pusat kecamatan).
 
+Isi `area` (maks 100 karakter) atau `lat` + `lng` (keduanya wajib dikirim bersama). `minat` maksimal 20 ID. Satu halaman berisi 20 Meja; `cursor` adalah angka offset yang dikirim balik apa adanya dari `nextCursor`. Karena offset, Meja yang bergeser di antara dua permintaan bisa muncul lagi di halaman berikutnya: klien membuang `meja.id` yang sudah tampil. Aturan waktu, privasi lokasi, dan blokir sama dengan `GET /api/discover/map`.
+
 ### 10. `GET /api/groups/:id/leaderboard?range=week` (Dev 2)
 
 ```jsonc

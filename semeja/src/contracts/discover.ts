@@ -64,26 +64,34 @@ export type PetaRespons = z.infer<typeof PetaRespons>;
 /** GET /api/discover/list — isi area ATAU lat+lng ("Sekitar saya"). */
 export const DaftarQuery = z
   .object({
-    area: z.string().optional(), // "Jakarta Selatan" atau nama kecamatan
-    lat: z.coerce.number().optional(),
-    lng: z.coerce.number().optional(),
+    area: z.string().trim().min(1).max(100).optional(), // "Jakarta Selatan" atau nama kecamatan
+    lat: Lintang.optional(),
+    lng: Bujur.optional(),
     waktu: RentangWaktu.default("hari_ini"),
     minat: DaftarId,
-    cursor: z.string().optional(),
+    cursor: z.string().regex(/^(0|[1-9]\d{0,7})$/, "Cursor tidak valid").optional(), // offset dari nextCursor
   })
-  .refine((q) => q.area || (q.lat !== undefined && q.lng !== undefined), {
+  .refine((query) => (query.lat === undefined) === (query.lng === undefined), {
+    message: "lat dan lng harus dikirim bersama",
+    path: ["lat"],
+  })
+  .refine((query) => Boolean(query.area) || query.lat !== undefined, {
     message: "isi area atau lat+lng",
+    path: ["area"],
   });
+export type DaftarQuery = z.infer<typeof DaftarQuery>;
 
 export const MejaDiDaftar = MejaRingkas.extend({
   jarakMeter: z.number().int().nullable(),
   jarakPerkiraan: z.boolean(), // true untuk Meja privat: dihitung dari pusat kecamatan
 });
+export type MejaDiDaftar = z.infer<typeof MejaDiDaftar>;
 
 export const KelompokGrup = z.object({
   grup: GrupRingkas,
   meja: z.array(MejaDiDaftar),
 });
+export type KelompokGrup = z.infer<typeof KelompokGrup>;
 
 export const DaftarRespons = z.object({
   data: z.array(KelompokGrup),

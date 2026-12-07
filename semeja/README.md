@@ -21,7 +21,12 @@ export const POST = handle(async (req) => {
 // error bisnis: throw new HttpError("BLOCKED")
 ```
 
-**Migrasi database:** satu file per fitur di `supabase/migrations/`, nama `<YYYYMMDDHHMMSS>_<fitur>.sql`. Enum bersama sudah ada di `20261206000000_fondasi.sql`.
+**Database (Sequelize → Postgres Supabase):** isi `DATABASE_URL` di `.env`. Login, upload, dan realtime tetap pakai Supabase.
+
+- Buat migrasi: `npm run db:new -- <fitur>` → file di `db/migrations/`
+- Jalankan: `npm run db:migrate` · batalkan terakhir: `npm run db:migrate:undo`
+- Enum bersama sudah ada di `db/migrations/20261206000000-fondasi.cjs`. Pakai nama enum itu di kolom, contoh `type: "peran_grup"`, bukan `DataTypes.ENUM` (itu membuat enum baru).
+- Query di endpoint: `import { sequelize } from "@/lib/db"`. Model taruh di `src/models/`.
 
 ---
 

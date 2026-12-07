@@ -1,6 +1,8 @@
 import "server-only";
 import type { z } from "zod";
 import { ERROR_STATUS, type ErrorCode } from "@/contracts";
+import { QueryTypes } from "sequelize";
+import { sequelize } from "./db";
 import { supabaseAdmin } from "./supabase-admin";
 
 /** Error API. Contoh: throw new HttpError("BLOCKED") */
@@ -54,12 +56,11 @@ export async function requireAuthId(req: Request): Promise<string> {
 /** Cek login dan profil sudah diisi. Cek dibekukan per Grup ada di fitur Grup (Dev 2). */
 export async function requireUser(req: Request) {
   const id = await requireAuthId(req);
-  const { data: profil, error } = await supabaseAdmin
-    .from("profiles")
-    .select("id")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw error;
-  if (!profil) throw new HttpError("PROFILE_INCOMPLETE");
+  // shortcut: query mentah karena model Profile milik Dev 1 belum ada; ganti ke Profile.findByPk saat sudah ada.
+  const profil = await sequelize.query("select id from profiles where id = :id", {
+    replacements: { id },
+    type: QueryTypes.SELECT,
+  });
+  if (profil.length === 0) throw new HttpError("PROFILE_INCOMPLETE");
   return { id };
 }

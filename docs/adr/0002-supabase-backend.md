@@ -1,6 +1,6 @@
 # ADR-0002 · Supabase sebagai backend
 
-- **Status:** Diterima
+- **Status:** Diterima, diubah oleh [ADR-0014](0014-sequelize-postgres.md): akses database lewat Sequelize
 - **Tanggal:** 2026-12-06
 
 ## Konteks

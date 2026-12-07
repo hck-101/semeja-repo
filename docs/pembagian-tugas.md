@@ -9,7 +9,7 @@ Setiap developer memegang fitur secara utuh (frontend, API, tabel, dan RLS-nya),
 | Dev 1 | Akun & profil, timer solo, statistik, Review Meja, liga (P2) | US-01, 02, 03, 15, 21 | `/profile`, `/me`, `/users`, `/minat`, `/topics`, `/sessions`, `/stats`, `/meja/:id/review` | `profiles`, `minat`, `profile_minat`, `topics`, `study_sessions` |
 | Dev 2 | Grup, anggota & izin, Rak, leaderboard | US-04, 05, 06, 16, 17 | `/groups/*`, `/rak/*` | `grup`, `grup_anggota`, `grup_permintaan`, `rak_item`, view `leaderboard_grup` |
 | Dev 3 | Meja: buka, gabung, check-in QR, jam Meja realtime, pulang, batal, tutup otomatis | US-07, 09, 10, 11, 12, 13 | `/groups/:id/meja`, `/meja/*` | `meja`, `meja_rundown`, `meja_peserta`, fungsi `tutup_meja_otomatis` |
-| Dev 4 | Tempat (Google Places), peta, daftar & filter, notifikasi, rekomendasi | US-08, 19 | `/places/*`, `/discover/*`, `/notifications` | `tempat`, `notifikasi` |
+| Dev 4 | Tempat (Geoapify), peta Leaflet, daftar & filter, notifikasi, rekomendasi | US-08, 19 | `/places/*`, `/discover/*`, `/notifications` | `tempat`, `notifikasi` |
 | Dev 5 | Fondasi (repo, Supabase, deploy, RLS), blokir & laporan, panel admin, data dummy, fitur AI (P2) | US-14, 18, 20 | `/blocks`, `/reports`, `/admin/*`, `/ai/*` | `blokir`, `laporan`, `flashcards` |
 
 **Titik temu antar-dev**
@@ -28,7 +28,7 @@ Alur inti (P0) selesai di akhir Hari 4, sisanya untuk P1, P2, dan demo.
 | Dev 1 | Skema akun + layout | Daftar, profil, topik | Daftar, profil, topik | Timer solo + statistik | Review Meja | Liga (P2) | QA |
 | Dev 2 | Skema grup | Grup, gabung, permintaan | Grup, gabung, permintaan | Anggota dan izin | Rak (link + file) | Leaderboard | QA |
 | Dev 3 | Skema meja | Buka Meja + detail | Gabung + QR check-in | Segmen + jam realtime | Pulang, batal, pg_cron | Polish + kick | QA |
-| Dev 4 | Kunci Google Cloud | Places + tempat umum | Peta + cluster | Daftar + filter | Notifikasi | Rekomendasi minat | QA |
+| Dev 4 | Kunci Geoapify + kuota | Places + tempat umum | Peta Leaflet + cluster | Daftar + filter | Notifikasi | Rekomendasi minat | QA |
 | Dev 5 | Repo, deploy, Supabase | RLS semua tabel | Blokir dan laporan | Data dummy Jaksel | Panel admin | Fitur AI (P2) | Gladi demo |
 
 ```mermaid
@@ -59,7 +59,7 @@ gantt
     Polish + kick            :5, 6
     QA                       :6, 7
     section Dev 4
-    Kunci Google Cloud       :0, 1
+    Kunci Geoapify           :0, 1
     Places + tempat umum     :1, 2
     Peta + cluster           :2, 3
     Daftar + filter          :3, 4
@@ -114,8 +114,8 @@ Sebuah fitur dianggap **selesai** jika: berjalan di URL Vercel, data tersimpan d
 
 ### Dev 4 · Tempat, peta, notifikasi
 
-- [ ] API key Google Cloud + batas kuota
-- [ ] Proxy Places Autocomplete/Details + daftar putih tipe tempat umum + kecamatan
+- [ ] API key Geoapify + pantau kuota/kredit harian
+- [ ] Proxy Geoapify Autocomplete/Details + daftar putih kategori tempat umum + pusat kecamatan
 - [ ] Peta: titik Meja publik, lingkaran privat di pusat kecamatan, clustering
 - [ ] Tampilan Daftar + filter area, waktu, minat; urut terdekat
 - [ ] Notifikasi: Meja baru, permintaan gabung, Meja batal (P1)

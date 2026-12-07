@@ -220,7 +220,7 @@ Urutan ini juga dipakai untuk menjelaskan ke instruktur: semua fitur ada di renc
 **Keputusan teknis**
 
 - **Stack:** Next.js + TypeScript di Vercel; Supabase untuk Postgres (+ PostGIS), Auth, Storage, dan Realtime. Detail dan alasannya ada di [ADR](adr/README.md).
-- **Peta & tempat:** Google Maps untuk peta, Google Places untuk pencarian dan detail tempat.
-- **Tempat umum:** tipe tempat dari Google Places dicocokkan dengan daftar putih di kode (misal kafe, kedai kopi, perpustakaan, kampus, toko buku, mal). Tempat di luar daftar, atau alamat ketik manual, hanya boleh untuk Grup privat.
+- **Peta & tempat:** Leaflet untuk peta web, dengan tile OpenStreetMap/Carto dan clustering; Geoapify untuk autocomplete, detail tempat, dan geocoding pusat kecamatan. Tampilkan atribusi peta serta data sesuai syarat sumber.
+- **Tempat umum:** kategori Geoapify dicocokkan dengan daftar putih di kode (`catering.cafe`, `catering.restaurant`, `education.library`, `education.university`, `education.college`, `commercial.books`, `commercial.shopping_mall`, `office.coworking`). Tempat di luar daftar hanya boleh untuk Grup privat.
 - **Demo bootcamp:** database diisi data contoh 10–15 Grup dan Meja di Jakarta Selatan supaya peta dan daftar terlihat hidup.
 - **Setelah bootcamp:** 2–3 kafe/coworking mitra dan Meja rutin tim (misal Sabtu 14.00) untuk mengisi peta di minggu-minggu awal.

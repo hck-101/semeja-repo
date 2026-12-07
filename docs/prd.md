@@ -82,4 +82,4 @@ Target ini perkiraan awal untuk uji coba di satu kota, bukan untuk demo bootcamp
 | Tanggal lahir bisa dipalsukan | Pengguna di bawah umur lolos | Diterima untuk MVP; verifikasi menyusul |
 | Timer dibiarkan jalan | Leaderboard tidak adil | Leaderboard hanya dari waktu Meja (butuh check-in QR) |
 | Waktu 1 minggu | Fitur tidak selesai | Urutan P0 → P1 → P2; alur inti selesai lebih dulu |
-| Batas paket gratis | Supabase tertidur setelah 7 hari tanpa aktivitas; kuota Google Maps | Buka project sebelum demo; pasang batas kuota di Google Cloud |
+| Batas paket gratis | Supabase tertidur setelah 7 hari tanpa aktivitas; kuota Geoapify | Buka project sebelum demo; pantau pemakaian kredit Geoapify dan batasi permintaan |

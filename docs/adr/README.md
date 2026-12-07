@@ -6,7 +6,7 @@ Satu file per keputusan. Keputusan baru = file baru dengan nomor berikutnya. Jik
 | --- | --- | --- |
 | [0001](0001-nextjs-typescript-vercel.md) | Next.js + TypeScript, deploy di Vercel | Diterima |
 | [0002](0002-supabase-backend.md) | Supabase untuk database, auth, storage, dan realtime | Diterima |
-| [0003](0003-google-maps-places.md) | Google Maps + Google Places untuk peta dan tempat | Diterima |
+| [0003](0003-google-maps-places.md) | Integrasi peta dan pencarian tempat lama | Digantikan oleh ADR-0011 |
 | [0004](0004-jam-meja-dikendalikan-host.md) | Jam Meja dikendalikan Host dan disimpan sebagai timestamp | Diterima, diperluas ADR-0010 |
 | [0005](0005-privasi-lokasi.md) | Privasi lokasi: lingkaran pusat kecamatan + RLS | Diterima |
 | [0006](0006-checkin-qr-token-berputar.md) | Check-in dengan QR bertoken yang berganti tiap 60 detik | Diterima |
@@ -14,6 +14,7 @@ Satu file per keputusan. Keputusan baru = file baru dengan nomor berikutnya. Jik
 | [0008](0008-leaderboard-dari-waktu-meja.md) | Leaderboard Grup hanya dari waktu Meja | Diterima |
 | [0009](0009-rls-dan-api-routes.md) | Baca langsung via RLS, aksi bisnis lewat API | Diterima |
 | [0010](0010-rundown-segmen.md) | Rundown dijalankan per segmen oleh Host | Diterima |
+| [0011](0011-geoapify-leaflet.md) | Geoapify untuk tempat dan Leaflet untuk peta | Diterima |
 
 ## Template
 

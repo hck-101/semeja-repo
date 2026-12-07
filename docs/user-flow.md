@@ -50,7 +50,7 @@ Versi visual lengkap beserta mockup ada di Whiteboard [Semeja — Alur Aplikasi 
 
 **4. Host menjalankan Meja**
 
-1. Halaman Grup → + Buka Meja → isi form (lokasi dari Google Places; Grup publik hanya tempat umum).
+1. Halaman Grup → + Buka Meja → isi form (lokasi dicari melalui Geoapify; Grup publik hanya tempat umum dari daftar putih).
 2. Meja tampil di peta/daftar; anggota Grup mendapat notifikasi.
 3. Di lokasi: tampilkan QR check-in.
 4. Tekan Mulai → "Lanjut ke [segmen berikutnya]" sesuai rundown (Jeda jika perlu; boleh lewati atau tambah segmen) → Lanjut di segmen terakhir atau Selesai.

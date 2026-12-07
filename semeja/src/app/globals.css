@@ -215,7 +215,7 @@ body {
   border: 1px solid transparent;
 }
 
-.tab-link[aria-current="page"] .tab-icon-frame,
+.tab-link[aria-current] .tab-icon-frame,
 .tab-link:hover .tab-icon-frame {
   border-color: var(--ink);
   background: var(--foreground);
@@ -308,7 +308,8 @@ body {
   }
 
   .app-header {
-    padding: 1.5rem 1.25rem;
+    gap: 0.5rem;
+    padding: 1.5rem 0.875rem;
   }
 
   .app-main {
@@ -356,19 +357,19 @@ body {
     font-size: 0.875rem;
   }
 
-  .tab-link[aria-current="page"] {
+  .tab-link[aria-current] {
     border-color: var(--ink);
     box-shadow: 2px 2px 0 #100d20;
     background: var(--orange);
     color: var(--ink);
   }
 
-  .tab-link:not([aria-current="page"]):hover {
+  .tab-link:not([aria-current]):hover {
     border-color: var(--line);
     background: var(--panel-bar);
   }
 
-  .tab-link:not([aria-current="page"]):hover .tab-icon-frame {
+  .tab-link:not([aria-current]):hover .tab-icon-frame {
     border-color: transparent;
     background: transparent;
   }

@@ -13,7 +13,7 @@ import { handle, ok, parseBody, requireUser } from "@/lib/api";
 import { BlokirBody } from "@/contracts";
 
 export const POST = handle(async (req) => {
-  const user = await requireUser(req); // 401 / 403 PROFILE_INCOMPLETE / 403 ACCOUNT_FROZEN
+  const user = await requireUser(req); // 401 / 403 PROFILE_INCOMPLETE
   const body = await parseBody(req, BlokirBody); // 400 VALIDATION_FAILED
   // ... query pakai supabaseAdmin dari "@/lib/supabase-admin"
   return ok({ userId: body.userId }, 201);

@@ -51,16 +51,15 @@ export async function requireAuthId(req: Request): Promise<string> {
   return data.user.id;
 }
 
-/** Cek login, profil sudah diisi, dan akun tidak dibekukan. */
+/** Cek login dan profil sudah diisi. Cek dibekukan per Grup ada di fitur Grup (Dev 2). */
 export async function requireUser(req: Request) {
   const id = await requireAuthId(req);
   const { data: profil, error } = await supabaseAdmin
     .from("profiles")
-    .select("id, is_admin, status")
+    .select("id")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
   if (!profil) throw new HttpError("PROFILE_INCOMPLETE");
-  if (profil.status === "dibekukan") throw new HttpError("ACCOUNT_FROZEN");
-  return { id, isAdmin: profil.is_admin as boolean };
+  return { id };
 }

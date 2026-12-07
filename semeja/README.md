@@ -1,3 +1,30 @@
+# Semeja
+
+## Setup
+
+1. `npm i` (di folder `semeja/`)
+2. `cp .env.example .env.local`, lalu isi kunci Supabase (minta ke Dev 5).
+3. `npm run dev` → cek http://localhost:3000/api/health
+
+**Membuat endpoint:** pakai helper di `src/lib/api.ts`.
+
+```ts
+import { handle, ok, parseBody, requireUser } from "@/lib/api";
+import { BlokirBody } from "@/contracts";
+
+export const POST = handle(async (req) => {
+  const user = await requireUser(req); // 401 / 403 PROFILE_INCOMPLETE / 403 ACCOUNT_FROZEN
+  const body = await parseBody(req, BlokirBody); // 400 VALIDATION_FAILED
+  // ... query pakai supabaseAdmin dari "@/lib/supabase-admin"
+  return ok({ userId: body.userId }, 201);
+});
+// error bisnis: throw new HttpError("BLOCKED")
+```
+
+**Migrasi database:** satu file per fitur di `supabase/migrations/`, nama `<YYYYMMDDHHMMSS>_<fitur>.sql`. Enum bersama sudah ada di `20261206000000_fondasi.sql`.
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

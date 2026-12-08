@@ -1,9 +1,11 @@
 "use client";
 
+import type { z } from "zod";
+import type { Minat } from "@/contracts/akun";
 import { RentangWaktu } from "@/contracts/enums";
 
-type MinatOption = { id: string; nama: string };
-type WaktuFilter = "sekarang" | "hari_ini" | "minggu_ini";
+type MinatOption = Minat;
+type WaktuFilter = z.infer<typeof RentangWaktu>;
 type Props = {
   waktu: WaktuFilter;
   minat: string[];
@@ -11,7 +13,7 @@ type Props = {
   isLocating: boolean;
   onWaktuChange: (waktu: WaktuFilter) => void;
   onToggleMinat: (id: string) => void;
-  onLocate?: () => void;
+  onLocate: () => void;
 };
 
 export function DiscoverMapFilters({
@@ -63,22 +65,20 @@ export function DiscoverMapFilters({
                   <span>{option.nama}</span>
                 </label>
               ))}
-              {minatOptions.length > 20 && <p className="discover-map__filter-hint">Pilih maksimal 20 minat.</p>}
+              <p className="discover-map__filter-hint">Pilih maksimal 20 minat.</p>
             </fieldset>
           )}
         </div>
       </details>
 
-      {onLocate && (
-        <button
-          type="button"
-          onClick={onLocate}
-          disabled={isLocating}
-          className="discover-map__filter-control discover-map__locate"
-        >
-          {isLocating ? "Mencari lokasi…" : "Lokasi saya"}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onLocate}
+        disabled={isLocating}
+        className="discover-map__filter-control discover-map__locate"
+      >
+        {isLocating ? "Mencari lokasi…" : "Lokasi saya"}
+      </button>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { ModeTimer, SumberSesi } from "./enums";
 // ---------- Objek bersama ----------
 
 export const Minat = z.object({ id: Id, nama: z.string() });
+export type Minat = z.infer<typeof Minat>;
 
 /** Profil yang boleh dilihat orang lain (TANPA tanggal lahir). Dipakai di semua daftar anggota/peserta. */
 export const ProfilRingkas = z.object({

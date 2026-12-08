@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import { memakaiPenampil } from "@/contracts/challenge";
@@ -40,7 +41,7 @@ function RingkasanSegmen({ label, segmen, realita }: { label: string; segmen?: S
 }
 
 // Rundown Meja sungguhan: Host menjalankan jam & segmen lewat API, peserta melihat jam dan waktunya (dihitung clock.ts)
-export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, onSegmen, onPulang, onBatal }: Props) {
+export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenampil, onJam, onSegmen, onPulang, onBatal }: Props) {
   const [layar, setLayar] = useState<Layar>("utama");
   const [mengirim, setMengirim] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,6 +123,9 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
                 {!berakhir && <p>Meja masih berjalan untuk peserta lain.</p>}
               </>
             ) : <p>Kamu tidak check-in di Meja ini.</p>}
+            {berakhir && (host || meja.saya.sudahGabung) && (
+              <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>
+            )}
           </div>
         </section>
       </div>

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ReviewBody, type ReviewMeja } from "@/contracts/meja";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { MejaDetail, ReviewBody, ReviewMeja } from "@/contracts/meja";
+import { MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
 import { durasiBelajar } from "../_study/preview-data";
 import { useStudyPreview } from "../_study/study-preview";
 import { mejaDiblokir, useGrupPreview } from "../grup/_ui/grup-preview-store";
@@ -55,29 +56,39 @@ function EditorReview({ editor, topik, awal, onBack, onSave }: {
   topik: string;
   awal: string;
   onBack: () => void;
-  onSave: (input: string) => void;
+  onSave: (input: string) => void | Promise<void>;
 }) {
   const [error, setError] = useState("");
+  const [menyimpan, setMenyimpan] = useState(false);
   const judul = useRef<HTMLHeadingElement>(null);
   const refleksi = editor === "refleksi";
   const maxLength = refleksi ? 200 : 2000;
 
   useEffect(() => { judul.current?.focus(); }, []);
 
-  function simpan(event: FormEvent<HTMLFormElement>) {
+  async function simpan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (menyimpan) return;
     const input = String(new FormData(event.currentTarget).get("isi") ?? "").trim();
     const hasil = ReviewBody.safeParse(refleksi ? { kalimat: input } : { catatanHost: input });
     if (!hasil.success) {
       setError(refleksi ? "Tulis satu kalimat pemahaman hingga 200 karakter." : "Isi catatan Host hingga 2.000 karakter.");
       return;
     }
-    onSave(input);
+    setError("");
+    setMenyimpan(true);
+    try {
+      await onSave(input);
+    } catch (e) {
+      setError(pesanGagal(e));
+    } finally {
+      setMenyimpan(false);
+    }
   }
 
   return (
     <div className={styles.page}>
-      <button type="button" className={styles.back} onClick={onBack}>← Kembali ke Review</button>
+      <button type="button" className={styles.back} onClick={onBack} disabled={menyimpan}>← Kembali ke Review</button>
       <div className={styles.heading}>
         <h1 className="page-title" ref={judul} tabIndex={-1}>{refleksi ? "Refleksi Meja" : "Catatan Host"}</h1>
         <p>{topik}</p>
@@ -92,7 +103,9 @@ function EditorReview({ editor, topik, awal, onBack, onSave }: {
             />
           </div>
           {error && <p role="alert" className={styles.error}>{error}</p>}
-          <button type="submit" className={styles.primary}>{refleksi ? "Simpan refleksi" : "Simpan catatan"}</button>
+          <button type="submit" className={styles.primary} disabled={menyimpan}>
+            {menyimpan ? "Menyimpan…" : refleksi ? "Simpan refleksi" : "Simpan catatan"}
+          </button>
         </form>
       </section>
     </div>
@@ -104,14 +117,13 @@ export function MejaReviewPreview({ id }: { id: string }) {
   const { diblokir, groups } = useGrupPreview();
   const { profil } = useStudyPreview();
   const [demo, setDemo] = useState(false);
-  const [editor, setEditor] = useState<Editor | null>(null);
-  const [quizId, setQuizId] = useState<string | null>(null);
-  const [pesan, setPesan] = useState("");
   const sesi = semuaMeja.find((item) => item.detail.id === id);
   const grup = groups.find(item => item.detail.id === sesi?.grup.id);
   const anggota = grup?.detail.saya.isAnggota ?? sesi?.detail.keanggotaan.isAnggota;
 
-  if (!sesi || mejaDiblokir(sesi.detail, diblokir) || (sesi.detail.grup.visibilitas === "privat" && !anggota)) {
+  if (!sesi) return <MejaReviewLive id={id} />;
+
+  if (mejaDiblokir(sesi.detail, diblokir) || (sesi.detail.grup.visibilitas === "privat" && !anggota)) {
     return (
       <div className={styles.page}>
         <h1 className="page-title">Review tidak tersedia</h1>
@@ -133,32 +145,116 @@ export function MejaReviewPreview({ id }: { id: string }) {
     );
   }
 
-  const tanggal = new Date(meja.mulaiRencana);
   const host = meja.saya.isHost && !demo;
   const selesai = review.status === "selesai";
   const bolehRefleksi = selesai && (demo ? Boolean(sesi.pesertaDemo) : Boolean(meja.saya.checkinAt));
   const idPenulis = demo ? profilPesertaDemo.id : profil.id;
-  const refleksiSaya = review.kalimat.find((item) => item.profil.id === idPenulis)?.kalimat;
   const bisaGantiTampilan = bisaKelolaMeja(meja) && Boolean(sesi.pesertaDemo);
   const bolehLihatHasilQuiz = selesai && ((bisaKelolaMeja(meja) && !demo) || bolehRefleksi);
-  const quizTerpilih = review.quiz.find(item => item.segmenId === quizId);
-
-  if (quizTerpilih && bolehLihatHasilQuiz) {
-    return <QuizMejaPreview key={quizTerpilih.segmenId} mejaId={id} segmenId={quizTerpilih.segmenId} demo={demo}
-      labelKembali="← Kembali ke Review Meja" onBack={() => setQuizId(null)} />;
-  }
-
-  if (editor && selesai && (editor === "catatan" ? host : bolehRefleksi)) {
-    return <EditorReview key={editor} editor={editor} topik={meja.topik}
-      awal={editor === "catatan" ? review.catatanHost ?? "" : refleksiSaya ?? ""}
-      onBack={() => setEditor(null)}
-      onSave={(isi) => {
+  return (
+    <TampilanReview key={String(demo)} meja={meja} review={review} idPenulis={idPenulis}
+      host={host} bolehRefleksi={bolehRefleksi} bolehLihatHasilQuiz={bolehLihatHasilQuiz}
+      alasanBatal={sesi.alasanBatal} hrefKembali="/profil/riwayat" labelKembali="Riwayat Meja"
+      pilihanTampilan={bisaGantiTampilan && selesai && (
+        <div className={styles.switcher} role="group" aria-label="Tampilan Review">
+          <button type="button" aria-pressed={!demo} onClick={() => setDemo(false)}>{meja.saya.isHost ? "Review Host" : "Review co-host"}</button>
+          <button type="button" aria-pressed={demo} onClick={() => setDemo(true)}>Peserta demo</button>
+        </div>
+      )}
+      tampilkanQuiz={(segmenId, onBack) => <QuizMejaPreview key={segmenId} mejaId={id} segmenId={segmenId} demo={demo}
+        labelKembali="← Kembali ke Review Meja" onBack={onBack} />}
+      simpan={(editor, isi) => {
         ubahMeja(id, (current) => {
           if (current.detail.status !== "selesai") return current;
           if (editor === "catatan") return current.detail.saya.isHost && !demo ? { ...current, catatanHost: isi } : current;
           if (demo) return current.pesertaDemo ? { ...current, kalimatDemo: isi } : current;
           return current.detail.saya.checkinAt ? { ...current, kalimatSaya: isi } : current;
         });
+      }} />
+  );
+}
+
+type MuatReview = { meja: MejaDetail; review: ReviewMeja } | { gagal: string; belumSelesai: boolean } | null;
+
+function MejaReviewLive({ id }: { id: string }) {
+  const { profil, accessToken } = useStudyPreview();
+  const [muat, setMuat] = useState<MuatReview>(null);
+  const [ulangan, setUlangan] = useState(0);
+  const detailPath = `/meja/${id}`;
+  const apiMeja = `/api/meja/${id}`;
+  const apiReview = `${apiMeja}/review`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const opsi = { token: accessToken, signal: controller.signal };
+    Promise.all([requestMeja(apiReview, ReviewMeja, opsi), requestMeja(apiMeja, MejaDetail, opsi)])
+      .then(([review, meja]) => { if (!controller.signal.aborted) setMuat({ meja, review }); })
+      .catch((e) => {
+        if (!controller.signal.aborted) {
+          setMuat({ gagal: pesanGagal(e), belumSelesai: e instanceof MejaApiError && e.code === "MEJA_NOT_EDITABLE" });
+        }
+      });
+    return () => controller.abort();
+  }, [accessToken, apiMeja, apiReview, ulangan]);
+
+  if (!muat) return <p role="status" className="empty-panel">Memuat Review Meja…</p>;
+  if ("gagal" in muat) {
+    return (
+      <div className={styles.page}>
+        <Link className={styles.back} href={detailPath}>← Detail Meja</Link>
+        <h1 className="page-title">{muat.belumSelesai ? "Review belum tersedia" : "Review tidak dapat dibuka"}</h1>
+        <p className="empty-panel" role="alert">{muat.gagal}</p>
+        <button type="button" className={styles.secondary} onClick={() => { setMuat(null); setUlangan((n) => n + 1); }}>Coba lagi</button>
+      </div>
+    );
+  }
+
+  const { meja, review } = muat;
+  return <TampilanReview meja={meja} review={review} idPenulis={profil.id} host={meja.saya.isHost}
+    bolehRefleksi={Boolean(meja.saya.checkinAt)} bolehLihatHasilQuiz={bisaKelolaMeja(meja) || Boolean(meja.saya.checkinAt)}
+    alasanBatal={meja.alasanBatal} hrefKembali={detailPath} labelKembali="Detail Meja"
+    simpan={async (editor, isi) => {
+      const terbaru = await requestMeja(apiReview, ReviewMeja, {
+        token: accessToken,
+        method: "PATCH",
+        body: editor === "catatan" ? { catatanHost: isi } : { kalimat: isi },
+      });
+      setMuat({ meja, review: terbaru });
+    }} />;
+}
+
+function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLihatHasilQuiz, alasanBatal, hrefKembali, labelKembali,
+  pilihanTampilan, tampilkanQuiz, simpan }: {
+  meja: MejaDetail;
+  review: ReviewMeja;
+  idPenulis: string;
+  host: boolean;
+  bolehRefleksi: boolean;
+  bolehLihatHasilQuiz: boolean;
+  alasanBatal?: string | null;
+  hrefKembali: string;
+  labelKembali: string;
+  pilihanTampilan?: ReactNode;
+  tampilkanQuiz?: (segmenId: string, onBack: () => void) => ReactNode;
+  simpan: (editor: Editor, isi: string) => void | Promise<void>;
+}) {
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [quizId, setQuizId] = useState<string | null>(null);
+  const [pesan, setPesan] = useState("");
+  const tanggal = new Date(meja.mulaiRencana);
+  const selesai = review.status === "selesai";
+  const refleksiSaya = review.kalimat.find((item) => item.profil.id === idPenulis)?.kalimat;
+
+  if (quizId && bolehLihatHasilQuiz && tampilkanQuiz) {
+    return tampilkanQuiz(quizId, () => setQuizId(null));
+  }
+
+  if (editor && selesai && (editor === "catatan" ? host : bolehRefleksi)) {
+    return <EditorReview key={editor} editor={editor} topik={meja.topik}
+      awal={editor === "catatan" ? review.catatanHost ?? "" : refleksiSaya ?? ""}
+      onBack={() => setEditor(null)}
+      onSave={async (isi) => {
+        await simpan(editor, isi);
         setPesan(editor === "catatan" ? "Catatan Host tersimpan." : "Refleksi tersimpan.");
         setEditor(null);
       }}
@@ -167,18 +263,13 @@ export function MejaReviewPreview({ id }: { id: string }) {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href="/profil/riwayat">← Riwayat Meja</Link>
+      <Link className={styles.back} href={hrefKembali}>← {labelKembali}</Link>
       <header className={styles.heading}>
         <p className={styles.eyebrow}>Review Meja</p>
         <h1 className="page-title">{meja.topik}</h1>
         <p>{selesai ? "Selesai" : "Dibatalkan"} · {meja.grup.nama} · {formatTanggalMeja.format(tanggal)}, {formatJamMeja.format(tanggal)} WIB</p>
       </header>
-      {bisaGantiTampilan && selesai && (
-        <div className={styles.switcher} role="group" aria-label="Tampilan Review">
-          <button type="button" aria-pressed={!demo} onClick={() => { setDemo(false); setPesan(""); }}>{meja.saya.isHost ? "Review Host" : "Review co-host"}</button>
-          <button type="button" aria-pressed={demo} onClick={() => { setDemo(true); setPesan(""); }}>Peserta demo</button>
-        </div>
-      )}
+      {pilihanTampilan}
 
       {selesai ? (
         <>
@@ -208,14 +299,11 @@ export function MejaReviewPreview({ id }: { id: string }) {
                       if (!segmen) return null;
                       const ringkasan = segmen.status === "dilewati" ? "Dilewati" : item.skorSaya !== null
                         ? `${item.skorSaya} / ${item.totalSoal} benar` : `${item.totalSoal} soal`;
-                      return (
-                        <li key={item.segmenId}>
-                          <button type="button" className={styles.quizSegment} onClick={() => setQuizId(item.segmenId)}>
-                            <strong>Quiz segmen {segmen.urutan}{segmen.topik && ` · ${segmen.topik}`}</strong>
-                            <span>{ringkasan}</span>
-                          </button>
-                        </li>
-                      );
+                      const isi = <><strong>Quiz segmen {segmen.urutan}{segmen.topik && ` · ${segmen.topik}`}</strong><span>{ringkasan}</span></>;
+                      return <li key={item.segmenId}>{tampilkanQuiz
+                        ? <button type="button" className={styles.quizSegment} onClick={() => setQuizId(item.segmenId)}>{isi}</button>
+                        : <div className={styles.quizSegment}>{isi}</div>}
+                      </li>;
                     })}
                   </ul>
                 </section>
@@ -263,10 +351,10 @@ export function MejaReviewPreview({ id }: { id: string }) {
       ) : (
         <section className={`retro-panel ${styles.cancelled}`} aria-labelledby="review-batal-title">
           <h2 id="review-batal-title" className="panel-title">Meja dibatalkan</h2>
-          <div className={styles.body}><p>{sesi.alasanBatal || "Sesi belajar ini dibatalkan."}</p></div>
+          <div className={styles.body}><p>{alasanBatal || "Sesi belajar ini dibatalkan."}</p></div>
         </section>
       )}
-      <div className={styles.actions}><Link className={styles.secondary} href="/profil/riwayat">Lihat Riwayat Meja</Link></div>
+      <div className={styles.actions}><Link className={styles.secondary} href={hrefKembali}>Lihat {labelKembali}</Link></div>
     </div>
   );
 }

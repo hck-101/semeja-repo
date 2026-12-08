@@ -37,7 +37,7 @@ export function QrHostLive({ mejaId, topik, jumlahHadir, accessToken, onBack }: 
     return () => { controller.abort(); window.clearInterval(timer); };
   }, [mejaId, accessToken, ulangan]);
 
-  useEffect(() => dengarMeja(mejaId, "checkin", (e) => { setHadir(e.jumlahHadir); setTerakhir(e.profil.nama); }), [mejaId]);
+  useEffect(() => dengarMeja(mejaId, { checkin: (e) => { setHadir(e.jumlahHadir); setTerakhir(e.profil.nama); } }), [mejaId]);
 
   // Layar HP Host dijaga tetap menyala selama QR ditampilkan (jika browser mendukung)
   useEffect(() => {

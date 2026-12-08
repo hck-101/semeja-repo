@@ -1,12 +1,16 @@
 import type { z } from "zod";
-import type { ProfilRingkas } from "@/contracts/akun";
+import type { ProfilPublik, ProfilRingkas } from "@/contracts/akun";
 import type { Anggota, GrupDetail, Permintaan, RakItem } from "@/contracts/grup";
 import type { LaporanUntukOwner, Pembekuan } from "@/contracts/moderasi";
 import { mejaId } from "../../_meja/meja-contoh";
+import { minatContoh } from "../../_study/preview-data";
 
 export type AnggotaGrup = z.infer<typeof Anggota>;
 export type PermintaanGrup = z.infer<typeof Permintaan>;
-export type MateriGrup = z.infer<typeof RakItem>;
+export type MateriGrup = z.infer<typeof RakItem> & {
+  file?: File;
+  isiContoh?: string[];
+};
 
 type Agenda = {
   mejaId?: string;
@@ -44,6 +48,11 @@ const sari = { id: idContoh(13), nama: "Sari Maharani", username: "sari" };
 const dimas = { id: idContoh(14), nama: "Dimas Putra", username: "dimas" };
 const hana = { id: idContoh(15), nama: "Hana Lestari", username: "hana" };
 
+export const profilPublikContoh: z.infer<typeof ProfilPublik>[] = [
+  { ...rina, bio: "Belajar speaking dan latihan presentasi bareng teman.", pendidikan: null, minat: [minatContoh[0]] },
+  ...[budi, sari, dimas, hana].map(profil => ({ ...profil, bio: null, pendidikan: null, minat: [] })),
+];
+
 export function anggotaContoh(profil: ProfilRingkas, peran: AnggotaGrup["peran"] = "anggota"): AnggotaGrup {
   return { profil, peran, bolehBukaMeja: peran === "owner", joinedAt: contohAt };
 }
@@ -59,6 +68,7 @@ export const keanggotaanPengunjung: GrupDetail["saya"] = {
 type InputGrup = Pick<GrupDetail, "id" | "nama" | "deskripsi" | "visibilitas">;
 
 export function buatPreviewGrup(input: InputGrup, owner: ProfilRingkas, peran: GrupDetail["saya"]["peran"], kodeContoh: string, anggota: AnggotaGrup[]): GrupPreviewData {
+  const anggotaSaya = anggota.find(item => item.profil.id === akunContoh.id);
   return {
     detail: {
       ...input,
@@ -66,7 +76,7 @@ export function buatPreviewGrup(input: InputGrup, owner: ProfilRingkas, peran: G
       fotoUrl: null,
       inviteCode: peran === "owner" ? kodeContoh : null,
       jumlahAnggota: anggota.length,
-      saya: { ...keanggotaanPengunjung, peran, isAnggota: peran !== null, bolehBukaMeja: peran === "owner" },
+      saya: { ...keanggotaanPengunjung, peran, isAnggota: peran !== null, bolehBukaMeja: anggotaSaya?.bolehBukaMeja ?? false },
       dibuatAt: contohAt,
     },
     kodeContoh,
@@ -90,6 +100,11 @@ const speakingPdf: MateriGrup = {
   fileUrl: null,
   uploader: rina,
   dibuatAt: contohAt,
+  isiContoh: [
+    "Describe a place you enjoy visiting.",
+    "What makes a good study partner?",
+    "Ask one follow-up question.",
+  ],
 };
 
 const kosakata: MateriGrup = {
@@ -142,9 +157,16 @@ export const daftarGrupContoh: GrupPreviewData[] = [
     ...buatPreviewGrup({
       id: idContoh(3), nama: "Ruang Desain UI", visibilitas: "privat",
       deskripsi: "Berbagi feedback desain dan latihan membuat prototipe.",
-    }, rina, "anggota", "DESAIN-CONTOH", [anggotaContoh(rina, "owner"), anggotaContoh(akunContoh), anggotaContoh(sari)]),
+    }, rina, "anggota", "DESAIN-CONTOH", [anggotaContoh(rina, "owner"), { ...anggotaContoh(akunContoh), bolehBukaMeja: true }, anggotaContoh(sari)]),
     agenda: [{ mejaId: mejaId.desain, judul: "Bedah prototipe", waktu: "Jum, 11 Des · 18.30", tempat: "Ruang kerja Blok M" }],
-    rak: [{ ...speakingPdf, id: idContoh(42), judul: "Checklist desain responsif" }],
+    rak: [{
+      ...speakingPdf, id: idContoh(42), judul: "Checklist desain responsif",
+      isiContoh: ["Periksa lebar konten pada HP dan desktop.", "Uji navigasi dengan sentuhan dan keyboard.", "Cek teks saat diperbesar."],
+    }],
+    pembekuan: [{
+      id: idContoh(61), profil: akunContoh, dibuatAt: "2026-12-08T03:00:00.000Z",
+      sampai: "2026-12-11T03:00:00.000Z", laporanId: null,
+    }],
   },
   {
     ...buatPreviewGrup({
@@ -152,6 +174,13 @@ export const daftarGrupContoh: GrupPreviewData[] = [
       deskripsi: "Belajar dasar HTML, CSS, dan JavaScript lewat praktik bareng.",
     }, budi, null, "WEB-INDAH", [anggotaContoh(budi, "owner"), anggotaContoh(hana)]),
     agenda: [{ mejaId: mejaId.grid, judul: "Latihan CSS Grid", waktu: "Min, 13 Des · 10.00", tempat: "Perpustakaan Jaksel" }],
+  },
+  {
+    ...buatPreviewGrup({
+      id: idContoh(6), nama: "Teman Matematika", visibilitas: "publik",
+      deskripsi: "Belajar matematika dan latihan soal bersama.",
+    }, budi, null, "MAT-CONTOH", [anggotaContoh(budi, "owner"), anggotaContoh(sari)]),
+    agenda: [{ mejaId: mejaId.kalkulus, judul: "Kalkulus", waktu: "Sab, 12 Des · 13.00", tempat: "Kopi Tuku Cipete" }],
   },
   {
     ...buatPreviewGrup({

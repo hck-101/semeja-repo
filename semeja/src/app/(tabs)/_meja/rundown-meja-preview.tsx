@@ -2,27 +2,25 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { detikMeja, detikPeserta, detikSegmen, formatTimer, segmenBerikutnya, segmenMolor } from "@/contracts/clock";
 import type { AksiJamMeja } from "@/contracts/enums";
 import { BatalMejaBody, ReviewBody, type Segmen } from "@/contracts/meja";
 import { EditSegmen } from "../grup/_ui/buka-meja-pilihan";
+import { ChallengeEditor } from "./challenge-editor";
+import { jumlahItemPenampil, tampilanAwal, ubahTampilanChallenge } from "./challenge-preview-data";
 import { FlashcardPreview } from "./flashcard-preview";
-import { formatJamMeja, labelAktivitas } from "./jadwal-meja";
-import { batalkanMejaContoh, bisaKelolaMeja, lewatiSegmenContoh, masukPesertaDemo, mejaBerakhir, pulangDuluanContoh, tambahSegmenContoh, ubahJamContoh } from "./jalankan-meja";
+import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja, labelAktivitas } from "./jadwal-meja";
+import { batalkanMejaContoh, bisaKelolaMeja, jumlahHadirPratinjau, lewatiSegmenContoh, masukPesertaDemo, mejaBerakhir, pulangDuluanContoh, tambahSegmenContoh, ubahJamContoh } from "./jalankan-meja";
 import { useMejaPreview } from "./meja-preview-store";
+import { PenampilChallenge } from "./penampil-challenge";
 import { QrHostPreview } from "./qr-preview";
 import { QuizMejaPreview } from "./quiz-meja-preview";
+import { StatusKontenChallenge } from "./status-konten-challenge";
+import { useWaktuMeja } from "./use-waktu-meja";
 import styles from "./rundown-meja.module.css";
 
-type Layar = "utama" | "tambah" | "lewati" | "selesai" | "batal" | "pulang" | "qr" | "flashcard";
-
-const subscribeJam = (notify: () => void) => {
-  const timer = window.setInterval(notify, 250);
-  return () => window.clearInterval(timer);
-};
-const detikSekarang = () => Math.floor(Date.now() / 1000) * 1000;
-const tanpaJam = () => 0;
+type Layar = "utama" | "tambah" | "lewati" | "selesai" | "batal" | "pulang" | "qr" | "flashcard" | "penampil";
 
 const judulLayar = {
   tambah: "Tambah segmen di akhir",
@@ -55,8 +53,9 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
   const [ujiPeserta, setUjiPeserta] = useState(false);
   const [error, setError] = useState("");
   const [quizId, setQuizId] = useState<string | null>(null);
+  const [segmenEditor, setSegmenEditor] = useState<string | null>(null);
   const judul = useRef<HTMLHeadingElement>(null);
-  const waktu = useSyncExternalStore(subscribeJam, detikSekarang, tanpaJam);
+  const waktu = useWaktuMeja();
 
   useEffect(() => {
     judul.current?.focus();
@@ -72,9 +71,11 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
   const peserta = ujiPeserta ? sesi.pesertaDemo : meja.saya;
   const durasiPulang = ujiPeserta ? sesi.pesertaDemo?.durasi : sesi.durasiSaya;
   const durasiPeserta = durasiPulang ?? detikPeserta(jam, peserta?.mejaDetikSaatCheckin ?? 0, null, now);
-  const jumlahHadir = meja.jumlahHadir + Number(Boolean(sesi.pesertaDemo));
+  const jumlahHadir = jumlahHadirPratinjau(sesi);
   const sedangJalan = !mejaBerakhir(status) && status !== "terjadwal";
   const aktif = segmen.find((item) => item.id === jam.segmenAktifId);
+  const kontenAktif = aktif ? sesi.konten?.[aktif.id] : undefined;
+  const penampilAktif = kontenAktif && kontenAktif.aktivitas !== "flashcard" && jumlahItemPenampil(kontenAktif) > 0 ? kontenAktif : undefined;
   const berikutId = segmenBerikutnya(segmen, jam.segmenAktifId)?.id;
   const berikutnya = segmen.find((item) => item.id === berikutId);
   const terakhir = segmen.findLast((item) => item.status === "selesai");
@@ -84,6 +85,7 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
   const molor = aktif ? segmenMolor(aktif, jam, now) : false;
   const lokasi = meja.lokasi.tingkat === "persis" ? meja.lokasi.tempat.nama : meja.lokasi.area.label;
   const statusTimer = status === "jeda" ? "Dijeda" : status === "istirahat" ? "Istirahat terjadwal" : status === "terjadwal" ? "Terjadwal" : "Berlangsung";
+  const labelPengelola = meja.saya.isHost ? "Host" : "co-host";
 
   function tampilkan(next: Layar) {
     setError("");
@@ -95,6 +97,12 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
     const waktuAksi = new Date();
     ubahMeja(id, (current) => ubahJamContoh(current, aksi, waktuAksi, catatan));
     tampilkan("utama");
+  }
+
+  function lihatSebagaiPeserta() {
+    const waktuAksi = new Date();
+    ubahMeja(id, (current) => masukPesertaDemo(current, waktuAksi));
+    setUjiPeserta(true);
   }
 
   function konfirmasiSelesai(event: FormEvent<HTMLFormElement>) {
@@ -127,8 +135,12 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
     return <QuizMejaPreview mejaId={id} segmenId={quizId} demo={ujiPeserta} onBack={() => setQuizId(null)} />;
   }
 
+  if (segmenEditor && host) {
+    return <ChallengeEditor key={segmenEditor} mejaId={id} segmenId={segmenEditor} onBack={() => setSegmenEditor(null)} />;
+  }
+
   if (layar === "qr" && host && !mejaBerakhir(status)) {
-    return <QrHostPreview topik={meja.topik} onBack={() => tampilkan("utama")} />;
+    return <QrHostPreview mejaId={id} topik={meja.topik} onBack={() => tampilkan("utama")} />;
   }
 
   if (mejaBerakhir(status) || (!host && peserta?.pulangAt)) {
@@ -171,11 +183,27 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
     );
   }
 
-  if (layar === "flashcard" && !host && aktif?.aktivitas === "flashcard") {
-    return <FlashcardPreview onBack={() => tampilkan("utama")} />;
+  if (layar === "flashcard" && !host && aktif?.aktivitas === "flashcard" && kontenAktif?.aktivitas === "flashcard") {
+    return <FlashcardPreview key={aktif.id} daftar={kontenAktif.kartu} topik={aktif.topik || meja.topik} onBack={() => tampilkan("utama")} />;
   }
 
-  if (layar !== "utama" && layar !== "qr" && layar !== "flashcard") {
+  if (layar === "penampil" && aktif?.status === "berjalan" && penampilAktif) {
+    return <PenampilChallenge key={aktif.id} konten={penampilAktif} tampilan={sesi.tampilanChallenge?.[aktif.id] ?? tampilanAwal}
+      topik={aktif.topik || meja.topik} host={host} onBack={() => tampilkan("utama")}
+      onPindah={(arah) => {
+        if (host) ubahMeja(id, current => ubahTampilanChallenge(current, aktif.id, { tipe: "pindah", arah }));
+      }}
+      onBukaJawaban={(indeks) => {
+        if (host) ubahMeja(id, current => ubahTampilanChallenge(current, aktif.id, { tipe: "buka_jawaban", indeks }));
+      }}
+      simulasi={bisaKelola ? {
+        label: host ? "Lihat sebagai peserta" : `Kembali ke ${labelPengelola}`,
+        onClick: host ? lihatSebagaiPeserta : () => setUjiPeserta(false),
+      } : undefined}
+    />;
+  }
+
+  if (layar !== "utama" && layar !== "qr" && layar !== "flashcard" && layar !== "penampil") {
     return (
       <div className={styles.page}>
         <button type="button" className={styles.back} onClick={() => tampilkan("utama")}>← Kembali ke rundown</button>
@@ -184,7 +212,7 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
         <section className={`retro-panel ${styles.actionPanel}`} aria-label={judulLayar[layar]}>
           <h2 className="panel-title">{layar === "pulang" ? "Kehadiran peserta" : "Kontrol Host"}</h2>
           {layar === "tambah" && host && (
-            <EditSegmen awal={null} onSimpan={(input) => {
+            <EditSegmen kontenTerkunci={Boolean(alasanKontenTerkunci(meja, "menunggu", waktu))} onSimpan={(input) => {
               const segmenId = crypto.randomUUID();
               ubahMeja(id, (current) => tambahSegmenContoh(current, input, segmenId));
               tampilkan("utama");
@@ -248,16 +276,18 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
     <div className={styles.page}>
       <button type="button" className={styles.back} onClick={onBack}>← {labelKembali}</button>
       <header className={styles.header}>
-        <h1 className="page-title" ref={judul} tabIndex={-1}>{meja.topik}</h1>
-        <p className={styles.subtitle}>{host ? `Rundown ${meja.saya.isHost ? "Host" : "co-host"}` : "Rundown peserta"} · {lokasi}</p>
-        {ujiPeserta && <button type="button" className={styles.back} onClick={() => setUjiPeserta(false)}>← Kembali ke Host</button>}
+        <h1 className="page-title" ref={judul} tabIndex={-1}>{sedangJalan ? "Meja Berlangsung" : meja.topik}</h1>
+        <p className={styles.subtitle}>
+          {sedangJalan && `${meja.topik} · `}{host ? labelPengelola : ujiPeserta ? "Peserta demo" : "Peserta"} · {lokasi}
+        </p>
+        {ujiPeserta && <button type="button" className={styles.back} onClick={() => setUjiPeserta(false)}>← Kembali ke {labelPengelola}</button>}
       </header>
 
       <div className={styles.columns}>
         <section className={`${styles.stack} ${styles.main}`} aria-label="Rundown Meja">
           <div className={styles.overview}>
             <RingkasanSegmen label="Selesai" segmen={terakhir} realita={terakhir && detikSegmen(terakhir, jam, now)} />
-            <RingkasanSegmen label="Sekarang" segmen={aktif} />
+            <RingkasanSegmen label="Sekarang" segmen={aktif} realita={molor ? realitaAktif : undefined} />
             <RingkasanSegmen label="Berikutnya" segmen={berikutnya} />
           </div>
 
@@ -271,79 +301,90 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
                 <span className={styles.status} role="status">{statusTimer}</span>
               </div>
               {molor && <p>Segmen melewati durasi rencana.</p>}
+              {status === "jeda" && <p>Waktu segmen dan waktu belajar berhenti selama jeda.</p>}
               {status === "istirahat" && <p>Waktu belajar berhenti selama istirahat.</p>}
+              {status === "terjadwal" && <p>Jadwal mulai {formatJamMeja.format(new Date(meja.mulaiRencana))} WIB.</p>}
               {aktif?.catatan && <p>{aktif.catatan}</p>}
             </div>
           </section>
 
         </section>
 
-        {host ? (
-          <aside className={`retro-panel ${styles.side}`} aria-labelledby="judul-kontrol-host">
-            <h2 id="judul-kontrol-host" className="panel-title">Kontrol Host</h2>
-            <div className={styles.body}>
-              {status === "terjadwal" ? (
-                <button type="button" className={styles.primary} disabled={!berikutnya} onClick={() => jamAksi("mulai")}>Mulai Meja</button>
+        <aside className={`${styles.side} ${styles.stack}`}>
+          {aktif && butuhTopikChallenge(aktif.aktivitas) && (
+            <section className="retro-panel" aria-labelledby="judul-challenge-aktif">
+              <h2 className="panel-title" id="judul-challenge-aktif">{labelAktivitas[aktif.aktivitas]} berlangsung</h2>
+              <div className={styles.body}>
+                {aktif.topik && <p><strong>{aktif.topik}</strong></p>}
+                {aktif.jumlahKonten === 0 && <p>Belum ada konten. Segmen berjalan sebagai timer biasa.</p>}
+                {penampilAktif && (
+                  <button type="button" className={styles.primary} onClick={() => tampilkan("penampil")}>Buka penampil {labelAktivitas[penampilAktif.aktivitas]}</button>
+                )}
+                {kontenAktif?.aktivitas === "flashcard" && (host
+                  ? <p>Peserta membuka dan membalik kartu di perangkat masing-masing.</p>
+                  : <button type="button" className={styles.primary} onClick={() => tampilkan("flashcard")}>Buka Flashcard</button>)}
+                {aktif.aktivitas === "quiz" && aktif.jumlahKonten > 0 && (
+                  <button type="button" className={styles.primary} onClick={() => setQuizId(aktif.id)}>{host ? "Lihat progres Quiz" : "Buka Quiz"}</button>
+                )}
+              </div>
+            </section>
+          )}
+          {host ? (
+            <section className="retro-panel" aria-labelledby="judul-kontrol-host">
+              <h2 id="judul-kontrol-host" className="panel-title">Kontrol {labelPengelola}</h2>
+              <div className={styles.body}>
+                {status === "terjadwal" ? (
+                  <button type="button" className={styles.primary} disabled={!berikutnya} onClick={() => jamAksi("mulai")}>Mulai Meja</button>
               ) : status === "jeda" ? (
-                <button type="button" className={styles.primary} onClick={() => jamAksi("lanjut")}>Lanjutkan segmen</button>
+                  <button type="button" className={styles.primary} onClick={() => jamAksi("lanjut")}>Lanjutkan segmen</button>
               ) : berikutnya ? (
-                <button type="button" className={styles.primary} onClick={() => jamAksi("berikutnya")}>Lanjut ke {labelAktivitas[berikutnya.aktivitas]}</button>
+                  <button type="button" className={styles.primary} onClick={() => jamAksi("berikutnya")}>Lanjut ke {labelAktivitas[berikutnya.aktivitas]}</button>
               ) : (
-                <button type="button" className={styles.primary} onClick={() => tampilkan("selesai")}>Selesaikan Meja</button>
+                  <button type="button" className={styles.primary} onClick={() => tampilkan("selesai")}>Selesaikan Meja</button>
               )}
-              <div className={styles.controls}>
-                {status === "berlangsung" && <button type="button" className={styles.secondary} onClick={() => jamAksi("jeda")}>Jeda segmen</button>}
-                {sedangJalan && (berikutnya || status === "jeda") && <button type="button" className={styles.secondary} onClick={() => tampilkan("selesai")}>Selesaikan Meja</button>}
-                {status === "terjadwal" && meja.saya.isHost && <button type="button" className={styles.secondary} onClick={() => tampilkan("batal")}>Batalkan Meja</button>}
-              </div>
-              <button type="button" className={styles.secondary} onClick={() => tampilkan("tambah")}>+ Segmen di akhir</button>
-              {menunggu.length > (status === "terjadwal" ? 1 : 0) && (
-                <button type="button" className={styles.secondary} onClick={() => tampilkan("lewati")}>Lewati segmen</button>
+                <div className={styles.controls}>
+                  {status === "berlangsung" && <button type="button" className={styles.secondary} onClick={() => jamAksi("jeda")}>Jeda segmen</button>}
+                  {sedangJalan && (berikutnya || status === "jeda") && <button type="button" className={styles.secondary} onClick={() => tampilkan("selesai")}>Selesaikan Meja</button>}
+                  {status === "terjadwal" && meja.saya.isHost && <button type="button" className={styles.secondary} onClick={() => tampilkan("batal")}>Batalkan Meja</button>}
+                </div>
+                <button type="button" className={styles.secondary} onClick={() => tampilkan("tambah")}>+ Segmen di akhir</button>
+                {menunggu.length > (status === "terjadwal" ? 1 : 0) && (
+                  <button type="button" className={styles.secondary} onClick={() => tampilkan("lewati")}>Lewati segmen</button>
               )}
-              <button type="button" className={styles.attendance} onClick={() => tampilkan("qr")}>
-                <strong>QR kedatangan</strong><span>{jumlahHadir} orang check-in</span>
-              </button>
-              {sedangJalan && (
-                <button type="button" className={styles.secondary} onClick={() => {
-                  const waktuAksi = new Date();
-                  ubahMeja(id, (current) => masukPesertaDemo(current, waktuAksi));
-                  setUjiPeserta(true);
+                <button type="button" className={styles.attendance} onClick={() => tampilkan("qr")}>
+                  <strong>QR kedatangan</strong><span>{jumlahHadir} orang check-in</span>
+                </button>
+                {sedangJalan && (
+                  <button type="button" className={styles.secondary} onClick={() => {
+                  lihatSebagaiPeserta();
                   tampilkan("utama");
-                }}>Lihat sebagai peserta</button>
+                  }}>Lihat sebagai peserta</button>
               )}
-            </div>
-          </aside>
-        ) : (
-          <aside className={`retro-panel ${styles.side}`} aria-labelledby="judul-kehadiran-peserta">
-            <h2 id="judul-kehadiran-peserta" className="panel-title">Kehadiran peserta</h2>
-            <div className={styles.body}>
-              <div className={styles.feedback}>
-                <strong>Waktumu {formatTimer(durasiPeserta)}</strong>
-                {peserta?.checkinAt && <p>Check-in {formatJamMeja.format(new Date(peserta.checkinAt))} WIB</p>}
               </div>
-              <p>{jumlahHadir} orang check-in</p>
-              {aktif?.aktivitas === "flashcard" && (
-                <>
-                  {aktif.jumlahKonten === 0 && <p>Belum ada kartu di segmen Flashcard.</p>}
-                  <button type="button" className={styles.secondary} onClick={() => tampilkan("flashcard")}>Buka flashcard contoh</button>
-                </>
-              )}
-              {aktif?.aktivitas === "quiz" && (aktif.jumlahKonten > 0
-                ? <button type="button" className={styles.secondary} onClick={() => setQuizId(aktif.id)}>Buka Quiz</button>
-                : <p>Belum ada soal di segmen Quiz.</p>)}
-              {meja.materi.length > 0 && (
-                <details className={styles.materials}>
-                  <summary>Materi Meja</summary>
-                  <ul>{meja.materi.map((item) => {
+            </section>
+          ) : (
+            <section className="retro-panel" aria-labelledby="judul-kehadiran-peserta">
+              <h2 id="judul-kehadiran-peserta" className="panel-title">Kehadiran peserta</h2>
+              <div className={styles.body}>
+                <div className={styles.feedback}>
+                  <strong>Waktumu {formatTimer(durasiPeserta)}</strong>
+                  {peserta?.checkinAt && <p>Check-in {formatJamMeja.format(new Date(peserta.checkinAt))} WIB</p>}
+                </div>
+                <p>{jumlahHadir} orang check-in</p>
+                {meja.materi.length > 0 && (
+                  <details className={styles.materials}>
+                    <summary>Materi Meja</summary>
+                    <ul>{meja.materi.map((item) => {
                     const url = item.url ?? item.fileUrl;
                     return <li key={item.id}>{url ? <a href={url} target="_blank" rel="noreferrer">{item.judul}</a> : item.judul}</li>;
-                  })}</ul>
-                </details>
+                    })}</ul>
+                  </details>
               )}
-              {sedangJalan && <button type="button" className={styles.secondary} onClick={() => tampilkan("pulang")}>Pulang duluan</button>}
-            </div>
-          </aside>
-        )}
+                {sedangJalan && <button type="button" className={styles.secondary} onClick={() => tampilkan("pulang")}>Pulang duluan</button>}
+              </div>
+            </section>
+          )}
+        </aside>
 
         <section className={`retro-panel ${styles.segmentList}`} aria-labelledby="judul-urutan-segmen">
           <h2 id="judul-urutan-segmen" className="panel-title">Urutan segmen</h2>
@@ -353,12 +394,14 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
                 <span aria-hidden="true">{String(item.urutan).padStart(2, "0")}</span>
                 <div>
                   <strong>{labelAktivitas[item.aktivitas]}</strong>
+                  {item.topik && <small>{item.topik}</small>}
                   <small>{item.status === "dilewati" ? "Dilewati" : item.status === "berjalan" ? "Sedang berjalan" : item.status === "selesai" ? "Selesai" : "Menunggu"}</small>
-                {item.aktivitas === "quiz" && (host || (item.jumlahKonten > 0 && item.status !== "menunggu")) && (
-                  <button type="button" className={styles.back} onClick={() => setQuizId(item.id)}>
-                    {item.status === "menunggu" ? (item.jumlahKonten ? "Ubah Quiz" : "Siapkan Quiz") : item.status === "berjalan" ? "Buka soal Quiz" : "Lihat hasil Quiz"}
-                  </button>
-                )}
+                  {host && <StatusKontenChallenge meja={meja} segmen={item} waktu={waktu} onOpen={() => setSegmenEditor(item.id)} />}
+                  {item.aktivitas === "quiz" && item.jumlahKonten > 0 && item.status !== "menunggu" && (item.status !== "berjalan" || !host) && (
+                    <button type="button" className={styles.back} onClick={() => setQuizId(item.id)}>
+                      {item.status === "berjalan" ? "Buka soal Quiz" : "Lihat hasil Quiz"}
+                    </button>
+                  )}
                 </div>
                 <span>{item.durasiRencanaMenit} mnt</span>
               </li>

@@ -1,10 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { PEMBEKUAN_HARI, type LaporanUntukOwner, type TindakLaporanBody } from "@/contracts/moderasi";
 import { Username } from "@/contracts/akun";
-import { anggotaContoh, type GrupPreviewData, type PermintaanGrup } from "./group-data";
+import { akunContoh, anggotaContoh, profilPublikContoh, type GrupPreviewData, type PermintaanGrup } from "./group-data";
+import { LaporkanTarget, labelAlasan } from "./moderasi-actions";
+import { formatPembekuan, useGrupPreview } from "./grup-preview-store";
+import { useMejaPreview } from "../../_meja/meja-preview-store";
+import { batalkanMejaOlehOwnerContoh, keluarkanPesertaTerjadwal, mejaBerakhir } from "../../_meja/jalankan-meja";
+import { useWaktuMeja } from "../../_meja/use-waktu-meja";
 import styles from "./group.module.css";
 
 export type UpdateGrup = (update: (group: GrupPreviewData) => GrupPreviewData) => void;
@@ -12,6 +18,7 @@ type Tindakan = z.infer<typeof TindakLaporanBody>["aksi"];
 
 export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate: UpdateGrup }) {
   const owner = group.detail.saya.peran === "owner";
+  const { diblokir } = useGrupPreview();
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [hapusId, setHapusId] = useState<string | null>(null);
@@ -68,11 +75,22 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
               <div className={styles.entryHeader}>
                 <span className={styles.personIcon} aria-hidden="true">{profil.nama.charAt(0).toUpperCase()}</span>
                 <div>
-                  <h3>{profil.nama}</h3>
+                  <h3>
+                    {profil.id === akunContoh.id ? (
+                      <Link className={styles.profileLink} href="/profil">{profil.nama}</Link>
+                    ) : !diblokir.includes(profil.id) && profilPublikContoh.some(item => item.username === profil.username) ? (
+                      <Link className={styles.profileLink} href={`/profil/${profil.username}`}>{profil.nama}</Link>
+                    ) : profil.nama}
+                  </h3>
                   <p>@{profil.username} · {peran === "owner" ? "Owner" : "Anggota"}</p>
                 </div>
               </div>
               <p>{bolehBukaMeja ? "Boleh buka Meja" : "Belum punya izin buka Meja"}</p>
+              <div>
+                <LaporkanTarget grupId={group.detail.id} target={{
+                  targetJenis: "user", targetId: profil.id, targetLabel: profil.nama, penanggungJawab: profil,
+                }} />
+              </div>
               {owner && peran !== "owner" && (
                 hapusId === profil.id ? (
                   <div className={styles.actions}>
@@ -153,10 +171,26 @@ const tindakanLabel: Record<Tindakan, string> = {
 };
 
 export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate: UpdateGrup }) {
+  const { semuaMeja, ubahMeja } = useMejaPreview();
+  const waktu = useWaktuMeja();
   const [konfirmasi, setKonfirmasi] = useState<{ id: string; aksi: Tindakan } | null>(null);
   const [status, setStatus] = useState("");
+  const grupId = group.detail.id;
+  const pembekuanAktif = group.pembekuan.filter(item => Date.parse(item.sampai) > waktu);
+
+  function mejaLaporan(item: LaporanUntukOwner) {
+    if (item.targetJenis !== "meja") return undefined;
+    return semuaMeja.find(meja => meja.detail.id === item.targetId && meja.grup.id === grupId && !mejaBerakhir(meja.detail.status));
+  }
+
+  function bisaHapus(item: LaporanUntukOwner) {
+    return item.targetJenis === "rak_item" ? group.rak.some(materi => materi.id === item.targetId) : Boolean(mejaLaporan(item));
+  }
 
   function tindak(laporan: LaporanUntukOwner, aksi: Tindakan) {
+    if (group.detail.saya.peran !== "owner" || laporan.status === "selesai") return;
+    if (aksi === "hapus_konten" && !bisaHapus(laporan)) return;
+    if (aksi === "bekukan" && laporan.penanggungJawab.id === group.detail.owner.id) return;
     const sekarang = new Date();
     const pembekuan = {
       id: crypto.randomUUID(),
@@ -166,10 +200,20 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
       dibuatAt: sekarang.toISOString(),
     };
 
+    const meja = aksi === "hapus_konten" ? mejaLaporan(laporan) : undefined;
+    if (meja) {
+      const notifikasiId = crypto.randomUUID();
+      ubahMeja(meja.detail.id, current => batalkanMejaOlehOwnerContoh(current, "Meja dibatalkan oleh Owner Grup setelah peninjauan laporan.", sekarang, notifikasiId));
+    }
+    if (aksi === "bekukan") {
+      for (const item of semuaMeja.filter(item => item.grup.id === grupId && item.detail.status === "terjadwal")) {
+        ubahMeja(item.detail.id, current => keluarkanPesertaTerjadwal(current, laporan.penanggungJawab.id));
+      }
+    }
     onUpdate(current => ({
       ...current,
       laporan: current.laporan.map(item => item.id === laporan.id ? { ...item, tindakan: aksi, status: "selesai" } : item),
-      rak: aksi === "hapus_konten" ? current.rak.filter(item => item.id !== laporan.targetId) : current.rak,
+      rak: aksi === "hapus_konten" && laporan.targetJenis === "rak_item" ? current.rak.filter(item => item.id !== laporan.targetId) : current.rak,
       pembekuan: aksi === "bekukan"
         ? [...current.pembekuan.filter(item => item.profil.id !== pembekuan.profil.id), pembekuan]
         : current.pembekuan,
@@ -185,15 +229,17 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
         <div className={styles.panelBody}>
           {status && <p role="status" className={styles.feedback}>{status}</p>}
           {!group.laporan.length && <p>Belum ada laporan.</p>}
-          {group.laporan.map(item => (
+          {[...group.laporan].sort((a, b) => Number(a.status === "selesai") - Number(b.status === "selesai") || b.dibuatAt.localeCompare(a.dibuatAt)).map(item => (
             <article key={item.id} className={styles.entry}>
               <h3>{item.targetLabel}</h3>
-              <p>Alasan: {item.alasan.replaceAll("_", " ")} · Pelapor @{item.pelapor.username}</p>
+              <p>{labelAlasan[item.alasan]} · Pelapor @{item.pelapor.username}</p>
               {item.detail && <p>{item.detail}</p>}
               {item.tindakan ? <p className={styles.feedback}>{tindakanLabel[item.tindakan]}</p> : (
                 konfirmasi?.id === item.id ? (
                   <>
-                    <p>{konfirmasi.aksi === "bekukan" ? `Bekukan @${item.penanggungJawab.username} selama ${PEMBEKUAN_HARI} hari di grup ini?` : "Hapus materi ini dari Rak grup?"}</p>
+                    <p>{konfirmasi.aksi === "bekukan"
+                      ? `Bekukan @${item.penanggungJawab.username} selama ${PEMBEKUAN_HARI} hari di grup ini?`
+                      : item.targetJenis === "meja" ? "Batalkan Meja yang dilaporkan?" : "Hapus materi ini dari Rak grup?"}</p>
                     <div className={styles.actions}>
                       <button type="button" className={styles.danger} onClick={() => tindak(item, konfirmasi.aksi)}>Konfirmasi tindakan</button>
                       <button type="button" className={styles.secondary} onClick={() => setKonfirmasi(null)}>Batal</button>
@@ -202,9 +248,10 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
                 ) : (
                   <div className={styles.actions}>
                     <button type="button" className={styles.secondary} onClick={() => tindak(item, "abaikan")}>Abaikan</button>
-                    {item.targetJenis === "rak_item" && <button type="button" className={styles.secondary}
+                    {bisaHapus(item) && <button type="button" className={styles.secondary}
                       onClick={() => setKonfirmasi({ id: item.id, aksi: "hapus_konten" })}>Hapus konten</button>}
-                    <button type="button" className={styles.danger} onClick={() => setKonfirmasi({ id: item.id, aksi: "bekukan" })}>Bekukan {PEMBEKUAN_HARI} hari</button>
+                    {item.penanggungJawab.id !== group.detail.owner.id &&
+                      <button type="button" className={styles.danger} onClick={() => setKonfirmasi({ id: item.id, aksi: "bekukan" })}>Bekukan {PEMBEKUAN_HARI} hari</button>}
                   </div>
                 )
               )}
@@ -215,11 +262,11 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
       <section className="retro-panel" aria-labelledby="grup-beku-title">
         <h2 id="grup-beku-title" className="panel-title">Pembekuan aktif</h2>
         <div className={styles.panelBody}>
-          {!group.pembekuan.length && <p>Belum ada anggota yang dibekukan.</p>}
-          {group.pembekuan.map(item => (
+          {!pembekuanAktif.length && <p>Belum ada anggota yang dibekukan.</p>}
+          {pembekuanAktif.map(item => (
             <article key={item.id} className={styles.entry}>
               <h3>{item.profil.nama}</h3>
-              <p>Sampai {new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(new Date(item.sampai))}</p>
+              <p>Sampai {formatPembekuan.format(new Date(item.sampai))} WIB</p>
               <button type="button" className={styles.secondary} onClick={() => {
                 onUpdate(current => ({ ...current, pembekuan: current.pembekuan.filter(entry => entry.id !== item.id) }));
                 setStatus("Pembekuan dicabut pada pratinjau.");
@@ -232,14 +279,16 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
   );
 }
 
-export function UndanganPanel({ kode }: { kode: string }) {
+export function UndanganPanel({ kode, onOpen }: { kode: string; onOpen: () => void }) {
   const [status, setStatus] = useState("");
-  async function salin() {
+  const path = `/grup?undangan=${encodeURIComponent(kode)}`;
+  async function salin(link: boolean) {
+    const nilai = link ? new URL(path, window.location.origin).href : kode;
     try {
-      await navigator.clipboard.writeText(kode);
-      setStatus("Kode undangan disalin.");
+      await navigator.clipboard.writeText(nilai);
+      setStatus(`${link ? "Link" : "Kode"} undangan disalin.`);
     } catch {
-      setStatus("Pilih kode di atas untuk menyalinnya.");
+      setStatus(link ? nilai : "Pilih kode di atas untuk menyalinnya.");
     }
   }
   return (
@@ -249,8 +298,12 @@ export function UndanganPanel({ kode }: { kode: string }) {
         <label className={styles.field}>Kode undangan contoh
           <input readOnly value={kode} onFocus={event => event.currentTarget.select()} />
         </label>
-        <p>Teman bisa memakai kode ini di form Gabung dengan kode.</p>
-        <button type="button" className={styles.primary} onClick={salin}>Salin kode</button>
+        <p>Bagikan link undangan atau berikan kode untuk diisi di halaman Grup.</p>
+        <div className={styles.actions}>
+          <button type="button" className={styles.primary} onClick={() => salin(true)}>Salin link</button>
+          <button type="button" className={styles.secondary} onClick={() => salin(false)}>Salin kode</button>
+          <Link className={styles.inline} href={path} onNavigate={onOpen}>Buka link undangan</Link>
+        </div>
         {status && <p role="status" className={styles.feedback}>{status}</p>}
       </div>
     </section>

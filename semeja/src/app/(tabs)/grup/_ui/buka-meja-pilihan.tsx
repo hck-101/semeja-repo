@@ -1,10 +1,11 @@
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import type { ProfilRingkas } from "@/contracts/akun";
+import { AktivitasRundown } from "@/contracts/enums";
 import type { GrupDetail } from "@/contracts/grup";
-import { SegmenRencana, type SegmenRencana as Segmen } from "@/contracts/meja";
+import { SegmenRencana } from "@/contracts/meja";
 import type { Tempat } from "@/contracts/tempat";
-import { labelAktivitas } from "../../_meja/jadwal-meja";
+import { butuhTopikChallenge, labelAktivitas, type SegmenDraft } from "../../_meja/jadwal-meja";
 import { pilihanTempatContoh } from "../../_meja/meja-contoh";
 import styles from "./buka-meja.module.css";
 
@@ -130,8 +131,10 @@ export function PilihCohost({ anggota, cohost, onPilih }: {
   );
 }
 
-export function EditSegmen({ awal, onSimpan }: { awal: Segmen | null; onSimpan: (segmen: Segmen) => void }) {
+export function EditSegmen({ kontenTerkunci, onSimpan }: { kontenTerkunci: boolean; onSimpan: (segmen: Omit<SegmenDraft, "id">) => void }) {
   const [error, setError] = useState("");
+  const [aktivitas, setAktivitas] = useState<AktivitasRundown>("diskusi");
+  const challenge = butuhTopikChallenge(aktivitas);
 
   function simpan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -145,7 +148,12 @@ export function EditSegmen({ awal, onSimpan }: { awal: Segmen | null; onSimpan: 
       setError("Pilih aktivitas dan durasi antara 5 dan 240 menit.");
       return;
     }
-    onSimpan(result.data);
+    const topik = challenge ? String(data.get("topik") ?? "").trim() : null;
+    if (challenge && !topik) {
+      setError("Isi Topik Challenge untuk segmen ini.");
+      return;
+    }
+    onSimpan({ ...result.data, topik });
   }
 
   return (
@@ -153,18 +161,26 @@ export function EditSegmen({ awal, onSimpan }: { awal: Segmen | null; onSimpan: 
       <div className={styles.pair}>
         <label className={styles.field}>
           Jenis segmen
-          <select name="aktivitas" defaultValue={awal?.aktivitas ?? "diskusi"}>
+          <select name="aktivitas" value={aktivitas} onChange={event => setAktivitas(AktivitasRundown.parse(event.target.value))}>
             {Object.entries(labelAktivitas).map(([id, nama]) => <option key={id} value={id}>{nama}</option>)}
           </select>
         </label>
         <label className={styles.field}>
           Durasi (menit)
-          <input type="number" name="durasi" required min={5} max={240} defaultValue={awal?.durasiRencanaMenit ?? 30} />
+          <input type="number" name="durasi" required min={5} max={240} defaultValue={30} />
         </label>
       </div>
+      {challenge && (
+        <>
+          <label className={styles.field}>Topik Challenge
+            <input name="topik" required maxLength={120} placeholder="Refleksi latihan speaking" />
+          </label>
+          {kontenTerkunci && <p className={styles.summary}>Konten sudah terkunci. Segmen tambahan berjalan sebagai timer biasa.</p>}
+        </>
+      )}
       <label className={styles.field}>
         Catatan <span className={styles.hint}>Opsional</span>
-        <textarea name="catatan" rows={3} maxLength={200} defaultValue={awal?.catatan ?? ""} />
+        <textarea name="catatan" rows={3} maxLength={200} />
       </label>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       <button type="submit" className={styles.primary}>Simpan segmen</button>

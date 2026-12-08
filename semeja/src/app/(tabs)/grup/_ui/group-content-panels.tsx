@@ -7,16 +7,8 @@ import { MintaUploadBody, RAK_MIME_DIIZINKAN, TambahLinkBody, type Leaderboard }
 import { akunContoh, type GrupPreviewData, type MateriGrup } from "./group-data";
 import type { UpdateGrup } from "./group-owner-panels";
 import styles from "./group.module.css";
-
-function tipeMateri(item: MateriGrup) {
-  if (item.jenis === "link") return "Tautan";
-  return item.mime === "application/pdf" ? "PDF" : "File";
-}
-
-function ukuranMateri(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
+import { LaporkanTarget } from "./moderasi-actions";
+import { MateriPreview, tipeMateri, ukuranMateri } from "./materi-preview";
 
 export function RakPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate: UpdateGrup }) {
   const [dibuka, setDibuka] = useState<string | null>(null);
@@ -30,8 +22,8 @@ export function RakPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const judul = String(values.get("judul") ?? "").trim();
-    if (!judul) {
-      setError("Isi judul materi sebelum menyimpan.");
+    if (!judul || judul.length > 100) {
+      setError("Isi judul materi dengan 1–100 karakter.");
       return;
     }
 
@@ -46,41 +38,21 @@ export function RakPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate
       item = { ...base, jenis, url: result.data.url, mime: null, ukuranByte: null };
     } else {
       const file = values.get("file");
-      const result = file instanceof File && MintaUploadBody.safeParse({ namaFile: file.name, mime: file.type, ukuran: file.size });
-      if (!result || !result.success) {
+      const result = file instanceof File ? MintaUploadBody.safeParse({ namaFile: file.name, mime: file.type, ukuran: file.size }) : null;
+      if (!(file instanceof File) || !result?.success) {
         setError("Pilih file PDF, gambar, atau dokumen yang didukung, maksimal 10 MB.");
         return;
       }
-      item = { ...base, jenis: "file", url: null, mime: result.data.mime, ukuranByte: result.data.ukuran };
+      item = { ...base, jenis: "file", url: null, mime: result.data.mime, ukuranByte: result.data.ukuran, file };
     }
 
     onUpdate(current => ({ ...current, rak: [...current.rak, item] }));
     setJenis(null);
     setError("");
-    setStatus("Materi ditambahkan ke Rak contoh.");
+    setStatus("Materi ditambahkan ke Rak.");
   }
 
-  if (materi) {
-    const alamat = materi.url ?? materi.fileUrl;
-    return (
-      <section className="retro-panel" aria-labelledby="grup-baca-materi-title">
-        <h2 id="grup-baca-materi-title" className="panel-title">Baca materi</h2>
-        <div className={styles.panelBody}>
-          <div className={styles.document}>
-            <span aria-hidden="true">▤</span>
-            <h3>{materi.judul}</h3>
-            <p>{tipeMateri(materi)}{materi.ukuranByte && ` · ${ukuranMateri(materi.ukuranByte)}`}</p>
-          </div>
-          <p>Diunggah oleh @{materi.uploader.username}.</p>
-          {!alamat && <p>Ini adalah tampilan pratinjau file Rak.</p>}
-          <div className={styles.actions}>
-            {alamat && <a className={styles.primary} href={alamat} target="_blank" rel="noreferrer">Buka {materi.jenis === "link" ? "tautan" : "file"}</a>}
-            <button type="button" className={styles.secondary} onClick={() => setDibuka(null)}>Kembali ke Rak</button>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  if (materi) return <MateriPreview materi={materi} kembali="Kembali ke Rak" onBack={() => setDibuka(null)} />;
 
   return (
     <section className="retro-panel" aria-labelledby="grup-rak-title">
@@ -117,6 +89,11 @@ export function RakPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate
                 <span><strong>{item.judul}</strong><small>{tipeMateri(item)}{item.ukuranByte && ` · ${ukuranMateri(item.ukuranByte)}`} · @{item.uploader.username}</small></span>
                 <span aria-hidden="true">›</span>
               </button>
+              <div>
+                <LaporkanTarget grupId={group.detail.id} target={{
+                  targetJenis: "rak_item", targetId: item.id, targetLabel: item.judul, penanggungJawab: item.uploader,
+                }} />
+              </div>
               {(group.detail.saya.peran === "owner" || item.uploader.id === akunContoh.id) && (
                 hapus === item.id ? (
                   <div className={styles.actions}>

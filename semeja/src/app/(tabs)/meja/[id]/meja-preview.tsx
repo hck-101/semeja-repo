@@ -4,11 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { MejaDetail } from "@/contracts/meja";
+import { ChallengeEditor } from "../../_meja/challenge-editor";
 import { formatJamMeja as jam, labelAktivitas } from "../../_meja/jadwal-meja";
+import { lokasiUntukPengunjung, type MejaDetailPreview } from "../../_meja/meja-contoh";
 import { useMejaPreview } from "../../_meja/meja-preview-store";
-import { bisaKelolaMeja, checkinMejaContoh, gabungMejaContoh, mejaBerakhir } from "../../_meja/jalankan-meja";
+import { bisaKelolaMeja, checkinMejaContoh, gabungMejaContoh, jumlahHadirPratinjau, mejaBerakhir } from "../../_meja/jalankan-meja";
 import { QrHostPreview, ScannerQrPreview } from "../../_meja/qr-preview";
 import { RundownMejaPreview } from "../../_meja/rundown-meja-preview";
+import { StatusKontenChallenge } from "../../_meja/status-konten-challenge";
+import { useWaktuMeja } from "../../_meja/use-waktu-meja";
+import { formatPembekuan, mejaDiblokir, pembekuanSaya, useGrupPreview } from "../../grup/_ui/grup-preview-store";
+import { BlokirAkun, LaporkanTarget } from "../../grup/_ui/moderasi-actions";
+import { MateriPreview, tipeMateri } from "../../grup/_ui/materi-preview";
+import { EditMejaForm } from "../../grup/_ui/buka-meja-form";
 import styles from "./meja.module.css";
 
 const labelStatus: Record<MejaDetail["status"], string> = {
@@ -36,22 +44,37 @@ export function MejaTerbitPreview({ id }: { id: string }) {
   );
 }
 
-export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail; bisaCheckin: boolean }) {
+export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailPreview; bisaCheckin: boolean }) {
   const { semuaMeja, ubahMeja } = useMejaPreview();
+  const { groups, diblokir, gabungGrup } = useGrupPreview();
+  const waktu = useWaktuMeja();
   const sesi = semuaMeja.find((item) => item.detail.id === mejaAwal.id);
   const meja = sesi?.detail ?? mejaAwal;
+  const jumlahHadir = sesi ? jumlahHadirPratinjau(sesi) : meja.jumlahHadir;
   const gabung = meja.saya.sudahGabung;
   const hadir = Boolean(meja.saya.checkinAt);
   const berakhir = mejaBerakhir(meja.status);
   const sedangJalan = !berakhir && meja.status !== "terjadwal";
-  const bolehCheckin = bisaCheckin || sedangJalan;
-  const [layar, setLayar] = useState<"detail" | "scan" | "qr-host" | "rundown">("detail");
+  const bolehCheckin = (sesi?.hariIni ?? bisaCheckin) || sedangJalan;
+  const [layar, setLayar] = useState<"detail" | "scan" | "qr-host" | "rundown" | "edit">("detail");
+  const [disimpan, setDisimpan] = useState(false);
+  const [segmenEditor, setSegmenEditor] = useState<string | null>(null);
+  const [materiId, setMateriId] = useState<string | null>(null);
   const judulDetail = useRef<HTMLHeadingElement>(null);
   const pernahBukaQr = useRef(false);
   const kelolaKehadiran = bisaKelolaMeja(meja);
-  const lokasiPersis = meja.lokasi.tingkat === "persis" ? meja.lokasi.tempat : null;
   const privat = meja.grup.visibilitas === "privat";
-  const bisaGabung = Boolean(lokasiPersis) && (!privat || meja.keanggotaan.isAnggota);
+  const grup = groups.find(item => item.detail.id === meja.grup.id);
+  const anggota = grup?.detail.saya.isAnggota ?? meja.keanggotaan.isAnggota;
+  const materi = anggota
+    ? grup?.rak.filter(item => meja.materi.some(lampiran => lampiran.id === item.id)) ?? meja.materi
+    : [];
+  const materiDibuka = materi.find(item => item.id === materiId);
+  const lokasi = privat && !anggota ? lokasiUntukPengunjung(meja.lokasi) : meja.lokasi;
+  const lokasiPersis = lokasi.tingkat === "persis" ? lokasi.tempat : null;
+  const dibekukanSampai = pembekuanSaya(grup, waktu, meja.keanggotaan.dibekukanSampai);
+  const bisaGabung = Boolean(lokasiPersis) && (!privat || anggota);
+  const bisaEdit = Boolean(sesi && kelolaKehadiran && lokasiPersis && meja.status === "terjadwal");
 
 
   useEffect(() => {
@@ -62,20 +85,52 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
     }
   }, [layar]);
 
+  if (mejaDiblokir(meja, diblokir)) {
+    return (
+      <div className={styles.page}>
+        <h1 className="page-title">Meja tidak ditemukan</h1>
+        <Link className={styles.back} href="/peta">← Kembali ke Peta</Link>
+      </div>
+    );
+  }
+
+  if (materiDibuka) {
+    return (
+      <div className={styles.page}>
+        <MateriPreview materi={materiDibuka} kembali="Kembali ke detail Meja" onBack={() => {
+          setMateriId(null);
+          requestAnimationFrame(() => judulDetail.current?.focus());
+        }} />
+      </div>
+    );
+  }
+
+  if (segmenEditor && kelolaKehadiran) {
+    return <ChallengeEditor key={segmenEditor} mejaId={meja.id} segmenId={segmenEditor} onBack={() => setSegmenEditor(null)} />;
+  }
+
+  if (layar === "edit" && sesi && bisaEdit) {
+    return <EditMejaForm meja={sesi} onBack={() => setLayar("detail")} onSimpan={() => {
+      setDisimpan(true);
+      setLayar("detail");
+    }} />;
+  }
+
   if (layar === "qr-host" && kelolaKehadiran) {
-    return <QrHostPreview topik={meja.topik} onBack={() => setLayar("detail")} />;
+    return <QrHostPreview mejaId={meja.id} topik={meja.topik} onBack={() => setLayar("detail")} />;
   }
 
   if (layar === "rundown") {
     return <RundownMejaPreview id={meja.id} onBack={() => setLayar("detail")} />;
   }
 
-  if (layar === "scan" && !berakhir) {
+  if (layar === "scan" && !berakhir && !dibekukanSampai) {
     return <ScannerQrPreview
       topik={meja.topik}
       onBack={() => setLayar("detail")}
       onSuccess={() => {
         const now = new Date();
+        if (pembekuanSaya(grup, now.getTime(), meja.keanggotaan.dibekukanSampai)) return;
         ubahMeja(meja.id, (current) => checkinMejaContoh(current, now));
         setLayar("detail");
       }}
@@ -93,7 +148,7 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
           <span className={privat ? styles.tagPrivate : styles.tagPublic}>{privat ? "Privat" : "Publik"}</span>
           <span>{labelStatus[meja.status]}</span>
         </div>
-        <p>Host {meja.host.nama}{meja.cohost && ` · Co-host ${meja.cohost.nama}`} · {meja.jumlahGabung} bergabung · {meja.jumlahHadir} hadir</p>
+        <p>Host {meja.host.nama}{meja.cohost && ` · Co-host ${meja.cohost.nama}`} · {meja.jumlahGabung} bergabung · {jumlahHadir} hadir</p>
       </header>
 
       <div className={styles.columns}>
@@ -119,7 +174,7 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
                 </>
               ) : (
                 <>
-                  <p className={styles.place}>{meja.lokasi.tingkat === "area" && meja.lokasi.area.label}</p>
+                  <p className={styles.place}>{lokasi.tingkat === "area" && lokasi.area.label}</p>
                   <p>Alamat dan patokan tersedia untuk anggota Grup.</p>
                 </>
               )}
@@ -135,7 +190,11 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
                     <time dateTime={segmen.mulaiRencana}>{jam.format(new Date(segmen.mulaiRencana))}</time>
                     <div>
                       <strong>{labelAktivitas[segmen.aktivitas]}</strong>
+                      {segmen.topik && <p>{segmen.topik}</p>}
                       {segmen.catatan && <p>{segmen.catatan}</p>}
+                      {sesi && kelolaKehadiran && (
+                        <StatusKontenChallenge meja={meja} segmen={segmen} waktu={waktu} onOpen={() => setSegmenEditor(segmen.id)} />
+                      )}
                     </div>
                     <span>{segmen.durasiRencanaMenit} mnt</span>
                   </li>
@@ -143,15 +202,16 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
               </ol>
             </section>
           )}
-          {meja.materi.length > 0 && (
+          {materi.length > 0 && (
             <section className="retro-panel" aria-labelledby="judul-materi-meja">
               <h2 id="judul-materi-meja" className="panel-title">Materi Meja</h2>
-              <ul className={styles.panelBody}>
-                {meja.materi.map((item) => (
+              <ul className={`${styles.panelBody} ${styles.materiList}`}>
+                {materi.map((item) => (
                   <li key={item.id}>
-                    {item.url || item.fileUrl ? (
-                      <a href={item.url ?? item.fileUrl ?? undefined} className={styles.materialLink} target="_blank" rel="noreferrer">{item.judul}</a>
-                    ) : item.judul}
+                    <button type="button" className={styles.materiLink} onClick={() => setMateriId(item.id)}>
+                      <strong>{item.judul}</strong>
+                      <small>{tipeMateri(item)}</small>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -167,9 +227,13 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
                 <p className={styles.feedback}>{meja.status === "dibatalkan" ? sesi?.alasanBatal || "Meja ini dibatalkan." : "Sesi Meja sudah selesai."}</p>
                 {bisaGabung && <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>}
               </>
+            ) : dibekukanSampai ? (
+              <p className={styles.feedback} role="status">Kamu dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Gabung dan check-in tersedia setelah pembekuan berakhir.</p>
             ) : kelolaKehadiran ? (
               <>
                 <p className={styles.feedback}>Kamu adalah {meja.saya.isHost ? "Host" : "co-host"} Meja ini.</p>
+                {disimpan && <p className={styles.feedback} role="status">Perubahan Meja disimpan.</p>}
+                {bisaEdit && <button type="button" className={styles.secondary} onClick={() => { setDisimpan(false); setLayar("edit"); }}>Edit Meja</button>}
                 <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>Buka rundown Host</button>
                 <button type="button" className={styles.secondary} onClick={() => setLayar("qr-host")}>QR kedatangan</button>
               </>
@@ -179,9 +243,11 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
                   <p className={styles.feedback} role="status">
                     {meja.saya.pulangAt ? "Kamu sudah pulang duluan." : <><strong>Check-in berhasil.</strong> Kehadiranmu tercatat di Meja ini.</>}
                   </p>
-                  {sedangJalan && <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>
-                    {meja.saya.pulangAt ? "Lihat catatan waktuku" : "Ikuti rundown"}
-                  </button>}
+                  {sedangJalan ? (
+                    <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>
+                      {meja.saya.pulangAt ? "Lihat catatan waktuku" : "Masuk Meja Berlangsung"}
+                    </button>
+                  ) : <p>Menunggu Host memulai Meja.</p>}
                 </>
               ) : gabung ? (
                 <>
@@ -193,8 +259,12 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
                 </>
               ) : (
                 <>
-                  <p>{meja.keanggotaan.isAnggota ? "Gabung untuk ikut sesi dan check-in saat tiba." : "Gabung Meja ini sekaligus menjadi anggota Grup publiknya."}</p>
-                  <button type="button" className={styles.primary} onClick={() => ubahMeja(meja.id, (current) => gabungMejaContoh(current, true))}>Gabung Meja</button>
+                  <p>{anggota ? "Gabung untuk ikut sesi dan check-in saat tiba." : "Gabung Meja ini sekaligus menjadi anggota Grup publiknya."}</p>
+                  <button type="button" className={styles.primary} onClick={() => {
+                    if (pembekuanSaya(grup, Date.now(), meja.keanggotaan.dibekukanSampai)) return;
+                    ubahMeja(meja.id, current => gabungMejaContoh(current, true));
+                    if (!privat && !anggota) gabungGrup(meja.grup.id);
+                  }}>Gabung Meja</button>
                 </>
               )
             ) : (
@@ -206,6 +276,17 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetail;
           </div>
         </section>
       </div>
+      {!meja.saya.isHost && (
+        <section className="retro-panel" aria-labelledby="judul-moderasi-meja">
+          <h2 id="judul-moderasi-meja" className="panel-title">Keamanan</h2>
+          <div className={styles.panelBody}>
+            <BlokirAkun profil={meja.host} />
+            <LaporkanTarget grupId={meja.grup.id} target={{
+              targetJenis: "meja", targetId: meja.id, targetLabel: meja.topik, penanggungJawab: meja.host,
+            }} />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

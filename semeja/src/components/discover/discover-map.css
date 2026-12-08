@@ -583,10 +583,11 @@
   border-bottom: 2px solid var(--map-line);
   background: var(--map-lavender);
   padding: 9px 11px;
+  cursor: pointer;
 }
 
 .discover-map__group-heading h2,
-.discover-map__group-heading p {
+.discover-map__group-heading span {
   margin: 0;
 }
 
@@ -599,10 +600,18 @@
   white-space: nowrap;
 }
 
-.discover-map__group-heading p {
-  flex: 0 0 auto;
+.discover-map__group-heading span {
+  margin-inline-start: auto;
   font-size: 9px;
   font-weight: 800;
+}
+
+.discover-map__group-heading::after {
+  content: "▸" / "";
+}
+
+.discover-map__group-section[open] > .discover-map__group-heading::after {
+  content: "▾" / "";
 }
 
 .discover-map__list-cards {

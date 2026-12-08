@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { bisaKelolaMeja, jumlahHadirPratinjau, masukPesertaDemo, mejaBerakhir } from "./jalankan-meja";
+import { useMejaPreview } from "./meja-preview-store";
 import styles from "./qr-meja.module.css";
 
 type QrProps = { topik: string; onBack: () => void };
@@ -43,19 +45,30 @@ export function ScannerQrPreview({ topik, onBack, onSuccess }: QrProps & { onSuc
   );
 }
 
-export function QrHostPreview({ topik, onBack }: QrProps) {
+export function QrHostPreview({ mejaId, topik, onBack }: QrProps & { mejaId: string }) {
+  const { semuaMeja, ubahMeja } = useMejaPreview();
   const [mencoba, setMencoba] = useState(false);
-  const [berhasil, setBerhasil] = useState(false);
   const judul = useRef<HTMLHeadingElement>(null);
+  const meja = semuaMeja.find(item => item.detail.id === mejaId);
 
   useEffect(() => {
     if (!mencoba) judul.current?.focus();
   }, [mencoba]);
 
+  if (!meja || !bisaKelolaMeja(meja.detail) || mejaBerakhir(meja.detail.status)) {
+    return <button className={styles.back} type="button" onClick={onBack}>← Kembali ke Meja</button>;
+  }
+
+  const berhasil = Boolean(meja.pesertaDemo?.checkinAt);
+
   if (mencoba) {
     return <ScannerQrPreview topik={topik}
       onBack={() => setMencoba(false)}
-      onSuccess={() => { setBerhasil(true); setMencoba(false); }}
+      onSuccess={() => {
+        const waktu = new Date();
+        ubahMeja(mejaId, current => masukPesertaDemo(current, waktu));
+        setMencoba(false);
+      }}
     />;
   }
 
@@ -70,8 +83,10 @@ export function QrHostPreview({ topik, onBack }: QrProps) {
           <Image src="/qr-checkin-demo.png" width={330} height={330} className={styles.qr} unoptimized alt="Kode QR demo untuk check-in" />
           <p><strong>QR demo</strong></p>
           <p>Tampilkan kode ini saat peserta tiba di lokasi Meja.</p>
-          {berhasil && <p className={styles.feedback} role="status">Check-in percobaan berhasil.</p>}
-          <button type="button" className={styles.primary} onClick={() => { setBerhasil(false); setMencoba(true); }}>Coba sebagai peserta</button>
+          <p>{jumlahHadirPratinjau(meja)} orang check-in</p>
+          {berhasil
+            ? <p className={styles.feedback} role="status">Peserta demo sudah check-in.</p>
+            : <button type="button" className={styles.primary} onClick={() => setMencoba(true)}>Coba sebagai peserta</button>}
         </div>
       </section>
     </div>

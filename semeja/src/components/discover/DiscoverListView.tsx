@@ -96,11 +96,11 @@ export function DiscoverListView({
   return (
     <div className="discover-map__list-content" aria-live="polite">
       {data.data.map(({ grup, meja }) => (
-        <section className="discover-map__group-section" key={grup.id}>
-          <header className="discover-map__group-heading">
+        <details className="discover-map__group-section" key={grup.id} open>
+          <summary className="discover-map__group-heading">
             <h2>{grup.nama}</h2>
-            <p>{grup.visibilitas === "publik" ? "Publik" : "Privat"} · {grup.jumlahAnggota} anggota</p>
-          </header>
+            <span>{grup.visibilitas === "publik" ? "Publik" : "Privat"} · {grup.jumlahAnggota} anggota</span>
+          </summary>
           <ul className="discover-map__list-cards">
             {meja.map((item) => {
               const distance = distanceLabel(item.jarakMeter, item.jarakPerkiraan);
@@ -129,7 +129,7 @@ export function DiscoverListView({
               );
             })}
           </ul>
-        </section>
+        </details>
       ))}
       {moreMessage && <p className="discover-map__list-more-error" role="alert">{moreMessage}</p>}
       {data.nextCursor && onLoadMore && (

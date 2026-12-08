@@ -1,7 +1,8 @@
 import { AKSI_SAH, detikMeja, detikPeserta, segmenBerikutnya, terapkanAksi } from "@/contracts/clock";
 import type { AksiJamMeja } from "@/contracts/enums";
-import type { MejaDetail, SegmenRencana } from "@/contracts/meja";
-import type { MejaContoh } from "./meja-contoh";
+import type { MejaDetail } from "@/contracts/meja";
+import type { SegmenDraft } from "./jadwal-meja";
+import type { MejaContoh, MejaDetailPreview } from "./meja-contoh";
 
 export function bisaKelolaMeja(meja: MejaDetail) {
   return meja.saya.isHost || meja.saya.isCohost;
@@ -11,7 +12,11 @@ export function mejaBerakhir(status: MejaDetail["status"]) {
   return status === "selesai" || status === "dibatalkan";
 }
 
-function simpanDetail(meja: MejaContoh, detail: MejaDetail): MejaContoh {
+export function jumlahHadirPratinjau(meja: MejaContoh) {
+  return meja.detail.jumlahHadir + Number(Boolean(meja.pesertaDemo?.checkinAt));
+}
+
+function simpanDetail(meja: MejaContoh, detail: MejaDetailPreview): MejaContoh {
   const { status, aktivitasSekarang, jumlahGabung, jumlahHadir, aktifTerakhirAt, selesaiRencana } = detail;
   return {
     ...meja, detail,
@@ -80,7 +85,7 @@ export function lewatiSegmenContoh(meja: MejaContoh, id: string) {
   });
 }
 
-export function tambahSegmenContoh(meja: MejaContoh, input: SegmenRencana, id: string) {
+export function tambahSegmenContoh(meja: MejaContoh, input: Omit<SegmenDraft, "id">, id: string) {
   const { detail } = meja;
   if (!bisaKelolaMeja(detail) || mejaBerakhir(detail.status)) return meja;
 
@@ -98,13 +103,32 @@ export function tambahSegmenContoh(meja: MejaContoh, input: SegmenRencana, id: s
 export function batalkanMejaContoh(meja: MejaContoh, alasan: string, now: Date, notifikasiBatalId: string) {
   const { detail } = meja;
   if (!detail.saya.isHost || detail.status !== "terjadwal") return meja;
+  return batalkanMejaOlehOwnerContoh(meja, alasan, now, notifikasiBatalId);
+}
+
+export function batalkanMejaOlehOwnerContoh(meja: MejaContoh, alasan: string, now: Date, notifikasiBatalId: string) {
+  const { detail } = meja;
+  if (mejaBerakhir(detail.status)) return meja;
+  const hasil = detail.status === "terjadwal" ? null : terapkanAksi(detail.jam, detail.segmen, "selesai", now);
+  const segmen = hasil ? detail.segmen.map((item, index) => ({ ...item, ...hasil.segmen[index] })) : detail.segmen;
   return simpanDetail({ ...meja, alasanBatal: alasan, notifikasiBatalId }, {
-    ...detail, status: "dibatalkan", jam: { ...detail.jam, status: "dibatalkan", selesaiAt: now.toISOString() },
+    ...detail, segmen, status: "dibatalkan", aktivitasSekarang: null,
+    jam: { ...detail.jam, ...hasil?.jam, status: "dibatalkan", selesaiAt: now.toISOString() },
+  });
+}
+
+export function keluarkanPesertaTerjadwal(meja: MejaContoh, profilId: string) {
+  const { detail } = meja;
+  if (detail.status !== "terjadwal" || !detail.peserta?.some(item => item.profil.id === profilId)) return meja;
+  return simpanDetail(meja, {
+    ...detail,
+    peserta: detail.peserta.filter(item => item.profil.id !== profilId),
+    jumlahGabung: Math.max(0, detail.jumlahGabung - 1),
   });
 }
 
 export function masukPesertaDemo(meja: MejaContoh, now: Date): MejaContoh {
-  if (!bisaKelolaMeja(meja.detail) || !meja.detail.jam.jamMulaiAt || mejaBerakhir(meja.detail.status) || meja.pesertaDemo) return meja;
+  if (!bisaKelolaMeja(meja.detail) || mejaBerakhir(meja.detail.status) || meja.pesertaDemo) return meja;
   return {
     ...meja,
     pesertaDemo: { checkinAt: now.toISOString(), mejaDetikSaatCheckin: detikMeja(meja.detail.jam, now) },

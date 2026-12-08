@@ -1,13 +1,17 @@
 import type { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
 import type { DaftarRespons, PetaRespons } from "@/contracts/discover";
+import type { LatLng } from "@/contracts/common";
 import type { AktivitasRundown, RentangWaktu } from "@/contracts/enums";
 import type { GrupRingkas, KeanggotaanSaya } from "@/contracts/grup";
 import type { MejaDetail, MejaRingkas, Segmen } from "@/contracts/meja";
 import type { Tempat } from "@/contracts/tempat";
+import { kartuDiskusiContoh, type KontenChallengeDisimpan, type TampilanChallenge } from "./challenge-preview-data";
 import type { QuizContoh } from "./quiz-meja-data";
 
 export type WaktuMeja = z.infer<typeof RentangWaktu>;
+export type SegmenMejaPreview = Segmen & { topik?: string | null };
+export type MejaDetailPreview = Omit<MejaDetail, "segmen"> & { segmen: SegmenMejaPreview[] };
 
 export const lokasiContoh = { lat: -6.2615, lng: 106.8106 };
 const tanggalContoh = "2026-12-12";
@@ -58,6 +62,26 @@ export const minatContoh = [
 
 export const areaContoh = ["Kebayoran Baru", "Mampang Prapatan", "Cilandak", "Tebet"];
 
+const pusatAreaContoh: Record<string, LatLng> = {
+  "Kebayoran Baru": areaBlokM.pusat,
+  "Mampang Prapatan": { lat: -6.249, lng: 106.821 },
+  Cilandak: { lat: -6.292, lng: 106.798 },
+  Tebet: { lat: -6.227, lng: 106.851 },
+};
+
+export function lokasiUntukPengunjung(lokasi: MejaRingkas["lokasi"]): MejaRingkas["lokasi"] {
+  if (lokasi.tingkat === "area") return lokasi;
+  const { kecamatan } = lokasi.tempat;
+  return {
+    tingkat: "area",
+    area: {
+      kecamatan,
+      label: kecamatan === areaBlokM.kecamatan ? areaBlokM.label : `Area ${kecamatan}`,
+      pusat: pusatAreaContoh[kecamatan] ?? lokasiContoh,
+    },
+  };
+}
+
 export const mejaId = {
   speaking: idContoh(4, 1),
   grammar: idContoh(4, 2),
@@ -81,13 +105,14 @@ type ContohInput = {
   lokasi: MejaRingkas["lokasi"];
   rundown: Jadwal[];
   gabung: number;
+  peserta?: MejaDetail["peserta"];
   hadir?: number;
   peran?: KeanggotaanSaya["peran"];
   patokan?: string;
   suasana?: string;
 };
 
-export function buatContoh({ id, grup, host, minat, topik, mulai, lokasi, rundown, gabung, hadir = 0, peran = null, patokan, suasana }: ContohInput) {
+export function buatContoh({ id, grup, host, minat, topik, mulai, lokasi, rundown, gabung, peserta = null, hadir = 0, peran = null, patokan, suasana }: ContohInput) {
   const mulaiRencana = new Date(mulai).toISOString();
   const aktif = hadir > 0;
   const status = aktif ? "berlangsung" : "terjadwal";
@@ -100,7 +125,8 @@ export function buatContoh({ id, grup, host, minat, topik, mulai, lokasi, rundow
       id: `${id.slice(0, -3)}${String(Number(id.slice(-3)) * 10 + index + 100)}`,
       urutan: index + 1, aktivitas, catatan, durasiRencanaMenit: menit,
       mulaiRencana: waktu, status: berjalan ? "berjalan" : "menunggu",
-      mulaiAt: berjalan ? waktu : null, selesaiAt: null, jedaDetik: 0, jumlahKonten: 0,
+      mulaiAt: berjalan ? waktu : null, selesaiAt: null, jedaDetik: 0,
+      jumlahKonten: aktivitas === "flashcard" ? kartuDiskusiContoh.length : 0,
     };
   });
   const ringkas: MejaRingkas = {
@@ -111,10 +137,10 @@ export function buatContoh({ id, grup, host, minat, topik, mulai, lokasi, rundow
     jumlahGabung: gabung, jumlahHadir: hadir, aktifTerakhirAt: null, lokasi,
   };
   const bolehLihatDetail = lokasi.tingkat === "persis";
-  const detail: MejaDetail = {
+  const detail: MejaDetailPreview = {
     ...ringkas, host, cohost: null, patokanTeks: bolehLihatDetail ? patokan ?? null : null,
     patokanFotoUrl: null, suasana: bolehLihatDetail ? suasana ?? null : null,
-    segmen: bolehLihatDetail ? segmen : [], materi: [], peserta: null,
+    segmen: bolehLihatDetail ? segmen : [], materi: [], peserta: bolehLihatDetail ? peserta : null,
     jam: {
       status, jamMulaiAt: aktif ? mulaiRencana : null, istirahatSejak: null,
       totalIstirahatDetik: 0, selesaiAt: null, segmenAktifId: aktif ? segmen[0]?.id ?? null : null,
@@ -123,7 +149,11 @@ export function buatContoh({ id, grup, host, minat, topik, mulai, lokasi, rundow
     saya: { isHost: false, isCohost: false, sudahGabung: false, checkinAt: null, pulangAt: null, mejaDetikSaatCheckin: null },
     keanggotaan: { isAnggota: peran !== null, peran, bolehBukaMeja: peran === "owner", permintaanPending: false, dibekukanSampai: null },
   };
-  return { grup, minat, ringkas, detail, hariIni: mulai.startsWith(tanggalContoh) };
+  const konten: Record<string, KontenChallengeDisimpan> = {};
+  for (const item of detail.segmen) {
+    if (item.aktivitas === "flashcard") konten[item.id] = { aktivitas: "flashcard", sumber: "manual", kartu: kartuDiskusiContoh };
+  }
+  return { grup, minat, ringkas, detail, konten, hariIni: mulai.startsWith(tanggalContoh) };
 }
 
 const rina = { id: idContoh(3, 11), username: "rina", nama: "Rina Pratiwi" };
@@ -134,6 +164,7 @@ export const mejaContoh = [
   buatContoh({
     id: mejaId.speaking, grup: english, host: rina, minat: "bahasa-inggris", topik: "Speaking practice",
     mulai: "2026-12-12T13:00:00+07:00", lokasi: kemang, gabung: 4, peran: "owner",
+    peserta: [{ profil: sari, checkinAt: null, pulangAt: null }],
     patokan: "Lantai 2, meja panjang dekat jendela. Cari buku catatan oranye.", suasana: "Santai dan terbuka untuk pemula",
     rundown: [
       { aktivitas: "flashcard", menit: 10, catatan: "Pemanasan kosakata" },
@@ -169,7 +200,9 @@ export const mejaContoh = [
   }),
 ];
 
-export type MejaContoh = ReturnType<typeof buatContoh> & {
+export type MejaContoh = Omit<ReturnType<typeof buatContoh>, "konten"> & {
+  konten?: Record<string, KontenChallengeDisimpan>;
+  tampilanChallenge?: Record<string, TampilanChallenge>;
   terbitAt?: string;
   alasanBatal?: string;
   notifikasiBatalId?: string;
@@ -182,16 +215,33 @@ export type MejaContoh = ReturnType<typeof buatContoh> & {
   pesertaDemo?: { checkinAt: string; mejaDetikSaatCheckin: number; pulangAt?: string; durasi?: number };
 };
 
-export function hasilContoh(waktu: WaktuMeja, minat: string[], area: string, semuaMeja: MejaContoh[]) {
+function jarakMeter(a: LatLng, b: LatLng) {
+  const radian = Math.PI / 180;
+  const selisihLat = Math.sin((b.lat - a.lat) * radian / 2);
+  const selisihLng = Math.sin((b.lng - a.lng) * radian / 2);
+  const h = selisihLat ** 2 + Math.cos(a.lat * radian) * Math.cos(b.lat * radian) * selisihLng ** 2;
+  return Math.round(12_742_000 * Math.asin(Math.sqrt(Math.min(1, h))));
+}
+
+export const radiusSekitarMeter = 5000;
+
+export function hasilContoh(waktu: WaktuMeja, minat: string[], area: string, semuaMeja: MejaContoh[], sekitar: LatLng | null) {
   const peta: PetaRespons = { titik: [], area: [] };
   const daftar: DaftarRespons = { data: [], nextCursor: null };
   let jumlah = 0;
 
-  for (const contoh of semuaMeja) {
+  const calon = semuaMeja.map(contoh => {
+    const { lokasi } = contoh.ringkas;
+    const koordinat = lokasi.tingkat === "persis" ? lokasi.tempat.lokasi : lokasi.area.pusat;
+    return { contoh, jarak: jarakMeter(sekitar ?? lokasiContoh, koordinat) };
+  }).sort((a, b) => a.jarak - b.jarak);
+
+  for (const { contoh, jarak } of calon) {
     const { ringkas, grup } = contoh;
     const { lokasi, status } = ringkas;
     const kecamatan = lokasi.tingkat === "persis" ? lokasi.tempat.kecamatan : lokasi.area.kecamatan;
     if (area && kecamatan !== area) continue;
+    if (sekitar && jarak > radiusSekitarMeter) continue;
     if (minat.length && !minat.includes(contoh.minat)) continue;
     if (status === "selesai" || status === "dibatalkan") continue;
     if (waktu === "hari_ini" && !contoh.hariIni && status === "terjadwal") continue;
@@ -218,7 +268,7 @@ export function hasilContoh(waktu: WaktuMeja, minat: string[], area: string, sem
       }
     }
 
-    const meja = { ...ringkas, jarakMeter: null, jarakPerkiraan: lokasi.tingkat === "area" };
+    const meja = { ...ringkas, jarakMeter: sekitar ? jarak : null, jarakPerkiraan: lokasi.tingkat === "area" };
     const kelompok = daftar.data.find((item) => item.grup.id === grup.id);
     if (kelompok) kelompok.meja.push(meja);
     else daftar.data.push({ grup, meja: [meja] });

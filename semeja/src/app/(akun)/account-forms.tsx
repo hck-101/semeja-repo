@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { BuatProfilBody, type Minat } from "@/contracts/akun";
+import { minatContoh } from "../(tabs)/_study/preview-data";
 import styles from "./account.module.css";
 
 type Credentials = { email: string; password: string };
@@ -176,13 +177,6 @@ export function DaftarForm({ minat, onSubmit }: { minat: Interest[]; onSubmit: (
     </form>
   );
 }
-
-const minatContoh: Interest[] = [
-  { id: "10000000-0000-4000-8000-000000000001", nama: "English" },
-  { id: "10000000-0000-4000-8000-000000000002", nama: "Matematika" },
-  { id: "10000000-0000-4000-8000-000000000003", nama: "UTBK" },
-  { id: "10000000-0000-4000-8000-000000000004", nama: "Desain UI" },
-];
 
 export function PratinjauMasukForm() {
   const router = useRouter();

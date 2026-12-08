@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { mejaContoh, type MejaContoh } from "./meja-contoh";
+import { RakItemRingkas } from "@/contracts/grup";
+import { daftarGrupContoh } from "../grup/_ui/group-data";
+import { mejaContoh, mejaId, type MejaContoh } from "./meja-contoh";
 import { mejaRiwayatContoh } from "./meja-riwayat-contoh";
 
 const MejaPreviewContext = createContext<{
@@ -12,7 +14,15 @@ const MejaPreviewContext = createContext<{
 } | null>(null);
 
 export function MejaPreviewProvider({ children }: { children: ReactNode }) {
-  const [semuaMeja, setSemuaMeja] = useState<MejaContoh[]>(() => [...mejaContoh, ...mejaRiwayatContoh]);
+  const [semuaMeja, setSemuaMeja] = useState<MejaContoh[]>(() => [
+    ...mejaContoh.map(meja => {
+      if (meja.detail.id !== mejaId.speaking) return meja;
+      const grup = daftarGrupContoh.find(item => item.detail.id === meja.grup.id);
+      const materi = grup?.rak.map(item => RakItemRingkas.parse(item)) ?? [];
+      return { ...meja, detail: { ...meja.detail, materi } };
+    }),
+    ...mejaRiwayatContoh,
+  ]);
   const mejaTerbit = useMemo(() => semuaMeja.filter((meja) => meja.detail.saya.isHost), [semuaMeja]);
 
   return (

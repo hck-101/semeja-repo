@@ -59,7 +59,10 @@ export function buatReviewContoh(sesi: MejaContoh, profil: ProfilRingkas, sebaga
       const quiz = sesi.quiz?.[item.id];
       if (!quiz || (item.status !== "selesai" && item.status !== "dilewati")) return [];
       const waktuPeserta = sebagaiPesertaDemo ? waktuDemo : waktuSaya;
-      return [{ segmenId: item.id, totalSoal: quiz.soal.length, skorSaya: waktuPeserta === null ? null : skorQuiz(quiz, sebagaiPesertaDemo) }];
+      return [{
+        segmenId: item.id, totalSoal: quiz.soal.length,
+        skorSaya: waktuPeserta === null || !item.mulaiAt ? null : skorQuiz(quiz, sebagaiPesertaDemo),
+      }];
     }) : [],
     pesertaHadir: [...pesertaHadir.values()],
     catatanHost: sesi.catatanHost || null,

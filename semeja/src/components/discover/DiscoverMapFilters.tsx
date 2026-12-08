@@ -12,6 +12,7 @@ type Props = {
   onWaktuChange: (waktu: WaktuFilter) => void;
   onToggleMinat: (id: string) => void;
   onLocate?: () => void;
+  locationActive?: boolean;
 };
 
 export function DiscoverMapFilters({
@@ -22,6 +23,7 @@ export function DiscoverMapFilters({
   onWaktuChange,
   onToggleMinat,
   onLocate,
+  locationActive,
 }: Props) {
   return (
     <div className="discover-map__filters">
@@ -74,9 +76,10 @@ export function DiscoverMapFilters({
           type="button"
           onClick={onLocate}
           disabled={isLocating}
+          aria-pressed={locationActive}
           className="discover-map__filter-control discover-map__locate"
         >
-          {isLocating ? "Mencari lokasi…" : "Lokasi saya"}
+          {isLocating ? "Mencari lokasi…" : "Sekitar saya"}
         </button>
       )}
     </div>

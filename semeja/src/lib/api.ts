@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { ERROR_STATUS, type ErrorCode } from "@/contracts";
 import { QueryTypes } from "sequelize";
@@ -28,7 +29,8 @@ export const handle =
     try {
       return await fn(req, ctx);
     } catch (e) {
-      if (e instanceof HttpError) return fail(e.code, e.message, e.fields);
+      unstable_rethrow(e); // error internal Next (mis. saat build) harus diteruskan, jangan jadi 500
+    if (e instanceof HttpError) return fail(e.code, e.message, e.fields);
       console.error(e);
       return fail("INTERNAL", "Terjadi kesalahan");
     }

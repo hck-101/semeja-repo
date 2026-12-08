@@ -204,10 +204,10 @@ export function hasilContoh(waktu: WaktuMeja, minat: string[], area: string, sem
     jumlah += 1;
 
     if (lokasi.tingkat === "persis") {
-      const { id: tempatId, nama, alamat, lokasi: koordinat } = lokasi.tempat;
+      const { id: tempatId, nama, lokasi: koordinat } = lokasi.tempat;
       const titik = peta.titik.find((item) => item.tempatId === tempatId);
       if (titik) titik.meja.push(ringkas);
-      else peta.titik.push({ tempatId, nama, alamat, lokasi: koordinat, meja: [ringkas] });
+      else peta.titik.push({ tempatId, nama, lokasi: koordinat, meja: [ringkas] });
     } else {
       const item = peta.area.find((item) => item.kecamatan === lokasi.area.kecamatan);
       if (item) {

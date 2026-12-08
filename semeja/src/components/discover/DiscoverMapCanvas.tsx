@@ -4,19 +4,20 @@ import { useEffect, useRef } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
-import "leaflet.markercluster";
-import type { AreaPeta, PetaRespons, TitikPeta } from "@/contracts/discover";
+import { MarkerClusterGroup } from "leaflet.markercluster";
+import type { PetaRespons } from "@/contracts/discover";
 import type { LatLng } from "@/contracts/common";
-import type { BatasPeta } from "./useDiscoverMap";
 import "./leaflet-map.css";
 
-type Bounds = BatasPeta;
+type Bounds = { swLat: number; swLng: number; neLat: number; neLng: number };
 type Props = {
   data: PetaRespons | null;
+  initialZoom?: number;
+  setupBasemap?: (map: L.Map, api: typeof L) => void;
   focusLocation: LatLng | null;
-  onBoundsChange: (bounds: Bounds) => void;
-  onSelectPlace: (point: TitikPeta) => void;
-  onSelectArea: (area: AreaPeta) => void;
+  onBoundsChange?: (bounds: Bounds) => void;
+  onSelectPlace: (point: PetaRespons["titik"][number]) => void;
+  onSelectArea: (area: PetaRespons["area"][number]) => void;
 };
 
 const DEFAULT_CENTER: LatLng = { lat: -6.2615, lng: 106.8106 };
@@ -48,10 +49,10 @@ function activateAreaOnKeyboard(event: KeyboardEvent, onSelect: () => void) {
   onSelect();
 }
 
-export default function DiscoverMapCanvas({ data, focusLocation, onBoundsChange, onSelectPlace, onSelectArea }: Props) {
+export default function DiscoverMapCanvas({ data, focusLocation, initialZoom = 12, setupBasemap, onBoundsChange, onSelectPlace, onSelectArea }: Props) {
   const elementRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const markerClusterRef = useRef<L.MarkerClusterGroup | null>(null);
+  const markerClusterRef = useRef<MarkerClusterGroup | null>(null);
   const areaLayerRef = useRef<L.LayerGroup | null>(null);
   const boundsCallbackRef = useRef(onBoundsChange);
   const placeCallbackRef = useRef(onSelectPlace);
@@ -67,26 +68,35 @@ export default function DiscoverMapCanvas({ data, focusLocation, onBoundsChange,
     const element = elementRef.current;
     if (!element) return;
 
-    const map = L.map(element, { center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], zoom: 12, zoomControl: false });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors",
-    }).addTo(map);
+    const map = L.map(element, { center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], zoom: initialZoom, minZoom: 10, maxZoom: 19, zoomControl: false });
+    if (setupBasemap) {
+      setupBasemap(map, L);
+    } else {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors",
+      }).addTo(map);
+    }
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
-    const clusters = L.markerClusterGroup({
+    const clusters = new MarkerClusterGroup({
       maxClusterRadius: 52,
+      clusterLabel: (cluster) => `${cluster.getChildCount()} titik tempat`,
       showCoverageOnHover: false,
       spiderfyOnMaxZoom: true,
     });
     const areaLayers = L.layerGroup();
-    clusters.addTo(map);
+    // MarkerCluster's declarations target Leaflet 2, but its runtime also supports Leaflet 1.
+    map.addLayer(clusters as unknown as L.Layer);
     areaLayers.addTo(map);
     mapRef.current = map;
     markerClusterRef.current = clusters;
     areaLayerRef.current = areaLayers;
 
-    const handleMoveEnd = () => emitBounds(map, boundsCallbackRef.current);
+    const handleMoveEnd = () => {
+      const callback = boundsCallbackRef.current;
+      if (callback) emitBounds(map, callback);
+    };
     map.on("moveend", handleMoveEnd);
     map.whenReady(handleMoveEnd);
 
@@ -97,7 +107,7 @@ export default function DiscoverMapCanvas({ data, focusLocation, onBoundsChange,
       markerClusterRef.current = null;
       areaLayerRef.current = null;
     };
-  }, []);
+  }, [initialZoom, setupBasemap]);
 
   useEffect(() => {
     const clusters = markerClusterRef.current;
@@ -108,19 +118,21 @@ export default function DiscoverMapCanvas({ data, focusLocation, onBoundsChange,
     if (!data) return;
 
     for (const point of data.titik) {
+      const label = `${point.nama}, ${point.meja.length} Meja`;
       const marker = L.marker([point.lokasi.lat, point.lokasi.lng], {
         icon: createCountIcon(point.meja.length),
-        title: `${point.nama}, ${point.meja.length} Meja`,
-        alt: `${point.nama}, ${point.meja.length} Meja`,
+        title: label,
+        alt: label,
         keyboard: true,
         riseOnHover: true,
       });
+      marker.on("add", () => marker.getElement()?.setAttribute("aria-label", label));
       marker.on("click", () => placeCallbackRef.current(point));
       clusters.addLayer(marker);
     }
 
     for (const area of data.area) {
-      const label = `Area ${area.kecamatan} · ${area.jumlahMeja} Meja privat`;
+      const label = `${area.label} · ${area.jumlahMeja} Meja privat`;
       const circle = L.circle([area.pusat.lat, area.pusat.lng], {
         radius: 420,
         color: "#5b4778",
@@ -131,7 +143,9 @@ export default function DiscoverMapCanvas({ data, focusLocation, onBoundsChange,
       });
       const selectArea = () => areaCallbackRef.current(area);
       circle.on("click", selectArea);
-      circle.bindTooltip(label, { permanent: true, direction: "center", className: "discover-area-label" });
+      const tooltip = document.createElement("span");
+      tooltip.textContent = area.label;
+      circle.bindTooltip(tooltip, { permanent: true, direction: "center", className: "discover-area-label" });
       areaLayers.addLayer(circle);
 
       const path = circle.getElement();
@@ -144,12 +158,12 @@ export default function DiscoverMapCanvas({ data, focusLocation, onBoundsChange,
         });
       }
     }
-  }, [data]);
+  }, [data, initialZoom, setupBasemap]);
 
   useEffect(() => {
     if (!focusLocation || !mapRef.current) return;
     mapRef.current.flyTo([focusLocation.lat, focusLocation.lng], 14, { duration: 0.6 });
-  }, [focusLocation]);
+  }, [focusLocation, initialZoom, setupBasemap]);
 
   return <div ref={elementRef} className="leaflet-map-canvas" role="application" aria-label="Peta lokasi Meja" />;
 }

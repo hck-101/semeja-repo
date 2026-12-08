@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { DiscoverPageClient } from "@/components/discover/DiscoverPageClient";
-
-export const metadata: Metadata = { title: "Peta" };
+import { PetaPreview } from "./peta-preview";
 
 export default function PetaPage() {
-  return <DiscoverPageClient />;
+  return <PetaPreview />;
 }

@@ -5,6 +5,7 @@ import { AktivitasRundown } from "@/contracts/enums";
 import type { GrupDetail } from "@/contracts/grup";
 import { SegmenRencana } from "@/contracts/meja";
 import type { Tempat } from "@/contracts/tempat";
+import { usePlacePicker } from "@/components/places/usePlacePicker";
 import { butuhTopikChallenge, labelAktivitas, type SegmenDraft } from "../../_meja/jadwal-meja";
 import { pilihanTempatContoh } from "../../_meja/meja-contoh";
 import styles from "./buka-meja.module.css";
@@ -47,11 +48,54 @@ export function PilihTempat({ visibilitas, terpilih, onPilih }: {
   );
 }
 
+// Pencarian tempat sungguhan lewat /api/places (hook Dev 4) dengan tampilan yang sama seperti PilihTempat
+export function CariTempat({ accessToken, visibilitas, terpilih, onPilih }: {
+  accessToken: string;
+  visibilitas: GrupDetail["visibilitas"];
+  terpilih: Tempat | null;
+  onPilih: (tempat: Tempat) => void;
+}) {
+  const picker = usePlacePicker({ accessToken, grupVisibilitas: visibilitas, hasValue: false, onChange: (tempat) => tempat && onPilih(tempat) });
+
+  return (
+    <div className={styles.body}>
+      {terpilih && <p className={styles.hint}>Lokasi sekarang: {terpilih.nama}</p>}
+      <label className={styles.field}>
+        Nama atau alamat
+        <input type="search" autoComplete="off" value={picker.query} onChange={(event) => picker.changeQuery(event.target.value)}
+          placeholder="Cari nama tempat atau alamat" aria-busy={picker.searchState === "loading" || picker.resolving} />
+      </label>
+      {visibilitas === "publik" && <p className={styles.hint}>Grup publik hanya bisa memakai tempat umum.</p>}
+      {picker.dariCache && <p className={styles.hint}>Kuota pencarian hari ini hampir habis; hasil diambil dari tempat yang pernah dipakai.</p>}
+      {picker.searchState === "loading" && <p role="status">Mencari tempat…</p>}
+      {picker.resolving && <p role="status">Memuat detail tempat…</p>}
+      {picker.message && (
+        <div className={styles.actions}>
+          <p role="alert" className={styles.error}>{picker.message}</p>
+          {picker.canRetry && <button type="button" className={styles.secondary} onClick={picker.retry}>Coba lagi</button>}
+        </div>
+      )}
+      {picker.suggestions.length > 0 && (
+        <div className={styles.choices} role="group" aria-label="Hasil pencarian tempat">
+          {picker.suggestions.map((item) => (
+            <button key={item.placeId} type="button" className={styles.choice} disabled={picker.resolving} onClick={() => picker.choosePlace(item)}>
+              <strong>{item.judul}</strong>
+              <span>{item.subjudul}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {picker.searchState === "success" && picker.suggestions.length === 0 && <p role="status">Tempat belum ditemukan. Coba kata kunci lain.</p>}
+    </div>
+  );
+}
+
 export type PatokanDraft = { teks: string; fotoUrl: string | null };
 
-export function IsiPatokan({ patokan, onSimpan }: {
+export function IsiPatokan({ patokan, onSimpan, bolehFoto = true }: {
   patokan: PatokanDraft;
   onSimpan: (value: PatokanDraft) => void;
+  bolehFoto?: boolean;
 }) {
   const [teks, setTeks] = useState(patokan.teks);
   const [foto, setFoto] = useState(patokan.fotoUrl);
@@ -85,13 +129,15 @@ export function IsiPatokan({ patokan, onSimpan }: {
           maxLength={200} rows={4} placeholder="Meja panjang dekat jendela, lantai 2"
         />
       </label>
-      <label className={styles.field}>
-        Foto patokan <span className={styles.hint}>Opsional</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={membaca} onChange={(event) => {
-          pilihFoto(event.target.files?.[0]);
-          event.target.value = "";
-        }} />
-      </label>
+      {bolehFoto ? (
+        <label className={styles.field}>
+          Foto patokan <span className={styles.hint}>Opsional</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={membaca} onChange={(event) => {
+            pilihFoto(event.target.files?.[0]);
+            event.target.value = "";
+          }} />
+        </label>
+      ) : <p className={styles.hint}>Unggah foto patokan belum tersedia.</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {foto && (
         <div className={styles.photo}>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ApiError } from "@/contracts/common";
-import { SaranTempat, Tempat } from "@/contracts/tempat";
+import { AutocompleteRespons, type SaranTempat, Tempat } from "@/contracts/tempat";
 
 type SearchState = "idle" | "loading" | "error" | "success";
 
@@ -21,7 +21,7 @@ async function pesanError(response: Response, fallback: string): Promise<string>
   return parsed.success ? parsed.data.error.message : fallback;
 }
 
-async function cariSaran(accessToken: string, q: string, signal: AbortSignal): Promise<Hasil<SaranTempat[]>> {
+async function cariSaran(accessToken: string, q: string, signal: AbortSignal): Promise<Hasil<AutocompleteRespons>> {
   const response = await fetch(`/api/places/autocomplete?${new URLSearchParams({ q })}`, {
     headers: { authorization: `Bearer ${accessToken}` },
     cache: "no-store",
@@ -29,7 +29,7 @@ async function cariSaran(accessToken: string, q: string, signal: AbortSignal): P
   });
   if (!response.ok) return { ok: false, message: await pesanError(response, "Pencarian tempat gagal. Coba lagi.") };
 
-  const parsed = SaranTempat.array().safeParse(dataDari(await response.json()));
+  const parsed = AutocompleteRespons.safeParse(dataDari(await response.json()));
   if (!parsed.success) return { ok: false, message: "Hasil pencarian tempat tidak dapat dibaca." };
   return { ok: true, data: parsed.data };
 }
@@ -60,6 +60,7 @@ export function usePlacePicker({
 }) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<SaranTempat[]>([]);
+  const [dariCache, setDariCache] = useState(false);
   const [searchState, setSearchState] = useState<SearchState>("idle");
   const [message, setMessage] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
@@ -83,7 +84,8 @@ export function usePlacePicker({
           setSuggestions([]);
           return;
         }
-        setSuggestions(result.data);
+        setSuggestions(result.data.saran);
+        setDariCache(result.data.sumber === "cache");
         setSearchState("success");
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -145,6 +147,8 @@ export function usePlacePicker({
     query,
     suggestions,
     searchState,
+    /** true jika kuota Geoapify hari ini hampir habis dan saran hanya berasal dari tempat tersimpan. */
+    dariCache: searchState === "success" && dariCache,
     message,
     resolving,
     canSearch,

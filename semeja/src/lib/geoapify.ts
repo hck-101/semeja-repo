@@ -1,8 +1,9 @@
 import "server-only";
 import { QueryTypes } from "sequelize";
 import { z } from "zod";
-import { SaranTempat, Tempat, TIPE_TEMPAT_UMUM } from "@/contracts/tempat";
+import { SaranTempat, Tempat, TIPE_TEMPAT_UMUM, type AutocompleteRespons } from "@/contracts/tempat";
 import { sequelize } from "@/lib/db";
+import { pakaiKredit, type JenisPanggilan } from "@/lib/geoapify-kuota";
 
 // Nama kecamatan bisa kembar di kota berbeda, jadi pusat tersimpan hanya dipakai ulang bila masih dekat dengan tempat baru.
 const JARAK_MAKS_PUSAT_KECAMATAN_METER = 15_000;
@@ -85,7 +86,11 @@ function coordinatePair(properties: z.infer<typeof GeoProperties>, rawCoordinate
   return parsed.data;
 }
 
-async function geoapifyJson(url: URL): Promise<unknown> {
+async function geoapifyJson(url: URL, jenis: JenisPanggilan): Promise<unknown> {
+  if (!(await pakaiKredit(jenis))) {
+    throw new GeoapifyError("Kuota pencarian tempat hari ini sudah habis. Pilih tempat yang pernah dipakai, atau coba lagi besok.", "RATE_LIMITED");
+  }
+
   let response: Response;
   try {
     response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(BATAS_WAKTU_GEOAPIFY_MS) });
@@ -115,12 +120,32 @@ async function selectRows<T extends z.ZodType>(
   return rows.data;
 }
 
+type CariTempatInput = { q: string; lat?: number; lng?: number };
+
+/** Saran dari tempat yang sudah tersimpan; dipakai saat kuota autocomplete habis. Memilihnya tidak memakan kredit. */
+async function cariTempatTersimpan(input: CariTempatInput): Promise<SaranTempat[]> {
+  const aman = input.q.replace(/[\\%_]/g, "\\$&");
+  const hasOrigin = input.lat !== undefined && input.lng !== undefined;
+  const rows = await selectRows(
+    `SELECT external_place_id, nama, alamat
+    FROM tempat
+    WHERE nama ILIKE :pola ESCAPE '\\' OR alamat ILIKE :pola ESCAPE '\\'
+    ORDER BY
+      (nama ILIKE :awalan ESCAPE '\\') DESC,
+      CASE WHEN :hasOrigin THEN extensions.ST_Distance(
+        lokasi,
+        extensions.ST_SetSRID(extensions.ST_MakePoint(:lng, :lat), 4326)::extensions.geography
+      ) END ASC NULLS LAST,
+      nama ASC
+    LIMIT 8`,
+    z.object({ external_place_id: z.string(), nama: z.string(), alamat: z.string() }),
+    { pola: `%${aman}%`, awalan: `${aman}%`, hasOrigin, lat: input.lat ?? 0, lng: input.lng ?? 0 },
+  );
+  return rows.map((row) => ({ placeId: row.external_place_id, judul: row.nama, subjudul: row.alamat }));
+}
+
 // Mengubah bentuk respons provider ke kontrak internal yang stabil.
-export async function searchGeoapifyPlaces(input: {
-  q: string;
-  lat?: number;
-  lng?: number;
-}): Promise<z.infer<typeof SaranTempat>[]> {
+export async function searchGeoapifyPlaces(input: CariTempatInput): Promise<AutocompleteRespons> {
   const url = new URL("https://api.geoapify.com/v1/geocode/autocomplete");
   url.searchParams.set("text", input.q);
   url.searchParams.set("filter", "countrycode:id");
@@ -131,10 +156,21 @@ export async function searchGeoapifyPlaces(input: {
     url.searchParams.set("bias", `proximity:${input.lng},${input.lat}`);
   }
 
-  const result = GeoFeatureCollection.safeParse(await geoapifyJson(url));
+  let payload: unknown;
+  try {
+    payload = await geoapifyJson(url, "autocomplete");
+  } catch (error) {
+    // Batas autocomplete kita sendiri dan 429 dari Geoapify sama-sama dialihkan ke cache, bukan jadi error.
+    if (error instanceof GeoapifyError && error.code === "RATE_LIMITED") {
+      return { saran: await cariTempatTersimpan(input), sumber: "cache" };
+    }
+    throw error;
+  }
+
+  const result = GeoFeatureCollection.safeParse(payload);
   if (!result.success) throw new GeoapifyError("Format respons Geoapify tidak dikenali.", "INTERNAL");
 
-  return result.data.features.flatMap(({ properties }) => {
+  const saran = result.data.features.flatMap(({ properties }) => {
     const judul = properties.name ?? properties.address_line1;
     if (!judul) return [];
     return [SaranTempat.parse({
@@ -143,6 +179,7 @@ export async function searchGeoapifyPlaces(input: {
       subjudul: properties.address_line2 ?? properties.formatted ?? "",
     })];
   });
+  return { saran, sumber: "geoapify" };
 }
 
 async function readCachedPlace(placeId: string): Promise<Tempat | null> {
@@ -174,7 +211,7 @@ async function fetchPlaceDetails(placeId: string) {
   url.searchParams.set("id", placeId);
   url.searchParams.set("lang", "id");
   url.searchParams.set("apiKey", geoapifyApiKey());
-  const result = GeoFeatureCollection.safeParse(await geoapifyJson(url));
+  const result = GeoFeatureCollection.safeParse(await geoapifyJson(url, "place_details"));
   if (!result.success || !result.data.features[0]) {
     throw new GeoapifyError("Detail tempat dari Geoapify tidak dikenali.", "INTERNAL");
   }
@@ -213,7 +250,7 @@ async function geocodeDistrictCenter(kecamatan: string, kota: string | undefined
   url.searchParams.set("limit", "1");
   url.searchParams.set("apiKey", geoapifyApiKey());
 
-  const result = GeoFeatureCollection.safeParse(await geoapifyJson(url));
+  const result = GeoFeatureCollection.safeParse(await geoapifyJson(url, "geocode"));
   const namaDicari = kecamatan.toLocaleLowerCase("id");
   const feature = result.success ? result.data.features.find(({ properties }) =>
     properties.result_type === "district"
@@ -232,7 +269,7 @@ async function districtAtLocation(lokasi: Koordinat): Promise<string | null> {
   url.searchParams.set("lang", "id");
   url.searchParams.set("limit", "5");
   url.searchParams.set("apiKey", geoapifyApiKey());
-  const result = GeoFeatureCollection.safeParse(await geoapifyJson(url));
+  const result = GeoFeatureCollection.safeParse(await geoapifyJson(url, "reverse"));
   if (!result.success) return null;
   const feature = result.data.features.find(({ properties }) => properties.result_type === "district")
     ?? result.data.features.find(({ properties }) => properties.district || properties.city_district);

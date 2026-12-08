@@ -90,3 +90,13 @@ export const LokasiMeja = z.discriminatedUnion("tingkat", [
   z.object({ tingkat: z.literal("area"), area: AreaPrivat }),
 ]);
 export type LokasiMeja = z.infer<typeof LokasiMeja>;
+
+/**
+ * Respons GET /api/places/autocomplete. sumber "cache" = kuota Geoapify hari ini hampir habis (atau Geoapify
+ * menolak karena batas), jadi saran hanya dicari dari tempat yang sudah tersimpan. Memilihnya tidak memakan kredit.
+ */
+export const AutocompleteRespons = z.object({
+  saran: z.array(SaranTempat),
+  sumber: z.enum(["geoapify", "cache"]),
+});
+export type AutocompleteRespons = z.infer<typeof AutocompleteRespons>;

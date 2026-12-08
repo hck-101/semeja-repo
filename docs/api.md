@@ -57,7 +57,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?` | Proxy Geoapify Address Autocomplete, dibatasi ke Indonesia; sessionToken opsional untuk kompatibilitas klien | P0 |
+| GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?` | `{ saran, sumber }`. Proxy Geoapify Address Autocomplete, dibatasi ke Indonesia; mulai 90% kuota harian, saran diambil dari tempat tersimpan (`sumber: "cache"`). sessionToken opsional untuk kompatibilitas klien | P0 |
 | POST | `/api/places/resolve` | `{ placeId, sessionToken? }` | Autentikasi, cek cache `tempat`, ambil Place Details bila perlu, geocode pusat kecamatan, simpan hasil dan kembalikan kategori/`isPublik` | P0 |
 | POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?, topik?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?, materiRakIds?` | Hanya Owner/anggota berizin. Pengguna yang dibekukan di Grup ini → 403 `FROZEN_IN_GROUP`. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
 | GET | `/api/meja/:id` | — | Detail Meja. Non-anggota Grup privat: alamat diganti area kecamatan | P0 |

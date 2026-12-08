@@ -68,8 +68,17 @@ export function PlacePicker({ grupVisibilitas, value, onChange, accessToken }: P
             </div>
           )}
           {canSearch && searchState === "loading" && <p id="place-search-status" role="status" className="text-sm text-neutral-600">Mencari tempat…</p>}
+          {canSearch && picker.dariCache && (
+            <p role="status" className="text-sm text-neutral-700">
+              Kuota pencarian tempat hari ini hampir habis. Untuk sementara, hasil hanya dari tempat yang pernah dipakai Meja.
+            </p>
+          )}
           {canSearch && searchState === "success" && suggestions.length === 0 && (
-            <p id="place-search-status" role="status" className="text-sm text-neutral-600">Tempat belum ditemukan. Coba kata kunci lain.</p>
+            <p id="place-search-status" role="status" className="text-sm text-neutral-600">
+              {picker.dariCache
+                ? "Tempat ini belum pernah dipakai Meja. Coba nama tempat lain, atau cari lagi besok."
+                : "Tempat belum ditemukan. Coba kata kunci lain."}
+            </p>
           )}
 
           {canSearch && suggestions.length > 0 && (

@@ -1,67 +1,92 @@
 "use client";
+// Panel khusus Grup (Dev 2): anggota, permintaan gabung, moderasi (masih pratinjau), dan kode undangan.
 
 import { useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { PEMBEKUAN_HARI, type LaporanUntukOwner, type TindakLaporanBody } from "@/contracts/moderasi";
 import { Username } from "@/contracts/akun";
-import { anggotaContoh, type GrupPreviewData, type PermintaanGrup } from "./group-data";
+import { keluarkanAnggota, putuskanPermintaan, tambahAnggota, ubahIzinBukaMeja, type Hasil } from "./group-api";
+import type { GrupPreviewData, PermintaanGrup } from "./group-data";
 import styles from "./group.module.css";
 
+/** Ubah data Grup di state lokal. Hanya untuk panel yang belum punya API (Rak, Moderasi). */
 export type UpdateGrup = (update: (group: GrupPreviewData) => GrupPreviewData) => void;
+/** Ambil ulang data Grup dari server setelah aksi berhasil. Mengembalikan pesan error, atau null. */
+export type MuatUlangGrup = () => Promise<string | null>;
 type Tindakan = z.infer<typeof TindakLaporanBody>["aksi"];
 
-export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate: UpdateGrup }) {
+/**
+ * Jalankan satu aksi API, lalu ambil ulang data Grup supaya tampilan sama dengan server.
+ * @returns pesan error untuk ditampilkan, atau null jika berhasil.
+ */
+async function aksiLaluMuatUlang<T>(aksi: Promise<Hasil<T>>, onRefresh: MuatUlangGrup): Promise<string | null> {
+  const hasil = await aksi;
+  if (!hasil.ok) return hasil.message;
+  return onRefresh();
+}
+
+/**
+ * Panel daftar anggota. Owner bisa menambah lewat username, mengatur izin buka Meja, dan mengeluarkan anggota.
+ * @param group data Grup dari API.
+ * @param onRefresh ambil ulang data Grup setelah perubahan.
+ */
+export function AnggotaPanel({ group, onRefresh }: { group: GrupPreviewData; onRefresh: MuatUlangGrup }) {
   const owner = group.detail.saya.peran === "owner";
+  const grupId = group.detail.id;
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [hapusId, setHapusId] = useState<string | null>(null);
+  // Mencegah aksi terkirim dua kali selama request berjalan.
+  const [sibuk, setSibuk] = useState(false);
 
-  function tambah(event: FormEvent<HTMLFormElement>) {
+  /** Jalankan aksi; tampilkan error, atau pesan sukses setelah data diambil ulang. */
+  async function jalankan<T>(aksi: Promise<Hasil<T>>, pesanSukses: string): Promise<boolean> {
+    setSibuk(true);
+    setError("");
+    setStatus("");
+    const galat = await aksiLaluMuatUlang(aksi, onRefresh);
+    setSibuk(false);
+    if (galat) {
+      setError(galat);
+      return false;
+    }
+    setStatus(pesanSukses);
+    return true;
+  }
+
+  async function tambah(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    // Validasi format di klien dulu supaya pesan langsung muncul tanpa menunggu server.
     const username = Username.safeParse(String(new FormData(form).get("username") ?? "").trim());
     if (!username.success) {
       setError("Isi username 3–20 karakter dengan huruf kecil, angka, titik, atau garis bawah.");
       return;
     }
-    if (group.anggota.some(item => item.profil.username === username.data)) {
-      setError("Pengguna ini sudah menjadi anggota.");
-      return;
-    }
-    const anggota = anggotaContoh({ id: crypto.randomUUID(), username: username.data, nama: username.data });
-    onUpdate(current => ({
-      ...current,
-      anggota: [...current.anggota, anggota],
-      detail: { ...current.detail, jumlahAnggota: current.anggota.length + 1 },
-    }));
-    form.reset();
-    setError("");
-    setStatus("Anggota contoh ditambahkan.");
+    if (await jalankan(tambahAnggota(grupId, username.data), "Anggota ditambahkan.")) form.reset();
   }
 
-  function hapus(id: string) {
-    onUpdate(current => {
-      const anggota = current.anggota.filter(item => item.profil.id !== id || item.peran === "owner");
-      return { ...current, anggota, detail: { ...current.detail, jumlahAnggota: anggota.length } };
-    });
+  async function hapus(id: string) {
     setHapusId(null);
-    setStatus("Anggota dikeluarkan dari grup contoh.");
+    await jalankan(keluarkanAnggota(grupId, id), "Anggota dikeluarkan dari grup.");
   }
 
   return (
     <section className="retro-panel" aria-labelledby="grup-anggota-title">
       <h2 id="grup-anggota-title" className="panel-title">Anggota</h2>
       <div className={styles.panelBody}>
+        {/* Form tambah anggota (Owner) */}
         {owner && (
           <form className={styles.inlineForm} method="post" onSubmit={tambah}>
             <label className={styles.field}>Tambah lewat username
               <input name="username" placeholder="contoh: alya" autoCapitalize="none" required maxLength={20} />
             </label>
-            <button type="submit" className={styles.primary}>Tambah anggota</button>
+            <button type="submit" className={styles.primary} disabled={sibuk}>Tambah anggota</button>
           </form>
         )}
         {error && <p role="alert" className={styles.error}>{error}</p>}
         {status && <p role="status" className={styles.feedback}>{status}</p>}
+        {/* Daftar anggota */}
         <ul className={styles.stack}>
           {group.anggota.map(({ profil, peran, bolehBukaMeja }) => (
             <li key={profil.id} className={styles.entry}>
@@ -76,23 +101,18 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
               {owner && peran !== "owner" && (
                 hapusId === profil.id ? (
                   <div className={styles.actions}>
-                    <button type="button" className={styles.danger} onClick={() => hapus(profil.id)}>Ya, keluarkan {profil.nama}</button>
+                    <button type="button" className={styles.danger} disabled={sibuk} onClick={() => hapus(profil.id)}>Ya, keluarkan {profil.nama}</button>
                     <button type="button" className={styles.secondary} onClick={() => setHapusId(null)}>Batal</button>
                   </div>
                 ) : (
                   <div className={styles.actions}>
-                    <button type="button" className={styles.secondary} aria-pressed={bolehBukaMeja}
+                    <button type="button" className={styles.secondary} aria-pressed={bolehBukaMeja} disabled={sibuk}
                       aria-label={`Izin buka Meja untuk ${profil.nama}`}
-                      onClick={() => {
-                        onUpdate(current => ({
-                          ...current,
-                          anggota: current.anggota.map(item => item.profil.id === profil.id
-                            ? { ...item, bolehBukaMeja: !item.bolehBukaMeja }
-                            : item),
-                        }));
-                        setStatus(bolehBukaMeja ? "Izin Host dicabut." : "Izin Host diberikan.");
-                      }}>{bolehBukaMeja ? "Cabut izin Host" : "Beri izin Host"}</button>
-                    <button type="button" className={styles.inline} aria-label={`Keluarkan ${profil.nama}`} onClick={() => setHapusId(profil.id)}>Keluarkan</button>
+                      onClick={() => jalankan(
+                        ubahIzinBukaMeja(grupId, profil.id, !bolehBukaMeja),
+                        bolehBukaMeja ? "Izin Host dicabut." : "Izin Host diberikan.",
+                      )}>{bolehBukaMeja ? "Cabut izin Host" : "Beri izin Host"}</button>
+                    <button type="button" className={styles.inline} disabled={sibuk} aria-label={`Keluarkan ${profil.nama}`} onClick={() => setHapusId(profil.id)}>Keluarkan</button>
                   </div>
                 )
               )}
@@ -104,24 +124,33 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
   );
 }
 
-export function PermintaanPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate: UpdateGrup }) {
-  function putuskan(item: PermintaanGrup, status: "diterima" | "ditolak") {
-    onUpdate(current => {
-      const diterima = status === "diterima" && !current.anggota.some(anggota => anggota.profil.id === item.profil.id);
-      const anggota = diterima ? [...current.anggota, anggotaContoh(item.profil)] : current.anggota;
-      return {
-        ...current,
-        anggota,
-        detail: { ...current.detail, jumlahAnggota: anggota.length },
-        permintaan: current.permintaan.map(request => request.id === item.id ? { ...request, status } : request),
-      };
-    });
+/**
+ * Panel permintaan gabung (Owner Grup privat): setujui atau tolak.
+ * Setelah diputuskan, data diambil ulang; permintaan itu hilang dari daftar karena API hanya mengirim yang pending.
+ * @param group data Grup dari API.
+ * @param onRefresh ambil ulang data Grup setelah perubahan.
+ */
+export function PermintaanPanel({ group, onRefresh }: { group: GrupPreviewData; onRefresh: MuatUlangGrup }) {
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+
+  async function putuskan(item: PermintaanGrup, keputusan: "diterima" | "ditolak") {
+    setSibuk(true);
+    setError("");
+    setStatus("");
+    const galat = await aksiLaluMuatUlang(putuskanPermintaan(group.detail.id, item.id, keputusan), onRefresh);
+    setSibuk(false);
+    if (galat) setError(galat);
+    else setStatus(`Permintaan @${item.profil.username} ${keputusan}.`);
   }
 
   return (
     <section className="retro-panel" aria-labelledby="grup-permintaan-title">
       <h2 id="grup-permintaan-title" className="panel-title">Permintaan gabung</h2>
       <div className={styles.panelBody}>
+        {error && <p role="alert" className={styles.error}>{error}</p>}
+        {status && <p role="status" className={styles.feedback}>{status}</p>}
         {!group.permintaan.length && <p>Belum ada permintaan gabung.</p>}
         {group.permintaan.map(item => (
           <article key={item.id} className={styles.entry}>
@@ -135,8 +164,8 @@ export function PermintaanPanel({ group, onUpdate }: { group: GrupPreviewData; o
             <p>{item.pesan}</p>
             {item.status === "pending" ? (
               <div className={styles.actions}>
-                <button type="button" className={styles.primary} aria-label={`Setujui ${item.profil.nama}`} onClick={() => putuskan(item, "diterima")}>Setujui</button>
-                <button type="button" className={styles.secondary} aria-label={`Tolak ${item.profil.nama}`} onClick={() => putuskan(item, "ditolak")}>Tolak</button>
+                <button type="button" className={styles.primary} disabled={sibuk} aria-label={`Setujui ${item.profil.nama}`} onClick={() => putuskan(item, "diterima")}>Setujui</button>
+                <button type="button" className={styles.secondary} disabled={sibuk} aria-label={`Tolak ${item.profil.nama}`} onClick={() => putuskan(item, "ditolak")}>Tolak</button>
               </div>
             ) : <p role="status" className={styles.feedback}>Permintaan {item.status}.</p>}
           </article>
@@ -152,6 +181,10 @@ const tindakanLabel: Record<Tindakan, string> = {
   bekukan: "Pengguna dibekukan",
 };
 
+/**
+ * Panel laporan & pembekuan untuk Owner.
+ * Masih pratinjau: API laporan & pembekuan (P1) belum ada, jadi data kosong dan perubahan hanya di state lokal.
+ */
 export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate: UpdateGrup }) {
   const [konfirmasi, setKonfirmasi] = useState<{ id: string; aksi: Tindakan } | null>(null);
   const [status, setStatus] = useState("");
@@ -232,6 +265,10 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
   );
 }
 
+/**
+ * Panel kode undangan (Owner).
+ * @param kode `inviteCode` dari `GrupDetail`; server hanya mengisinya untuk Owner.
+ */
 export function UndanganPanel({ kode }: { kode: string }) {
   const [status, setStatus] = useState("");
   async function salin() {
@@ -246,7 +283,7 @@ export function UndanganPanel({ kode }: { kode: string }) {
     <section className="retro-panel" aria-labelledby="grup-undangan-title">
       <h2 id="grup-undangan-title" className="panel-title">Undang teman</h2>
       <div className={styles.panelBody}>
-        <label className={styles.field}>Kode undangan contoh
+        <label className={styles.field}>Kode undangan
           <input readOnly value={kode} onFocus={event => event.currentTarget.select()} />
         </label>
         <p>Teman bisa memakai kode ini di form Gabung dengan kode.</p>

@@ -1,19 +1,23 @@
 "use client";
+// Layar Grup (Dev 2), Client Component: daftar, detail, buat/edit, gabung, dan panel Owner. Data dari /api/groups.
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { BuatGrupBody, GabungKodeBody, PermintaanBody, type GrupDetail } from "@/contracts/grup";
 import { formatJamMeja, formatTanggalMeja } from "../../_meja/jadwal-meja";
 import { useMejaPreview } from "../../_meja/meja-preview-store";
 import { mejaBerakhir } from "../../_meja/jalankan-meja";
 import { BukaMejaForm, MejaTerbit } from "./buka-meja-form";
-import { LeaderboardPanel, RakPanel } from "./group-content-panels";
 import {
-  akunContoh, anggotaContoh, buatPreviewGrup, daftarGrupContoh, keanggotaanPengunjung, visibilitasLabel,
-  type GrupPreviewData,
-} from "./group-data";
-import { AnggotaPanel, ModerasiPanel, PermintaanPanel, UndanganPanel, type UpdateGrup } from "./group-owner-panels";
+  buatGrup, gabungDenganKode, gabungGrup, keluarDariGrup, kirimPermintaan, muatDataGrup, muatGrupSaya, ubahGrup,
+  type Hasil,
+} from "./group-api";
+import { LeaderboardPanel, RakPanel } from "./group-content-panels";
+import { visibilitasLabel, type GrupPreviewData } from "./group-data";
+import {
+  AnggotaPanel, ModerasiPanel, PermintaanPanel, UndanganPanel, type MuatUlangGrup, type UpdateGrup,
+} from "./group-owner-panels";
 import styles from "./group.module.css";
 
 type InputGrup = z.infer<typeof BuatGrupBody>;
@@ -48,14 +52,27 @@ function KartuGrup({ detail, onOpen }: { detail: GrupDetail; onOpen: () => void 
   );
 }
 
-function FormKode({ onJoin }: { onJoin: (kode: string) => boolean }) {
+/**
+ * Form gabung Grup dengan kode undangan.
+ * @param onJoin kirim kode ke server; mengembalikan pesan error, atau null jika berhasil.
+ */
+function FormKode({ onJoin }: { onJoin: (kode: string) => Promise<string | null> }) {
   const [error, setError] = useState("");
+  const [sibuk, setSibuk] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
+    // Kode dibuat server dengan huruf kapital, jadi input dinormalkan ke kapital.
     const result = GabungKodeBody.safeParse({ code: String(fields.get("kode") ?? "").trim().toUpperCase() });
-    if (!result.success || !onJoin(result.data.code)) setError("Kode contoh tidak ditemukan. Coba UTBK-CONTOH.");
+    if (!result.success) {
+      setError("Kode undangan berisi 6–32 karakter.");
+      return;
+    }
+    setSibuk(true);
+    const galat = await onJoin(result.data.code);
+    setSibuk(false);
+    if (galat) setError(galat);
   }
 
   return (
@@ -64,20 +81,28 @@ function FormKode({ onJoin }: { onJoin: (kode: string) => boolean }) {
       <form className={styles.panelBody} method="post" onSubmit={submit}>
         <label className={styles.field}>Kode undangan<input name="kode" placeholder="UTBK-CONTOH" maxLength={32} required onChange={() => setError("")} /></label>
         {error && <p role="alert" className={styles.error}>{error}</p>}
-        <button className={styles.primary} type="submit">Gabung dengan kode</button>
+        <button className={styles.primary} type="submit" disabled={sibuk}>Gabung dengan kode</button>
       </form>
     </section>
   );
 }
 
-function DaftarGrup({ groups, onOpen, onCreate, onJoinCode }: {
+/**
+ * Daftar Grup yang saya ikuti, akses cepat Owner, dan form gabung dengan kode.
+ * @param groups Grup yang sudah dimuat dari API.
+ * @param pesan teks status daftar (sedang memuat / error / belum login); kosong jika siap.
+ */
+function DaftarGrup({ groups, pesan, onOpen, onCreate, onJoinCode }: {
   groups: GrupPreviewData[];
+  pesan: string;
   onOpen: (id: string, panel?: Panel) => void;
   onCreate: () => void;
-  onJoinCode: (kode: string) => boolean;
+  onJoinCode: (kode: string) => Promise<string | null>;
 }) {
   const mine = groups.filter(group => group.detail.saya.isAnggota);
-  const discover = groups.filter(group => !group.detail.saya.isAnggota);
+  // TODO(keputusan tim): belum ada endpoint daftar semua Grup (api.md hanya `?mine=1`; penemuan lewat
+  // peta/daftar Meja milik Dev 4), jadi bagian "Temukan grup" dikosongkan.
+  const discover: GrupPreviewData[] = [];
   const owned = mine.filter(group => group.detail.saya.peran === "owner");
   return (
     <>
@@ -92,12 +117,13 @@ function DaftarGrup({ groups, onOpen, onCreate, onJoinCode }: {
         <div className={styles.stack}>
           <section aria-labelledby="grup-saya-title" className={styles.sectionStack}>
             <h2 id="grup-saya-title" className={styles.sectionTitle}>Grupmu</h2>
-            {!mine.length && <p className={styles.notice}>Kamu belum bergabung dengan grup.</p>}
+            {pesan && <p className={styles.notice} role="status">{pesan}</p>}
+            {!pesan && !mine.length && <p className={styles.notice}>Kamu belum bergabung dengan grup.</p>}
             {mine.map(({ detail }) => <KartuGrup key={detail.id} detail={detail} onOpen={() => onOpen(detail.id)} />)}
           </section>
           <section aria-labelledby="grup-temukan-title" className={styles.sectionStack}>
             <h2 id="grup-temukan-title" className={styles.sectionTitle}>Temukan grup</h2>
-            {!discover.length && <p className={styles.notice}>Semua grup contoh sudah kamu ikuti.</p>}
+            {!discover.length && <p className={styles.notice}>Belum ada grup lain untuk ditampilkan.</p>}
             {discover.map(({ detail }) => <KartuGrup key={detail.id} detail={detail} onOpen={() => onOpen(detail.id)} />)}
           </section>
         </div>
@@ -133,11 +159,20 @@ function DaftarGrup({ groups, onOpen, onCreate, onJoinCode }: {
   );
 }
 
-function FormGrup({ detail, onSave, onBack }: { detail?: GrupDetail; onSave: (input: InputGrup) => void; onBack: () => void }) {
+/**
+ * Form buat Grup baru, atau edit info Grup jika `detail` diisi.
+ * @param onSave kirim ke server; mengembalikan pesan error, atau null jika berhasil.
+ */
+function FormGrup({ detail, onSave, onBack }: {
+  detail?: GrupDetail;
+  onSave: (input: InputGrup) => Promise<string | null>;
+  onBack: () => void;
+}) {
   const [visibilitas, setVisibilitas] = useState<GrupDetail["visibilitas"]>(detail?.visibilitas ?? "publik");
   const [error, setError] = useState("");
+  const [sibuk, setSibuk] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const hasil = BuatGrupBody.safeParse({
@@ -149,7 +184,10 @@ function FormGrup({ detail, onSave, onBack }: { detail?: GrupDetail; onSave: (in
       setError("Isi nama grup dengan 3–60 karakter dan deskripsi maksimal 300 karakter.");
       return;
     }
-    onSave(hasil.data);
+    setSibuk(true);
+    const galat = await onSave(hasil.data);
+    setSibuk(false);
+    if (galat) setError(galat);
   }
 
   return (
@@ -179,7 +217,7 @@ function FormGrup({ detail, onSave, onBack }: { detail?: GrupDetail; onSave: (in
           <p className={styles.tip}>{visibilitas === "publik" ? "Pengunjung bisa langsung bergabung." : "Pengunjung perlu mengirim permintaan atau memakai kode undangan."}</p>
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.actions}>
-            <button type="submit" className={styles.primary}>{detail ? "Simpan perubahan" : "Buat grup"}</button>
+            <button type="submit" className={styles.primary} disabled={sibuk}>{detail ? "Simpan perubahan" : "Buat grup"}</button>
             <button type="button" className={styles.secondary} onClick={onBack}>Batal</button>
           </div>
         </form>
@@ -188,28 +226,40 @@ function FormGrup({ detail, onSave, onBack }: { detail?: GrupDetail; onSave: (in
   );
 }
 
-function FormPermintaan({ group, onSend, onBack }: { group: GrupDetail; onSend: () => void; onBack: () => void }) {
+/**
+ * Form permintaan gabung Grup privat.
+ * @param onSend kirim pesan ke server; mengembalikan pesan error, atau null jika berhasil.
+ */
+function FormPermintaan({ group, onSend, onBack }: {
+  group: GrupDetail;
+  onSend: (pesan: string) => Promise<string | null>;
+  onBack: () => void;
+}) {
   const [error, setError] = useState("");
+  const [sibuk, setSibuk] = useState(false);
   return (
     <div className={styles.narrow}>
       <button type="button" className={styles.back} onClick={onBack}>← Kembali ke grup</button>
       <h1 className="page-title">Minta gabung</h1>
       <section className="retro-panel" aria-labelledby="grup-minta-title">
         <h2 id="grup-minta-title" className="panel-title">{group.nama}</h2>
-        <form className={styles.panelBody} method="post" onSubmit={(event) => {
+        <form className={styles.panelBody} method="post" onSubmit={async (event) => {
           event.preventDefault();
           const pesan = String(new FormData(event.currentTarget).get("pesan") ?? "").trim();
           if (!PermintaanBody.safeParse({ pesan }).success) {
             setError("Tulis pesan singkat untuk Owner.");
             return;
           }
-          onSend();
+          setSibuk(true);
+          const galat = await onSend(pesan);
+          setSibuk(false);
+          if (galat) setError(galat);
         }}>
           <label className={styles.field}>Pesan untuk Owner
             <textarea name="pesan" rows={5} maxLength={300} placeholder="Halo! Aku ingin ikut belajar bareng." required />
           </label>
           {error && <p className={styles.error} role="alert">{error}</p>}
-          <button className={styles.primary} type="submit">Kirim permintaan</button>
+          <button className={styles.primary} type="submit" disabled={sibuk}>Kirim permintaan</button>
         </form>
       </section>
     </div>
@@ -279,10 +329,17 @@ function HeroGrup({ detail }: { detail: GrupDetail }) {
   );
 }
 
-function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, onEdit, onLeave, onBukaMeja, onUpdate }: {
+/**
+ * Halaman detail satu Grup: hero, panel anggota/Owner, dan tombol gabung untuk non-anggota.
+ * @param sibuk true selama aksi gabung/keluar berjalan; tombolnya dinonaktifkan.
+ * @param onRefresh ambil ulang data Grup dari server (dipakai panel anggota & permintaan).
+ * @param onUpdate ubah state lokal untuk panel yang belum punya API (Rak, Moderasi).
+ */
+function DetailGrup({ group, panel, status, sibuk, onPanel, onBack, onJoin, onRequest, onEdit, onLeave, onBukaMeja, onRefresh, onUpdate }: {
   group: GrupPreviewData;
   panel: Panel;
   status: string;
+  sibuk: boolean;
   onPanel: (panel: Panel) => void;
   onBack: () => void;
   onJoin: () => void;
@@ -290,6 +347,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
   onEdit: () => void;
   onLeave: () => void;
   onBukaMeja: () => void;
+  onRefresh: MuatUlangGrup;
   onUpdate: UpdateGrup;
 }) {
   const { detail } = group;
@@ -314,8 +372,8 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
             {panel === "meja" && <><AgendaPanel group={group} /><AgendaPanel group={group} riwayat /></>}
             {panel === "rak" && <RakPanel group={group} onUpdate={onUpdate} />}
             {panel === "leaderboard" && <LeaderboardPanel group={group} />}
-            {panel === "anggota" && <AnggotaPanel group={group} onUpdate={onUpdate} />}
-            {isOwner && panel === "permintaan" && <PermintaanPanel group={group} onUpdate={onUpdate} />}
+            {panel === "anggota" && <AnggotaPanel group={group} onRefresh={onRefresh} />}
+            {isOwner && panel === "permintaan" && <PermintaanPanel group={group} onRefresh={onRefresh} />}
             {isOwner && panel === "moderasi" && <ModerasiPanel group={group} onUpdate={onUpdate} />}
             {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} />}
           </div>
@@ -345,7 +403,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
                 <div className={styles.panelBody}>
                   <p>Kamu bisa melihat agenda, Rak, dan daftar anggota grup ini.</p>
                   {confirmLeave ? <div className={styles.actions}>
-                    <button type="button" className={styles.danger} onClick={() => { setConfirmLeave(false); onLeave(); }}>Ya, keluar</button>
+                    <button type="button" className={styles.danger} disabled={sibuk} onClick={() => { setConfirmLeave(false); onLeave(); }}>Ya, keluar</button>
                     <button type="button" className={styles.secondary} onClick={() => setConfirmLeave(false)}>Batal</button>
                   </div> : <button type="button" className={styles.secondary} onClick={() => setConfirmLeave(true)}>Keluar dari grup</button>}
                 </div>
@@ -360,7 +418,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
             <div className={styles.panelBody}>
               <p>{detail.visibilitas === "publik" ? "Gabung untuk membuka Rak, leaderboard, dan daftar anggota." : "Kirim perkenalan singkat agar Owner dapat meninjau permintaanmu."}</p>
               {detail.saya.permintaanPending ? <p className={styles.feedback} role="status">Permintaan terkirim · Menunggu Owner</p> : (
-                <button type="button" className={styles.primary} onClick={detail.visibilitas === "publik" ? onJoin : onRequest}>
+                <button type="button" className={styles.primary} disabled={sibuk} onClick={detail.visibilitas === "publik" ? onJoin : onRequest}>
                   {detail.visibilitas === "publik" ? "Gabung grup" : "Minta gabung"}
                 </button>
               )}
@@ -373,64 +431,130 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
   );
 }
 
+/** Status pemuatan daftar Grup saya. */
+type StatusDaftar = { tahap: "memuat" } | { tahap: "gagal"; pesan: string } | { tahap: "siap" };
+
+/**
+ * Layar Grup. Menyimpan Grup yang sudah dimuat dari API di state `groups` (cache per id),
+ * dan mengambil ulang data dari server setiap kali sebuah aksi berhasil.
+ * TODO(keputusan tim): layar memakai state internal, belum ada URL per Grup, jadi Grup yang belum
+ * diikuti (misal dari halaman Meja) belum bisa dibuka langsung.
+ */
 export function GrupPreview() {
   const { mejaTerbit, terbitkanMeja } = useMejaPreview();
-  const [groups, setGroups] = useState(daftarGrupContoh);
+  const [groups, setGroups] = useState<GrupPreviewData[]>([]);
+  const [statusDaftar, setStatusDaftar] = useState<StatusDaftar>({ tahap: "memuat" });
   const [view, setView] = useState<View>({ layar: "daftar" });
   const [status, setStatus] = useState("");
+  // Pesan error saat detail Grup yang dibuka gagal dimuat.
+  const [galatDetail, setGalatDetail] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+
+  // Muat Grup saya sekali saat layar dibuka. `batal` mencegah setState setelah komponen dilepas.
+  useEffect(() => {
+    let batal = false;
+    muatGrupSaya().then(hasil => {
+      if (batal) return;
+      if (hasil.ok) {
+        setGroups(hasil.data);
+        setStatusDaftar({ tahap: "siap" });
+      } else {
+        setStatusDaftar({ tahap: "gagal", pesan: hasil.message });
+      }
+    });
+    return () => { batal = true; };
+  }, []);
+
+  /**
+   * Ambil ulang satu Grup dari server dan simpan ke cache (ganti jika sudah ada, tambah jika belum).
+   * Dipakai setelah setiap aksi supaya tampilan selalu sama dengan data server.
+   * @returns pesan error, atau null jika berhasil.
+   */
+  async function muatUlangGrup(id: string): Promise<string | null> {
+    const hasil = await muatDataGrup(id);
+    if (!hasil.ok) return hasil.message;
+    setGroups(current => current.some(item => item.detail.id === id)
+      ? current.map(item => item.detail.id === id ? hasil.data : item)
+      : [...current, hasil.data]);
+    return null;
+  }
 
   function show(next: View) {
     setView(next);
     window.scrollTo(0, 0);
   }
 
+  /** Pindah ke detail Grup yang datanya sudah ada di cache (tanpa memuat ulang). */
   function open(id: string, panel: Panel = "meja") {
     setStatus("");
     show({ layar: "detail", id, panel });
   }
 
-  function join(id: string) {
-    setGroups(current => current.map(group => {
-      if (group.detail.id !== id || group.detail.saya.isAnggota) return group;
-      const anggota = [...group.anggota, anggotaContoh(akunContoh)];
-      return {
-        ...group,
-        anggota,
-        detail: {
-          ...group.detail,
-          jumlahAnggota: anggota.length,
-          saya: { ...keanggotaanPengunjung, peran: "anggota", isAnggota: true },
-        },
-      };
-    }));
-    open(id);
-    setStatus("Kamu sudah bergabung dengan grup contoh.");
+  /** Buka detail Grup dari daftar dan muat data terbarunya dari server. */
+  async function bukaGrup(id: string, panel: Panel = "meja") {
+    setGalatDetail("");
+    open(id, panel);
+    const galat = await muatUlangGrup(id);
+    if (galat) setGalatDetail(galat);
   }
 
-  function joinCode(kode: string) {
-    const found = groups.find(item => item.kodeContoh === kode);
-    if (!found) return false;
-    if (found.detail.saya.isAnggota) open(found.detail.id);
-    else join(found.detail.id);
-    return true;
+  /**
+   * Jalankan aksi yang mengubah satu Grup: kirim ke server, ambil ulang Grup, buka detailnya, lalu tampilkan pesan.
+   * @param aksi pemanggilan API.
+   * @param id id Grup yang dimuat ulang (bukan id dari respons, karena respons bisa berupa Permintaan).
+   * @returns pesan error, atau null jika berhasil.
+   */
+  async function aksiGrup(aksi: () => Promise<Hasil<unknown>>, id: string, pesanSukses: string): Promise<string | null> {
+    setSibuk(true);
+    const hasil = await aksi();
+    const galat = hasil.ok ? await muatUlangGrup(id) : hasil.message;
+    setSibuk(false);
+    if (galat) return galat;
+    open(id);
+    setStatus(pesanSukses);
+    return null;
+  }
+
+  /** Gabung Grup publik; error ditampilkan di status detail Grup. */
+  async function join(id: string) {
+    const galat = await aksiGrup(() => gabungGrup(id), id, "Kamu sudah bergabung dengan grup.");
+    if (galat) setStatus(galat);
+  }
+
+  /** Gabung lewat kode undangan; error dikembalikan ke form kode. id Grup baru diketahui dari respons. */
+  async function joinCode(kode: string): Promise<string | null> {
+    const hasil = await gabungDenganKode(kode);
+    if (!hasil.ok) return hasil.message;
+    return aksiGrup(() => Promise.resolve(hasil), hasil.data.id, "Kamu sudah bergabung dengan grup.");
   }
 
   if (view.layar === "buat") {
-    return <FormGrup onBack={() => show({ layar: "daftar" })} onSave={input => {
-      const id = crypto.randomUUID();
-      const group = buatPreviewGrup({ ...input, id, deskripsi: input.deskripsi ?? null }, akunContoh, "owner", `SEMEJA-${id.slice(0, 8).toUpperCase()}`, [anggotaContoh(akunContoh, "owner")]);
-      setGroups(current => [...current, group]);
-      open(id);
-      setStatus("Grup contoh berhasil dibuat.");
+    return <FormGrup onBack={() => show({ layar: "daftar" })} onSave={async input => {
+      const hasil = await buatGrup(input);
+      if (!hasil.ok) return hasil.message;
+      return aksiGrup(() => Promise.resolve(hasil), hasil.data.id, "Grup berhasil dibuat.");
     }} />;
   }
 
   const group = "id" in view ? groups.find(item => item.detail.id === view.id) : undefined;
+  if ("id" in view && !group) {
+    // Detail Grup belum ada di cache: tampilkan status memuat atau error-nya.
+    return (
+      <>
+        <button type="button" className={styles.back} onClick={() => show({ layar: "daftar" })}>← Daftar grup</button>
+        <p className={galatDetail ? styles.error : styles.notice} role={galatDetail ? "alert" : "status"}>
+          {galatDetail || "Memuat grup…"}
+        </p>
+      </>
+    );
+  }
   if (!group) {
-    return <DaftarGrup groups={groups} onOpen={open} onCreate={() => show({ layar: "buat" })} onJoinCode={joinCode} />;
+    const pesan = statusDaftar.tahap === "memuat" ? "Memuat grup…" : statusDaftar.tahap === "gagal" ? statusDaftar.pesan : "";
+    return <DaftarGrup groups={groups} pesan={pesan} onOpen={bukaGrup} onCreate={() => show({ layar: "buat" })} onJoinCode={joinCode} />;
   }
 
   const id = group.detail.id;
+  // Hanya untuk panel tanpa API (Rak, Moderasi): perubahannya tetap di state lokal.
   const update: UpdateGrup = apply => setGroups(current => current.map(item => item.detail.id === id ? apply(item) : item));
 
   if (view.layar === "buka-meja" && group.detail.saya.isAnggota && group.detail.saya.bolehBukaMeja && !group.detail.saya.dibekukanSampai) {
@@ -446,18 +570,13 @@ export function GrupPreview() {
   }
 
   if (view.layar === "edit" && group.detail.saya.peran === "owner") {
-    return <FormGrup detail={group.detail} onBack={() => open(id)} onSave={input => {
-      update(current => ({ ...current, detail: { ...current.detail, ...input, deskripsi: input.deskripsi ?? null } }));
-      open(id);
-      setStatus("Pengaturan grup contoh disimpan.");
-    }} />;
+    return <FormGrup detail={group.detail} onBack={() => open(id)} onSave={input =>
+      aksiGrup(() => ubahGrup(id, input), id, "Pengaturan grup disimpan.")} />;
   }
 
   if (view.layar === "minta" && !group.detail.saya.isAnggota && !group.detail.saya.permintaanPending) {
-    return <FormPermintaan group={group.detail} onBack={() => open(id)} onSend={() => {
-      update(current => ({ ...current, detail: { ...current.detail, saya: { ...current.detail.saya, permintaanPending: true } } }));
-      open(id);
-    }} />;
+    return <FormPermintaan group={group.detail} onBack={() => open(id)} onSend={pesan =>
+      aksiGrup(() => kirimPermintaan(id, pesan), id, "Permintaan terkirim.")} />;
   }
 
   return (
@@ -466,20 +585,19 @@ export function GrupPreview() {
       group={group}
       panel={view.layar === "detail" ? view.panel : "meja"}
       status={status}
+      sibuk={sibuk}
       onPanel={panel => open(id, panel)}
       onBack={() => { setStatus(""); show({ layar: "daftar" }); }}
       onJoin={() => join(id)}
       onRequest={() => show({ layar: "minta", id })}
       onEdit={() => show({ layar: "edit", id })}
       onBukaMeja={() => show({ layar: "buka-meja", id })}
-      onLeave={() => {
-        update(current => {
-          const anggota = current.anggota.filter(item => item.profil.id !== akunContoh.id);
-          return { ...current, anggota, detail: { ...current.detail, jumlahAnggota: anggota.length, saya: keanggotaanPengunjung } };
-        });
-        open(id);
-        setStatus("Kamu keluar dari grup contoh.");
+      onLeave={async () => {
+        // id Grup dipakai untuk muat ulang: respons DELETE tidak membawa data Grup.
+        const galat = await aksiGrup(() => keluarDariGrup(id), id, "Kamu keluar dari grup.");
+        if (galat) setStatus(galat);
       }}
+      onRefresh={() => muatUlangGrup(id)}
       onUpdate={update}
     />
   );

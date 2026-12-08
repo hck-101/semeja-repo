@@ -118,7 +118,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
       <div className={styles.page}>
         <button type="button" className={styles.back} onClick={keForm}>← {judulForm}</button>
         <h1 className="page-title" ref={title} tabIndex={-1}>Atur Rundown</h1>
-        <AturRundown awal={rundown} durasiMandiri={durasi} mapel={mapel} topik={topik} suasana={suasana} mulai={mulai}
+        <AturRundown awal={rundown} durasiMandiri={durasi} mapel={mapel} topik={topik} suasana={suasana} mulai={mulai} accessToken={accessToken}
           onSimpan={(item) => { setRundown(item); keForm(); }} />
       </div>
     );

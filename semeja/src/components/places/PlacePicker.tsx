@@ -1,130 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ApiError } from "@/contracts/common";
-import { SaranTempat, Tempat } from "@/contracts/tempat";
-
-type Place = typeof Tempat._output;
-type Suggestion = typeof SaranTempat._output;
+import type { Tempat } from "@/contracts/tempat";
+import { usePlacePicker } from "./usePlacePicker";
 
 type Props = {
   grupVisibilitas: "publik" | "privat";
-  value: Place | null;
-  onChange: (tempat: Place | null) => void;
+  value: Tempat | null;
+  onChange: (tempat: Tempat | null) => void;
   accessToken: string;
 };
 
-type SearchState = "idle" | "loading" | "error" | "success";
-
-async function responseMessage(response: Response, fallback: string): Promise<string> {
-  const payload: unknown = await response.json().catch(() => null);
-  const parsed = ApiError.safeParse(payload);
-  return parsed.success ? parsed.data.error.message : fallback;
-}
-
 export function PlacePicker({ grupVisibilitas, value, onChange, accessToken }: Props) {
-  const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const [searchState, setSearchState] = useState<SearchState>("idle");
-  const [message, setMessage] = useState<string | null>(null);
-  const [resolving, setResolving] = useState(false);
-  const [searchAttempt, setSearchAttempt] = useState(0);
-  const [retrySuggestion, setRetrySuggestion] = useState<Suggestion | null>(null);
-  const canSearch = query.trim().length >= 2 && !value;
-
-  useEffect(() => {
-    const normalizedQuery = query.trim();
-    if (normalizedQuery.length < 2 || value) return;
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      setSearchState("loading");
-      setMessage(null);
-      const params = new URLSearchParams({ q: normalizedQuery });
-
-      try {
-        const response = await fetch(`/api/places/autocomplete?${params}`, {
-          headers: { authorization: `Bearer ${accessToken}` },
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          setMessage(await responseMessage(response, "Pencarian tempat gagal. Coba lagi."));
-          setSearchState("error");
-          setSuggestions([]);
-          return;
-        }
-
-        const payload: unknown = await response.json();
-        const suggestionsPayload = SaranTempat.array().safeParse(
-          typeof payload === "object" && payload !== null && "data" in payload ? payload.data : null,
-        );
-        if (!suggestionsPayload.success) {
-          setMessage("Hasil pencarian tempat tidak dapat dibaca.");
-          setSearchState("error");
-          setSuggestions([]);
-          return;
-        }
-
-        setSuggestions(suggestionsPayload.data);
-        setSearchState("success");
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setMessage("Koneksi terputus. Periksa jaringan lalu coba lagi.");
-        setSearchState("error");
-      }
-    }, 350);
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [accessToken, query, searchAttempt, value]);
-
-  async function choosePlace(suggestion: Suggestion) {
-    setResolving(true);
-    setMessage(null);
-    setRetrySuggestion(null);
-
-    try {
-      const response = await fetch("/api/places/resolve", {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${accessToken}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ placeId: suggestion.placeId }),
-      });
-      if (!response.ok) {
-        setMessage(await responseMessage(response, "Detail tempat gagal dimuat. Coba lagi."));
-        setRetrySuggestion(suggestion);
-        return;
-      }
-
-      const payload: unknown = await response.json();
-      const placePayload = Tempat.safeParse(
-        typeof payload === "object" && payload !== null && "data" in payload ? payload.data : null,
-      );
-      if (!placePayload.success) {
-        setMessage("Data tempat yang diterima tidak valid.");
-        setRetrySuggestion(suggestion);
-        return;
-      }
-      if (grupVisibilitas === "publik" && !placePayload.data.isPublik) {
-        setMessage("Grup publik hanya bisa memakai tempat umum.");
-        return;
-      }
-
-      onChange(placePayload.data);
-      setQuery("");
-      setSuggestions([]);
-    } catch {
-      setMessage("Koneksi terputus. Pilihan tempat belum tersimpan.");
-      setRetrySuggestion(suggestion);
-    } finally {
-      setResolving(false);
-    }
-  }
+  const picker = usePlacePicker({ accessToken, grupVisibilitas, hasValue: value !== null, onChange });
+  const { canSearch, searchState, suggestions, message, resolving } = picker;
 
   return (
     <div className="w-full max-w-xl space-y-2">
@@ -153,14 +41,8 @@ export function PlacePicker({ grupVisibilitas, value, onChange, accessToken }: P
             id="place-search"
             type="search"
             autoComplete="off"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setSuggestions([]);
-              setMessage(null);
-              setSearchState("idle");
-              setRetrySuggestion(null);
-            }}
+            value={picker.query}
+            onChange={(event) => picker.changeQuery(event.target.value)}
             placeholder="Cari nama tempat atau alamat"
             aria-describedby="place-search-help place-search-status"
             aria-busy={searchState === "loading" || resolving}
@@ -173,17 +55,11 @@ export function PlacePicker({ grupVisibilitas, value, onChange, accessToken }: P
           {canSearch && message && (
             <div id="place-search-status" role="alert" className="space-y-2 text-sm text-red-700">
               <p>{message}</p>
-              {(searchState === "error" || retrySuggestion) && (
+              {picker.canRetry && (
                 <button
                   type="button"
                   className="min-h-11 rounded-md border border-neutral-300 px-3 font-medium text-neutral-800 hover:bg-neutral-50"
-                  onClick={() => {
-                    if (retrySuggestion) {
-                      void choosePlace(retrySuggestion);
-                      return;
-                    }
-                    setSearchAttempt((attempt) => attempt + 1);
-                  }}
+                  onClick={picker.retry}
                   disabled={resolving}
                 >
                   Coba lagi
@@ -192,8 +68,17 @@ export function PlacePicker({ grupVisibilitas, value, onChange, accessToken }: P
             </div>
           )}
           {canSearch && searchState === "loading" && <p id="place-search-status" role="status" className="text-sm text-neutral-600">Mencari tempat…</p>}
+          {canSearch && picker.dariCache && (
+            <p role="status" className="text-sm text-neutral-700">
+              Kuota pencarian tempat hari ini hampir habis. Untuk sementara, hasil hanya dari tempat yang pernah dipakai Meja.
+            </p>
+          )}
           {canSearch && searchState === "success" && suggestions.length === 0 && (
-            <p id="place-search-status" role="status" className="text-sm text-neutral-600">Tempat belum ditemukan. Coba kata kunci lain.</p>
+            <p id="place-search-status" role="status" className="text-sm text-neutral-600">
+              {picker.dariCache
+                ? "Tempat ini belum pernah dipakai Meja. Coba nama tempat lain, atau cari lagi besok."
+                : "Tempat belum ditemukan. Coba kata kunci lain."}
+            </p>
           )}
 
           {canSearch && suggestions.length > 0 && (
@@ -203,7 +88,7 @@ export function PlacePicker({ grupVisibilitas, value, onChange, accessToken }: P
                   <button
                     type="button"
                     className="min-h-14 w-full px-3 py-2 text-left hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-neutral-700 disabled:cursor-wait disabled:opacity-60"
-                    onClick={() => void choosePlace(suggestion)}
+                    onClick={() => void picker.choosePlace(suggestion)}
                     disabled={resolving}
                   >
                     <span className="block truncate text-sm font-medium text-neutral-950">{suggestion.judul}</span>

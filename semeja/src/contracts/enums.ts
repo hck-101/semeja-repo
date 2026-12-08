@@ -46,3 +46,4 @@ export type AksiJamMeja = z.infer<typeof AksiJamMeja>;
 export type StatusSegmen = z.infer<typeof StatusSegmen>;
 export type AktivitasRundown = z.infer<typeof AktivitasRundown>;
 export type VisibilitasGrup = z.infer<typeof VisibilitasGrup>;
+export type RentangWaktu = z.infer<typeof RentangWaktu>;

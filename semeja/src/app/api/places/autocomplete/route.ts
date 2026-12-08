@@ -22,8 +22,8 @@ export const GET = handle(async (request: Request) => {
   }
 
   try {
-    const suggestions = await searchGeoapifyPlaces(query.data);
-    return ok(suggestions);
+    const hasil = await searchGeoapifyPlaces(query.data);
+    return ok(hasil);
   } catch (error) {
     if (error instanceof GeoapifyError) throw new HttpError(error.code, error.message);
     throw error;

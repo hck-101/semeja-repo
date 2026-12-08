@@ -51,13 +51,13 @@ export const SaranTempat = z.object({
   judul: z.string(), // "KCF Kemang"
   subjudul: z.string(), // "Jl. Kemang Raya No. 1, Jakarta Selatan"
 });
+export type SaranTempat = z.infer<typeof SaranTempat>;
 
 /** POST /api/places/resolve */
 export const ResolvePlaceBody = z.object({
   placeId: z.string().min(1),
   sessionToken: z.string().uuid().optional(),
 });
-export const ResolveBody = ResolvePlaceBody;
 
 /** Objek tempat lengkap. Hanya dikirim ke pengguna yang boleh melihat alamat persis. */
 export const Tempat = z.object({
@@ -67,7 +67,7 @@ export const Tempat = z.object({
   alamat: z.string(),
   lokasi: LatLng,
   tipeUtama: z.string().nullable(),
-  isPublik: z.boolean(), // true jika tipeUtama ada di TIPE_TEMPAT_UMUM
+  isPublik: z.boolean(), // true jika tipeUtama ada di TIPE_TEMPAT_UMUM atau subkategorinya (misal "catering.cafe.coffee_shop")
   kecamatan: z.string(),
 });
 export type Tempat = z.infer<typeof Tempat>;
@@ -90,3 +90,13 @@ export const LokasiMeja = z.discriminatedUnion("tingkat", [
   z.object({ tingkat: z.literal("area"), area: AreaPrivat }),
 ]);
 export type LokasiMeja = z.infer<typeof LokasiMeja>;
+
+/**
+ * Respons GET /api/places/autocomplete. sumber "cache" = kuota Geoapify hari ini hampir habis (atau Geoapify
+ * menolak karena batas), jadi saran hanya dicari dari tempat yang sudah tersimpan. Memilihnya tidak memakan kredit.
+ */
+export const AutocompleteRespons = z.object({
+  saran: z.array(SaranTempat),
+  sumber: z.enum(["geoapify", "cache"]),
+});
+export type AutocompleteRespons = z.infer<typeof AutocompleteRespons>;

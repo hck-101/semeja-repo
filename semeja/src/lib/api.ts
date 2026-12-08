@@ -1,8 +1,7 @@
 import "server-only";
 import type { z } from "zod";
 import { ERROR_STATUS, type ErrorCode } from "@/contracts";
-import { QueryTypes } from "sequelize";
-import { sequelize } from "./db";
+import { Profile } from "@/models/profile";
 import { supabaseAdmin } from "./supabase-admin";
 
 /** Error API. Contoh: throw new HttpError("BLOCKED") */
@@ -44,6 +43,16 @@ export async function parseBody<T extends z.ZodType>(req: Request, schema: T): P
   return result.data;
 }
 
+/** Cek isi query string sesuai skema. Kalau salah: 400. */
+export function parseQuery<T extends z.ZodType>(req: Request, schema: T): z.infer<T> {
+  const result = schema.safeParse(Object.fromEntries(new URL(req.url).searchParams));
+  if (!result.success) {
+    const fields = Object.fromEntries(result.error.issues.map((i) => [i.path.join(".") || "query", i.message]));
+    throw new HttpError("VALIDATION_FAILED", "Data tidak valid", fields);
+  }
+  return result.data;
+}
+
 /** Cek login saja, tanpa cek profil. Khusus endpoint daftar profil. */
 export async function requireAuthId(req: Request): Promise<string> {
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
@@ -56,11 +65,7 @@ export async function requireAuthId(req: Request): Promise<string> {
 /** Cek login dan profil sudah diisi. Cek dibekukan per Grup ada di fitur Grup (Dev 2). */
 export async function requireUser(req: Request) {
   const id = await requireAuthId(req);
-  // shortcut: query mentah karena model Profile milik Dev 1 belum ada; ganti ke Profile.findByPk saat sudah ada.
-  const profil = await sequelize.query("select id from profiles where id = :id", {
-    replacements: { id },
-    type: QueryTypes.SELECT,
-  });
-  if (profil.length === 0) throw new HttpError("PROFILE_INCOMPLETE");
+  const profil = await Profile.findByPk(id, { attributes: ["id"] });
+  if (!profil) throw new HttpError("PROFILE_INCOMPLETE");
   return { id };
 }

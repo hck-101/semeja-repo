@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useStudyPreview } from "@/app/(tabs)/_study/study-preview";
 import { ambilJumlahBelumDibaca } from "./notifikasi-api";
-import { useAccessToken } from "./useAccessToken";
 import { EVENT_NOTIFIKASI_DIBACA } from "./useNotifikasi";
 import "./notifikasi.css";
 
@@ -12,11 +12,11 @@ const BATAS_ANGKA = 9;
 
 /** Lonceng di header. Jumlah dimuat ulang tiap pindah halaman; gagal memuat cukup menyembunyikan angka. */
 export function NotifikasiBell() {
-  const sesi = useAccessToken();
+  // Token selalu ada di dalam (tabs): AkunGate hanya merender isinya setelah sesi login siap.
+  const { accessToken } = useStudyPreview();
   const pathname = usePathname();
   const [jumlah, setJumlah] = useState(0);
   const [muatUlang, setMuatUlang] = useState(0);
-  const accessToken = sesi.state === "ready" ? sesi.accessToken : null;
 
   useEffect(() => {
     const segarkan = () => setMuatUlang((value) => value + 1);
@@ -25,7 +25,6 @@ export function NotifikasiBell() {
   }, []);
 
   useEffect(() => {
-    if (!accessToken) return;
     const controller = new AbortController();
     ambilJumlahBelumDibaca(accessToken, controller.signal)
       .then(setJumlah)
@@ -34,8 +33,6 @@ export function NotifikasiBell() {
       });
     return () => controller.abort();
   }, [accessToken, pathname, muatUlang]);
-
-  if (!accessToken) return null;
 
   const tampilJumlah = jumlah > 0;
   const label = tampilJumlah ? `Notifikasi, ${jumlah} belum dibaca` : "Notifikasi";

@@ -1,0 +1,204 @@
+.page,
+.stack {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.back {
+  width: fit-content;
+  min-block-size: 2.25rem;
+  border: 0;
+  padding: 0.25rem 0;
+  background: transparent;
+  color: var(--teal);
+  font-size: 0.8125rem;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.hero {
+  display: grid;
+  gap: 0.625rem;
+  border: 2px solid var(--line);
+  background: var(--frame);
+  padding: clamp(1rem, 3vw, 1.75rem);
+  box-shadow: 4px 4px #080713;
+}
+
+.hero h1,
+.hero p,
+.panelBody p,
+.rundown p {
+  margin: 0;
+}
+
+.eyebrow {
+  color: var(--teal);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.hero > p:last-child {
+  font-size: 0.8125rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tags span {
+  border: 1px solid var(--line);
+  background: var(--foreground);
+  padding: 0.18rem 0.5rem;
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.tags .tagPublic {
+  background: var(--teal);
+}
+
+.tags .tagPrivate {
+  background: #cbb7ed;
+}
+
+.columns {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.panelBody {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(0.85rem, 2vw, 1.3rem);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.place {
+  font-family: var(--font-pixelify), monospace;
+  font-size: clamp(1.375rem, 4vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+.patokan,
+.feedback {
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--panel-bar);
+  background: #e0d3f0;
+  padding: 0.625rem 0.75rem;
+}
+
+.feedback {
+  background: #cfebe0;
+}
+
+.patokan img {
+  display: block;
+  inline-size: min(100%, 25rem);
+  block-size: auto;
+  margin-block-start: 0.4rem;
+}
+
+.materiList {
+  list-style: none;
+}
+
+.materiLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--line);
+  background: #fbefd1;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.materiLink:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.rundown {
+  display: grid;
+  padding: 0.8rem;
+  margin: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.rundown li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  border-bottom: 1px solid #a496aa;
+  padding: 0.65rem 0.3rem;
+}
+
+.rundown li:last-child {
+  border-bottom: 0;
+}
+
+.rundown li[data-istirahat="true"] {
+  background: #e0d3f0;
+}
+
+.rundown time,
+.rundown span,
+.rundown p {
+  font-size: 0.6875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.625rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--orange);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 2px 2px 0 var(--line);
+  cursor: pointer;
+}
+
+.secondary {
+  background: var(--foreground);
+}
+
+.primary:hover,
+.secondary:hover {
+  background: var(--teal);
+}
+
+@media (min-width: 60rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1.35fr) minmax(13rem, 0.75fr);
+  }
+}

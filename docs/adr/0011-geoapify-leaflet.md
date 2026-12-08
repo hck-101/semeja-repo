@@ -1,6 +1,6 @@
 # ADR-0011 · Geoapify untuk tempat dan Leaflet untuk peta
 
-- **Status:** Diterima
+- **Status:** Diterima, diubah oleh [ADR-0014](0014-sequelize-postgres.md): cache `tempat` dibaca dan ditulis lewat Sequelize, bukan service role key
 - **Tanggal:** 2026-12-07
 - **Menggantikan:** [ADR-0003](0003-google-maps-places.md)
 

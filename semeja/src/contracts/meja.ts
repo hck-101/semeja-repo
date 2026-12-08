@@ -4,7 +4,7 @@ import { Id, Timestamp } from "./common";
 import { ProfilRingkas } from "./akun";
 import { GrupRingkas, KeanggotaanSaya, RakItemRingkas } from "./grup";
 import { LokasiMeja } from "./tempat";
-import { AksiJamMeja, AktivitasRundown, StatusMeja, StatusSegmen } from "./enums";
+import { AKTIVITAS_CHALLENGE, AksiJamMeja, AktivitasRundown, StatusMeja, StatusSegmen, SumberKonten } from "./enums";
 
 // ---------- Jam Meja (ADR-0004, ADR-0010) ----------
 
@@ -26,13 +26,21 @@ export type JamMeja = z.infer<typeof JamMeja>;
 
 // ---------- Segmen rundown ----------
 
+/** true untuk lima aktivitas Challenge (flashcard, quiz, presentasi, bedah_soal, diskusi). */
+export const adalahChallenge = (aktivitas: AktivitasRundown) => AKTIVITAS_CHALLENGE.some((a) => a === aktivitas);
+
 /** Satu segmen saat Host menyusun rundown (form Buka Meja, saran AI). */
 export const SegmenRencana = z.object({
   aktivitas: AktivitasRundown, // "istirahat" = waktunya tidak dihitung sebagai belajar
   durasiRencanaMenit: z.number().int().min(5).max(240),
   catatan: z.string().max(200).nullable().default(null),
+  /** Topik segmen Challenge (ADR-0015), dipakai AI membuat konten. Wajib untuk Challenge, diabaikan server untuk aktivitas lain. */
+  topik: z.string().trim().max(120).nullable().default(null),
 });
 export type SegmenRencana = z.infer<typeof SegmenRencana>;
+
+/** Aturan bersama body Meja dan tambah segmen: segmen Challenge harus punya topik. */
+const topikChallengeTerisi = (s: { aktivitas: AktivitasRundown; topik: string | null }) => !adalahChallenge(s.aktivitas) || Boolean(s.topik);
 
 /** Segmen seperti yang dikirim server. */
 export const Segmen = z.object({
@@ -48,8 +56,14 @@ export const Segmen = z.object({
   selesaiAt: Timestamp.nullable(),
   /** Total jeda yang terjadi di dalam segmen ini (tidak dihitung sebagai realita). */
   jedaDetik: z.number().int().min(0),
-  /** Jumlah kartu (flashcard) atau soal (quiz) yang sudah disiapkan; 0 untuk aktivitas lain. Lihat challenge.ts. */
+  /** Topik segmen Challenge; null untuk aktivitas lain. */
+  topik: z.string().nullable(),
+  /** Jumlah item konten Challenge yang sudah disiapkan (kartu, soal, slide, item bedah soal, pemantik); 0 untuk aktivitas lain. Lihat challenge.ts. */
   jumlahKonten: z.number().int().min(0),
+  /** Asal konten yang tersimpan; null jika belum ada konten. */
+  sumberKonten: SumberKonten.nullable(),
+  /** Slide/soal/pemantik yang sedang ditampilkan Host (Presentasi, Bedah soal, Diskusi); 0 untuk aktivitas lain. */
+  indeksTampil: z.number().int().min(0),
 });
 export type Segmen = z.infer<typeof Segmen>;
 
@@ -131,7 +145,8 @@ export const BuatMejaBody = z
   .refine((b) => totalMenit(b.segmen) <= MAKS_TOTAL_MENIT, {
     message: "INVALID_TIME_RANGE",
     path: ["segmen"],
-  });
+  })
+  .refine((b) => b.segmen.every(topikChallengeTerisi), { message: "TOPIK_CHALLENGE_WAJIB", path: ["segmen"] });
 export type BuatMejaBody = z.infer<typeof BuatMejaBody>;
 
 /** PATCH /api/meja/:id — hanya saat status terjadwal. Mengirim `segmen` = mengganti seluruh rundown. */
@@ -147,12 +162,15 @@ export const UbahMejaBody = z.object({
   cohostId: Id.nullable().optional(),
   /** Mengganti seluruh daftar materi Meja. */
   materiRakIds: z.array(Id).max(10).optional(),
-});
+})
+  .refine((b) => !b.segmen || totalMenit(b.segmen) <= MAKS_TOTAL_MENIT, { message: "INVALID_TIME_RANGE", path: ["segmen"] })
+  .refine((b) => !b.segmen || b.segmen.every(topikChallengeTerisi), { message: "TOPIK_CHALLENGE_WAJIB", path: ["segmen"] });
+export type UbahMejaBody = z.infer<typeof UbahMejaBody>;
 
 export const BatalMejaBody = z.object({ alasan: z.string().max(200).optional() });
 
 /** POST /api/meja/:id/segmen — Host menambah satu segmen di akhir, boleh saat Meja berjalan. */
-export const TambahSegmenBody = SegmenRencana;
+export const TambahSegmenBody = SegmenRencana.refine(topikChallengeTerisi, { message: "TOPIK_CHALLENGE_WAJIB", path: ["topik"] });
 
 /** POST /api/meja/:id/segmen/:segmenId/lewati — tandai segmen yang BELUM berjalan sebagai dilewati. */
 export const LewatiSegmenRespons = z.object({ segmen: z.array(Segmen) });
@@ -196,6 +214,10 @@ export const MejaRealtimeEvent = z.discriminatedUnion("tipe", [
   z.object({ tipe: z.literal("dibatalkan"), alasan: z.string().nullable() }),
   /** Selama segmen Quiz berjalan: berapa peserta yang sudah menjawab semua soal (untuk layar Host). */
   z.object({ tipe: z.literal("quiz_progres"), segmenId: Id, selesaiMenjawab: z.number().int(), jumlahHadir: z.number().int() }),
+  /** Host pindah slide/soal/pemantik (POST /api/segmen/:segmenId/tampilan); semua layar peserta ikut pindah. */
+  z.object({ tipe: z.literal("tampilan"), segmenId: Id, indeks: z.number().int().min(0) }),
+  /** Host membuka jawaban satu soal Bedah soal; jawaban ikut dikirim karena sejak saat ini boleh dilihat peserta. */
+  z.object({ tipe: z.literal("jawaban_dibuka"), segmenId: Id, itemId: Id, jawaban: z.string() }),
 ]);
 export type MejaRealtimeEvent = z.infer<typeof MejaRealtimeEvent>;
 

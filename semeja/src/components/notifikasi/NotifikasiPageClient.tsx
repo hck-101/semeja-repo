@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useStudyPreview } from "@/app/(tabs)/_study/study-preview";
 import { NotifikasiItem } from "./NotifikasiItem";
-import { useAccessToken } from "./useAccessToken";
 import { useNotifikasi } from "./useNotifikasi";
 import "./notifikasi.css";
 
@@ -60,27 +60,14 @@ function DaftarNotifikasi({ accessToken }: { accessToken: string }) {
 }
 
 export function NotifikasiPageClient() {
-  const sesi = useAccessToken();
+  // Token selalu ada di dalam (tabs): AkunGate hanya merender isinya setelah sesi login siap.
+  const { accessToken } = useStudyPreview();
 
   return (
     <section className="notifikasi" aria-labelledby="judul-notifikasi">
       <h1 id="judul-notifikasi" className="page-title">Notifikasi</h1>
       <p className="notifikasi__subjudul">Kabar dari Meja dan Grup yang kamu ikuti.</p>
-
-      {sesi.state === "loading" && <Kerangka />}
-      {sesi.state === "anonymous" && (
-        <p className="notifikasi-pesan" role="status">Masuk ke akun Semeja untuk melihat notifikasimu.</p>
-      )}
-      {sesi.state === "error" && (
-        <div className="notifikasi-pesan" role="alert">
-          <p className="notifikasi-pesan__judul">Sesi login tidak dapat diperiksa</p>
-          <p>Periksa koneksi lalu muat ulang halaman.</p>
-          <button type="button" className="notifikasi-tombol" onClick={() => window.location.reload()}>
-            Muat ulang
-          </button>
-        </div>
-      )}
-      {sesi.state === "ready" && <DaftarNotifikasi accessToken={sesi.accessToken} />}
+      <DaftarNotifikasi accessToken={accessToken} />
     </section>
   );
 }

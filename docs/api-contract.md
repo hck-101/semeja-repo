@@ -1,6 +1,6 @@
 # API Contract
 
-Kontrak ini melengkapi [daftar endpoint](api.md) dengan bentuk data persis untuk titik temu antar-developer. **Sumber kebenarannya adalah kode di [`src/contracts/`](../src/contracts/index.ts)**: skema Zod + tipe TypeScript yang di-import oleh frontend dan backend. Dokumen ini berisi contoh JSON supaya mudah dibaca.
+Kontrak ini melengkapi [daftar endpoint](api.md) dengan bentuk data persis untuk titik temu antar-developer. **Sumber kebenarannya adalah kode di [`src/contracts/`](../semeja/src/contracts/index.ts)**: skema Zod + tipe TypeScript yang di-import oleh frontend dan backend. Dokumen ini berisi contoh JSON supaya mudah dibaca.
 
 ## Aturan main
 
@@ -68,7 +68,7 @@ Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contract
 | `FILE_TOO_LARGE` / `FILE_TYPE_NOT_ALLOWED` | 422 | Upload Rak > 10 MB / tipe tidak diizinkan |
 | `PLACE_NOT_PUBLIC` | 422 | Grup publik memilih tempat yang bukan tempat umum |
 | `PLACE_NOT_FOUND` | 404 | Place ID tidak ditemukan Geoapify |
-| `INVALID_TIME_RANGE` | 422 | Total durasi segmen > 12 jam |
+| `INVALID_TIME_RANGE` | 422 | Total durasi segmen > 12 jam. Dicek oleh skema body Meja, jadi klien menerimanya sebagai `400 VALIDATION_FAILED` dengan `fields.segmen = "INVALID_TIME_RANGE"`; status 422 hanya jika route melempar kode ini langsung |
 | `NOT_MEJA_HOST` | 403 | Aksi khusus Host/co-host |
 | `MEJA_NOT_EDITABLE` | 409 | Edit Meja yang sudah dimulai |
 | `MEJA_CLOSED` | 409 | Aksi pada Meja selesai/dibatalkan |
@@ -184,6 +184,25 @@ Klien wajib menangani kedua bentuk (`switch (lokasi.tingkat)`).
 ```
 
 `GET /api/places/autocomplete` menerima `q` (minimal 2 karakter), `lat` dan `lng` opsional berpasangan. `sessionToken` opsional dan tidak memengaruhi penagihan Geoapify. Hasil dibatasi ke Indonesia.
+
+```jsonc
+// GET /api/places/autocomplete?q=kcf
+{ "data": { "sumber": "geoapify", "saran": [ { "placeId": "5100...", "judul": "KCF Kemang", "subjudul": "Jl. Kemang Raya No. 1, Jakarta Selatan" } ] } }
+```
+
+**Kuota Geoapify.** Paket gratis memberi 3.000 kredit/hari; setiap panggilan yang dipakai Semeja (autocomplete, place details, geocode, reverse) berbiaya 1 kredit. Geoapify tidak memberi tahu sisa kredit, jadi server menghitung sendiri di tabel `geoapify_pemakaian` (per hari UTC):
+
+| Pemakaian hari ini | Perilaku |
+| --- | --- |
+| < 2.700 (90%) | Normal |
+| ≥ 2.700 | Autocomplete tidak memanggil Geoapify; `sumber: "cache"` dan saran dicari dari tabel `tempat` (memilihnya 0 kredit). Juga berlaku jika Geoapify menjawab 429 |
+| ≥ 3.000 | `POST /api/places/resolve` untuk tempat yang belum tersimpan menjawab 429 `RATE_LIMITED`; tempat tersimpan tetap bisa dipilih |
+
+Log server mencatat saat pemakaian melewati 80%, 90%, dan 100%. Cek pemakaian lewat Supabase SQL Editor:
+
+```sql
+select tanggal, jenis, jumlah from geoapify_pemakaian order by tanggal desc, jenis;
+```
 `POST /api/places/resolve` menggunakan `placeId` dari hasil autocomplete, memeriksa cache berdasarkan `external_place_id`, lalu menyimpan detail baru beserta koordinat pusat kecamatan bila belum ada.
 
 Tanpa rundown, klien mengirim satu segmen `{ "aktivitas": "belajar_mandiri", "durasiRencanaMenit": <durasi pilihan Host> }`.
@@ -258,7 +277,7 @@ Jika `lokasi.tingkat` = `"area"`, server mengirim `patokanTeks` dan `patokanFoto
   "saya": { "isHost": false, "isCohost": false, "sudahGabung": true, "checkinAt": "2026-12-13T06:20:14.000Z", "pulangAt": null, "mejaDetikSaatCheckin": 1214 },
   "jam": { "status": "berlangsung", "jamMulaiAt": "2026-12-13T06:00:00.000Z", "istirahatSejak": null, "totalIstirahatDetik": 0, "selesaiAt": null, "segmenAktifId": "sg-1...", "serverNow": "2026-12-13T06:20:14.000Z" }
 } }
-// 422 INVALID_QR_TOKEN · 409 MEJA_NOT_TODAY · 409 ALREADY_CHECKED_IN
+// 422 INVALID_QR_TOKEN · 409 MEJA_NOT_TODAY · 409 ALREADY_CHECKED_IN · 403 FROZEN_IN_GROUP · 403 NOT_GROUP_MEMBER (Grup privat, belum anggota)
 ```
 
 Halaman Host meminta token baru setiap ±50 detik (sebelum `berlakuSampai`).
@@ -319,6 +338,15 @@ GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=ha
   ]
 } }
 ```
+
+Aturan yang dipakai server:
+
+- Perlu login. Batas layar wajib valid: `swLat < neLat`, `swLng < neLng`, maksimal 20 id minat per permintaan → 400 `VALIDATION_FAILED`.
+- Meja berstatus `selesai` dan `dibatalkan` tidak pernah ikut. `waktu=sekarang` hanya Meja yang jamnya hidup; `hari_ini` memakai batas hari WIB; `minggu_ini` berarti **7 hari ke depan** (beda dari leaderboard yang memakai minggu kalender).
+- Alamat persis hanya ikut jika Grup publik, saya anggota Grup, atau saya sudah bergabung di Meja itu. Selain itu kolomnya dikosongkan di SQL dan Meja masuk ke `area[]` (ADR-0005). `label` dibentuk sebagai `"Area <kecamatan>"`.
+- Meja disaring jika saya saling blokir dengan Host, co-host, atau peserta mana pun.
+- Filter minat mencocokkan nama minat dengan teks `mapel`/`topik`, karena tabel `meja` belum punya kolom minat (keputusan tim masih terbuka).
+- Batas layar diterapkan pada titik yang benar-benar ditampilkan: lokasi tempat untuk `titik[]`, pusat kecamatan untuk `area[]`.
 
 ### 9. `GET /api/discover/list` (Dev 4)
 
@@ -394,6 +422,24 @@ Presentasi, Bedah soal, dan Diskusi punya `indeksTampil`. Host memanggil `POST /
 
 Batas edit dihitung dengan `kontenTerkunci(meja, now)` dari `challenge.ts`: terkunci jika status Meja bukan `terjadwal` atau `now >= mulaiRencana`.
 
+**Bedah soal & Diskusi (Dev 4).** Skema ada di `src/contracts/bedah-diskusi.ts`: `SimpanBedahSoalBody` dan `SimpanDiskusiBody` menjadi anggota union `SimpanKontenBody`; `KontenBedahSoal` dan `KontenDiskusi` menjadi bagian khusus aktivitas di `KontenSegmen`. Endpoint konten bersama memanggil fungsi di `src/lib/bedah-diskusi.ts`:
+
+| Fungsi | Dipakai di | Catatan |
+| --- | --- | --- |
+| `ambilBedahSoal(segmenId, "host" \| "peserta")` | GET konten | Untuk `"peserta"`, `jawaban` soal yang belum dibuka sudah `null` dari SQL |
+| `gantiBedahSoal(segmenId, item, transaction)` | PUT konten | Hapus lalu isi ulang; semua soal kembali tertutup |
+| `ambilPemantik(segmenId)` / `gantiPemantik(segmenId, pemantik, transaction)` | GET / PUT konten | Diskusi tidak punya isi rahasia |
+
+Cek Host, aktivitas segmen, dan `kontenTerkunci()` tetap dilakukan endpoint konten sebelum memanggil fungsi `ganti*`.
+
+```jsonc
+// POST /api/segmen/sg-7.../bedah-soal/bs-1.../buka   (Host/co-host, segmen sedang berjalan)
+{ "data": { "id": "bs-1...", "urutan": 1, "soal": "...", "jawaban": "...", "dibuka": true } }
+// lalu event "jawaban_dibuka" ke meja:<id> · 404 NOT_FOUND · 403 NOT_MEJA_HOST · 409 SEGMENT_NOT_RUNNING
+```
+
+Membuka soal yang sudah terbuka tetap 200 dan menyiarkan event lagi, jadi peserta yang tertinggal event pertama ikut melihat jawabannya.
+
 ### 12. Quiz saat berjalan (Dev 5)
 
 ```jsonc
@@ -425,7 +471,7 @@ Hanya peserta yang sudah check-in yang muncul di skor. Soal yang tidak dijawab d
   "sampai": "2026-12-16T05:00:00.000Z", "laporanId": "lp-9...", "dibuatAt": "2026-12-13T05:00:00.000Z" } }
 ```
 
-Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POST /api/meja/:id/join`, `/checkin`, dan `POST /api/groups/:id/meja` di Grup itu menjawab 403 `FROZEN_IN_GROUP` sampai waktu `sampai`. Ia juga dikeluarkan dari Meja Grup itu yang masih terjadwal. Pembekuan berakhir otomatis (tidak perlu cron: cukup cek `sampai > now()`).
+Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POST /api/meja/:id/join`, `/checkin`, dan `POST /api/groups/:id/meja` di Grup itu menjawab 403 `FROZEN_IN_GROUP` sampai waktu `sampai`. Ia juga dikeluarkan dari Meja Grup itu yang masih terjadwal. Pembekuan berakhir otomatis (tidak perlu cron: cukup cek `sampai > now()`). Pembekuan dicek per (Grup, pengguna), bukan dari keanggotaan, jadi keluar dari Grup lalu masuk lagi lewat Meja Grup publik tidak menghapusnya.
 
 ### 14. Notifikasi (Dev 4 menyediakan, semua dev mengirim)
 
@@ -484,6 +530,8 @@ Notifikasi dengan `data` yang tidak cocok skema tetap tampil dengan teks umum, j
 ## Realtime
 
 Channel Supabase Realtime **Broadcast** `meja:<id>`. Route handler mengirim event **setelah** update database berhasil; klien tidak pernah mengirim event sendiri. Bentuk event = `MejaRealtimeEvent`.
+
+Kirim dengan `siarkanKeMeja(mejaId, event)` dari `src/lib/realtime.ts` (lewat REST, tanpa subscribe). Nama event Broadcast sama dengan `tipe`, jadi klien bisa mendengarkan satu jenis saja: `.on("broadcast", { event: "jawaban_dibuka" }, ...)`. Gagal kirim tidak membatalkan aksi; klien mengambil keadaan terbaru lewat GET saat tersambung ulang.
 
 ```jsonc
 { "tipe": "jam", "jam": { "status": "berlangsung", "segmenAktifId": "sg-4...", "...": "..." }, "segmen": [ ... ] }

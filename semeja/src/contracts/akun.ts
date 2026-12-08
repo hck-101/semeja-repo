@@ -38,9 +38,9 @@ export const Username = z
 
 /** POST /api/profile — dipanggil setelah supabase.auth.signUp. */
 export const BuatProfilBody = z.object({
-  nama: z.string().min(1).max(60),
+  nama: z.string().trim().min(1).max(60),
   username: Username,
-  tanggalLahir: DateOnly, // server menolak usia < 18 dengan UNDER_AGE
+  tanggalLahir: z.iso.date().refine((tanggal) => !tanggal.startsWith("0000-"), "Tanggal lahir tidak valid"),
   pendidikan: z.string().max(60).optional(),
   bio: z.string().max(160).optional(),
   minatIds: z.array(Id).min(1),

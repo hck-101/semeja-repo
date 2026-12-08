@@ -18,8 +18,8 @@ Setiap developer memegang fitur secara utuh: halaman, API route (termasuk **cek 
 - Dev 3 membuat baris `study_sessions` sumber Meja; Dev 1 menampilkannya di statistik dan Review.
 - Dev 2 menyediakan cek "anggota" dan "boleh buka Meja" yang dipakai Dev 3 dan Dev 4.
 - Dev 5 menyediakan koneksi Sequelize (`src/lib/db.ts`), aturan migrasi (`db/README.md`), helper auth, dan komponen tombol Blokir/Laporkan untuk semua halaman.
-- Setiap dev menulis helper cek izin untuk fiturnya (misal Dev 2: `requireAnggota`, `requireOwner`; Dev 3: `requireHost`) dan memakainya di semua route; tidak ada RLS yang menangkap kelupaan.
-- Dev 2 menyediakan cek "sedang dibekukan" (`KeanggotaanSaya.dibekukanSampai`) yang dipakai Dev 3 saat gabung, check-in, dan buka Meja.
+- Setiap dev menulis helper cek izin untuk fiturnya (misal Dev 2: `wajibAnggota`, `wajibOwner`, `wajibBolehBukaMeja`, `wajibBolehIkutMeja` di `src/lib/izin-grup.ts`; Dev 3: `requireHost`) dan memakainya di semua route; tidak ada RLS yang menangkap kelupaan.
+- Dev 2 menyediakan cek pembekuan di server (`wajibBolehIkutMeja` untuk gabung/check-in, `wajibBolehBukaMeja` untuk buka Meja) yang dipakai Dev 3, serta `KeanggotaanSaya.dibekukanSampai` untuk tampilan.
 - Dev 5 membuat endpoint `GET/PUT /api/segmen/:id/konten` dan `.../konten/generate` untuk kelima aktivitas (cek izin, kunci edit, transaksi simpan, helper AI), serta komponen Flashcard dan Quiz. Dev 1 dan Dev 4 menambahkan bagian aktivitasnya (model, validasi, prompt AI, editor, tampilan).
 - Dev 1 membuat **penampil tersinkron** (Next/Prev Host + ikut pindah lewat Realtime `tampilan`) yang dipakai ulang Dev 4 untuk Bedah soal dan Diskusi.
 - Dev 3 memasang semua tampilan Challenge di kartu rundown saat segmennya berjalan, dan menutup quiz saat segmen berganti.
@@ -87,7 +87,7 @@ Tugas P2 (Liga, Fitur AI) dikerjakan hanya jika P0 dan P1 sudah aman. Hari 1 dim
 
 ## Checklist per fitur
 
-Sebuah fitur dianggap **selesai** jika: berjalan di URL Vercel, data tersimpan di Supabase, RLS menolak akses yang tidak berhak, tampil benar di layar HP, dan sudah dicoba developer lain.
+Sebuah fitur dianggap **selesai** jika: berjalan di URL Vercel, data tersimpan di Supabase, API route menolak akses yang tidak berhak (cek izin di server, karena Sequelize melewati RLS; RLS tanpa policy hanya menutup akses lewat anon key), tampil benar di layar HP, dan sudah dicoba developer lain.
 
 ### Dev 1 · Akun, timer, statistik, review, Presentasi
 

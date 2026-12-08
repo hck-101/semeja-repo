@@ -94,3 +94,32 @@ export const DaftarRespons = z.object({
   nextCursor: z.string().nullable(),
 });
 export type DaftarRespons = z.infer<typeof DaftarRespons>;
+
+/** Jumlah Meja di bagian "Sesuai minatmu"; bagian ini ringkasan, bukan daftar lengkap. */
+export const MAKS_REKOMENDASI = 5;
+
+/**
+ * GET /api/discover/recommendations — Meja yang cocok dengan minat di profil saya (P2).
+ * Area/lokasi/waktu sama dengan DaftarQuery; minat diambil server dari profil, bukan dari query.
+ * Ditulis ulang, bukan DaftarQuery.omit(): Zod 4 menolak omit pada objek yang punya refine.
+ */
+export const RekomendasiQuery = z
+  .object({
+    area: z.string().trim().min(1).max(80).optional(),
+    lat: Lintang.optional(),
+    lng: Bujur.optional(),
+    waktu: RentangWaktu.default("hari_ini"),
+  })
+  .refine((q) => q.area !== undefined || (q.lat !== undefined && q.lng !== undefined), {
+    message: "Isi kecamatan atau aktifkan lokasi",
+    path: ["area"],
+  });
+export type RekomendasiQuery = z.infer<typeof RekomendasiQuery>;
+
+export const RekomendasiRespons = z.object({
+  /** Urut dari yang terdekat (atau waktu mulai jika tanpa lokasi); Meja yang sudah saya ikuti tidak ikut. */
+  meja: z.array(MejaDiDaftar).max(MAKS_REKOMENDASI),
+  /** false jika profil belum punya minat: klien mengajak memilih minat, bukan bilang "tidak ada Meja". */
+  adaMinat: z.boolean(),
+});
+export type RekomendasiRespons = z.infer<typeof RekomendasiRespons>;

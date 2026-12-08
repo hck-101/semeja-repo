@@ -83,12 +83,13 @@ export const ErrorCode = z.enum([
   "NOT_CHECKED_IN",
   "BLOCKED",
   "FROZEN_IN_GROUP",
-  // challenge (flashcard & quiz)
+  // challenge
   "SEGMENT_TYPE_MISMATCH",
   "CONTENT_LOCKED",
   "QUIZ_NOT_OPEN",
   "QUIZ_CLOSED",
   "QUIZ_ALREADY_ANSWERED",
+  "SEGMENT_NOT_RUNNING",
   // laporan
   "CANNOT_REPORT_OWNER",
   // AI
@@ -135,6 +136,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   QUIZ_NOT_OPEN: 403,
   QUIZ_CLOSED: 409,
   QUIZ_ALREADY_ANSWERED: 409,
+  SEGMENT_NOT_RUNNING: 409,
   CANNOT_REPORT_OWNER: 422,
   AI_UNAVAILABLE: 503,
 };

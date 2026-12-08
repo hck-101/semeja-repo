@@ -7,4 +7,5 @@ export * from "./meja";
 export * from "./discover";
 export * from "./moderasi";
 export * from "./challenge";
+export * from "./bedah-diskusi";
 export * from "./clock";

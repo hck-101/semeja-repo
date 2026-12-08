@@ -196,6 +196,8 @@ export const MejaRealtimeEvent = z.discriminatedUnion("tipe", [
   z.object({ tipe: z.literal("dibatalkan"), alasan: z.string().nullable() }),
   /** Selama segmen Quiz berjalan: berapa peserta yang sudah menjawab semua soal (untuk layar Host). */
   z.object({ tipe: z.literal("quiz_progres"), segmenId: Id, selesaiMenjawab: z.number().int(), jumlahHadir: z.number().int() }),
+  /** Host membuka jawaban satu soal Bedah soal; jawaban ikut dikirim karena sejak saat ini boleh dilihat peserta. */
+  z.object({ tipe: z.literal("jawaban_dibuka"), segmenId: Id, itemId: Id, jawaban: z.string() }),
 ]);
 export type MejaRealtimeEvent = z.infer<typeof MejaRealtimeEvent>;
 

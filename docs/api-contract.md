@@ -339,6 +339,15 @@ GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=ha
 } }
 ```
 
+Aturan yang dipakai server:
+
+- Perlu login. Batas layar wajib valid: `swLat < neLat`, `swLng < neLng`, maksimal 20 id minat per permintaan → 400 `VALIDATION_FAILED`.
+- Meja berstatus `selesai` dan `dibatalkan` tidak pernah ikut. `waktu=sekarang` hanya Meja yang jamnya hidup; `hari_ini` memakai batas hari WIB; `minggu_ini` berarti **7 hari ke depan** (beda dari leaderboard yang memakai minggu kalender).
+- Alamat persis hanya ikut jika Grup publik, saya anggota Grup, atau saya sudah bergabung di Meja itu. Selain itu kolomnya dikosongkan di SQL dan Meja masuk ke `area[]` (ADR-0005). `label` dibentuk sebagai `"Area <kecamatan>"`.
+- Meja disaring jika saya saling blokir dengan Host, co-host, atau peserta mana pun.
+- Filter minat mencocokkan nama minat dengan teks `mapel`/`topik`, karena tabel `meja` belum punya kolom minat (keputusan tim masih terbuka).
+- Batas layar diterapkan pada titik yang benar-benar ditampilkan: lokasi tempat untuk `titik[]`, pusat kecamatan untuk `area[]`.
+
 ### 9. `GET /api/discover/list` (Dev 4)
 
 ```

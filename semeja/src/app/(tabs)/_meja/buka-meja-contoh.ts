@@ -1,45 +1,64 @@
 import type { ProfilRingkas } from "@/contracts/akun";
 import type { GrupDetail, RakItemRingkas } from "@/contracts/grup";
-import type { BuatMejaBody, MejaDetail, MejaRingkas, Segmen } from "@/contracts/meja";
+import type { BuatMejaBody, MejaRingkas } from "@/contracts/meja";
 import type { Tempat } from "@/contracts/tempat";
-import { type MejaContoh, minatContoh } from "./meja-contoh";
-
-const tanggalWib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" });
+import { jadwalFormMeja, type SegmenDraft } from "./jadwal-meja";
+import { bisaKelolaMeja } from "./jalankan-meja";
+import { minatContoh, type MejaContoh, type MejaDetailPreview, type SegmenMejaPreview } from "./meja-contoh";
 
 export function hariIniWib() {
-  return tanggalWib.format(new Date());
+  return jadwalFormMeja(new Date().toISOString()).tanggal;
 }
 
-export function buatMejaPratinjau(
-  input: BuatMejaBody,
-  grup: GrupDetail,
-  host: ProfilRingkas,
-  cohost: ProfilRingkas | null,
-  tempat: Tempat,
-  materi: RakItemRingkas[],
-  patokanFotoUrl: string | null,
-): MejaContoh {
+export type RencanaMejaPreview = Omit<BuatMejaBody, "segmen"> & {
+  segmen: SegmenDraft[];
+  cohost: ProfilRingkas | null;
+  tempat: Tempat;
+  materi: RakItemRingkas[];
+  patokanFotoUrl: string | null;
+};
+
+function susunRencana(input: RencanaMejaPreview, sebelumnya: SegmenMejaPreview[] = []) {
   let selesai = Date.parse(input.mulaiRencana);
-  const segmen: Segmen[] = input.segmen.map((item, index) => {
+  const segmen: SegmenMejaPreview[] = input.segmen.map((item, index) => {
+    const lama = sebelumnya.find(segmen => segmen.id === item.id);
+    const dipertahankan = lama?.aktivitas === item.aktivitas ? lama : undefined;
     const mulaiRencana = new Date(selesai).toISOString();
     selesai += item.durasiRencanaMenit * 60_000;
     return {
-      ...item, id: crypto.randomUUID(), urutan: index + 1, mulaiRencana,
-      status: "menunggu", mulaiAt: null, selesaiAt: null, jedaDetik: 0, jumlahKonten: 0,
+      ...item, id: lama && !dipertahankan ? crypto.randomUUID() : item.id,
+      urutan: index + 1, mulaiRencana,
+      status: dipertahankan?.status ?? "menunggu",
+      mulaiAt: null, selesaiAt: null, jedaDetik: 0, jumlahKonten: dipertahankan?.jumlahKonten ?? 0,
     };
   });
+  return {
+    segmen,
+    ringkas: {
+      mapel: input.mapel, topik: input.topik, mulaiRencana: input.mulaiRencana,
+      selesaiRencana: new Date(selesai).toISOString(),
+      lokasi: { tingkat: "persis" as const, tempat: input.tempat },
+    },
+    detail: {
+      cohost: input.cohost, materi: input.materi, patokanTeks: input.patokanTeks ?? null,
+      patokanFotoUrl: input.patokanFotoUrl, suasana: input.suasana ?? null,
+    },
+    minat: minatContoh.find((item) => item.nama.toLocaleLowerCase("id-ID") === input.mapel.toLocaleLowerCase("id-ID"))?.id ?? "",
+    hariIni: jadwalFormMeja(input.mulaiRencana).tanggal === hariIniWib(),
+  };
+}
 
+export function buatMejaPratinjau(input: RencanaMejaPreview, grup: GrupDetail, host: ProfilRingkas): MejaContoh {
+  const rencana = susunRencana(input);
   const terbitAt = new Date().toISOString();
   const { id, nama, visibilitas, fotoUrl, jumlahAnggota } = grup;
   const ringkas: MejaRingkas = {
     id: crypto.randomUUID(), grup: { id, nama, visibilitas },
-    mapel: input.mapel, topik: input.topik, mulaiRencana: input.mulaiRencana,
-    selesaiRencana: new Date(selesai).toISOString(), status: "terjadwal", aktivitasSekarang: null,
-    jumlahGabung: 1, jumlahHadir: 0, aktifTerakhirAt: null, lokasi: { tingkat: "persis", tempat },
+    ...rencana.ringkas, status: "terjadwal", aktivitasSekarang: null,
+    jumlahGabung: 1, jumlahHadir: 0, aktifTerakhirAt: null,
   };
-  const detail: MejaDetail = {
-    ...ringkas,
-    host, cohost, materi, patokanTeks: input.patokanTeks ?? null, patokanFotoUrl, suasana: input.suasana ?? null, segmen,
+  const detail: MejaDetailPreview = {
+    ...ringkas, ...rencana.detail, host, segmen: rencana.segmen,
     saya: { isHost: true, isCohost: false, sudahGabung: true, checkinAt: null, pulangAt: null, mejaDetikSaatCheckin: null },
     keanggotaan: grup.saya,
     jam: {
@@ -51,8 +70,23 @@ export function buatMejaPratinjau(
 
   return {
     grup: { id, nama, visibilitas, fotoUrl, jumlahAnggota },
-    minat: minatContoh.find((item) => item.nama.toLocaleLowerCase("id-ID") === input.mapel.toLocaleLowerCase("id-ID"))?.id ?? "",
-    ringkas, detail, terbitAt,
-    hariIni: tanggalWib.format(new Date(input.mulaiRencana)) === hariIniWib(),
+    minat: rencana.minat, ringkas, detail, terbitAt, hariIni: rencana.hariIni,
+  };
+}
+
+export function ubahMejaPratinjau(meja: MejaContoh, input: RencanaMejaPreview): MejaContoh {
+  if (meja.detail.status !== "terjadwal" || !bisaKelolaMeja(meja.detail)) return meja;
+  const rencana = susunRencana(input, meja.detail.segmen);
+  const ringkas = { ...meja.ringkas, ...rencana.ringkas };
+  const idSegmen = new Set(rencana.segmen.map(item => item.id));
+  const quiz = meja.quiz && Object.fromEntries(
+    Object.entries(meja.quiz).filter(([id]) => idSegmen.has(id)),
+  );
+  const konten = meja.konten && Object.fromEntries(
+    Object.entries(meja.konten).filter(([id]) => idSegmen.has(id)),
+  );
+  return {
+    ...meja, ringkas, quiz, konten, minat: rencana.minat, hariIni: rencana.hariIni,
+    detail: { ...meja.detail, ...ringkas, ...rencana.detail, segmen: rencana.segmen },
   };
 }

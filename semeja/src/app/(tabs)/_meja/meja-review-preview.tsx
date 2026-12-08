@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ReviewBody, type ReviewMeja } from "@/contracts/meja";
 import { durasiBelajar } from "../_study/preview-data";
 import { useStudyPreview } from "../_study/study-preview";
+import { mejaDiblokir, useGrupPreview } from "../grup/_ui/grup-preview-store";
 import { formatJamMeja, formatTanggalMeja, labelAktivitas } from "./jadwal-meja";
 import { bisaKelolaMeja } from "./jalankan-meja";
 import { useMejaPreview } from "./meja-preview-store";
@@ -100,14 +101,17 @@ function EditorReview({ editor, topik, awal, onBack, onSave }: {
 
 export function MejaReviewPreview({ id }: { id: string }) {
   const { semuaMeja, ubahMeja } = useMejaPreview();
+  const { diblokir, groups } = useGrupPreview();
   const { profil } = useStudyPreview();
   const [demo, setDemo] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [quizId, setQuizId] = useState<string | null>(null);
   const [pesan, setPesan] = useState("");
   const sesi = semuaMeja.find((item) => item.detail.id === id);
+  const grup = groups.find(item => item.detail.id === sesi?.grup.id);
+  const anggota = grup?.detail.saya.isAnggota ?? sesi?.detail.keanggotaan.isAnggota;
 
-  if (!sesi || (sesi.detail.grup.visibilitas === "privat" && !sesi.detail.keanggotaan.isAnggota)) {
+  if (!sesi || mejaDiblokir(sesi.detail, diblokir) || (sesi.detail.grup.visibilitas === "privat" && !anggota)) {
     return (
       <div className={styles.page}>
         <h1 className="page-title">Review tidak tersedia</h1>
@@ -136,8 +140,13 @@ export function MejaReviewPreview({ id }: { id: string }) {
   const idPenulis = demo ? profilPesertaDemo.id : profil.id;
   const refleksiSaya = review.kalimat.find((item) => item.profil.id === idPenulis)?.kalimat;
   const bisaGantiTampilan = bisaKelolaMeja(meja) && Boolean(sesi.pesertaDemo);
+  const bolehLihatHasilQuiz = selesai && ((bisaKelolaMeja(meja) && !demo) || bolehRefleksi);
+  const quizTerpilih = review.quiz.find(item => item.segmenId === quizId);
 
-  if (quizId) return <QuizMejaPreview mejaId={id} segmenId={quizId} demo={demo} onBack={() => setQuizId(null)} />;
+  if (quizTerpilih && bolehLihatHasilQuiz) {
+    return <QuizMejaPreview key={quizTerpilih.segmenId} mejaId={id} segmenId={quizTerpilih.segmenId} demo={demo}
+      labelKembali="← Kembali ke Review Meja" onBack={() => setQuizId(null)} />;
+  }
 
   if (editor && selesai && (editor === "catatan" ? host : bolehRefleksi)) {
     return <EditorReview key={editor} editor={editor} topik={meja.topik}
@@ -190,19 +199,25 @@ export function MejaReviewPreview({ id }: { id: string }) {
           <div className={styles.columns}>
             <div className={styles.side}>
               <GrafikSegmen segmen={review.perSegmen} />
-              {review.quiz.length > 0 && (
+              {bolehLihatHasilQuiz && review.quiz.length > 0 && (
                 <section className="retro-panel" aria-labelledby="review-quiz-title">
                   <h2 id="review-quiz-title" className="panel-title">Hasil Quiz</h2>
-                  <div className={styles.body}>
+                  <ul className={`${styles.body} ${styles.quizSegments}`}>
                     {review.quiz.map((item) => {
-                      const urutan = meja.segmen.find((segmen) => segmen.id === item.segmenId)?.urutan;
+                      const segmen = meja.segmen.find(itemSegmen => itemSegmen.id === item.segmenId);
+                      if (!segmen) return null;
+                      const ringkasan = segmen.status === "dilewati" ? "Dilewati" : item.skorSaya !== null
+                        ? `${item.skorSaya} / ${item.totalSoal} benar` : `${item.totalSoal} soal`;
                       return (
-                        <button type="button" className={styles.secondary} key={item.segmenId} onClick={() => setQuizId(item.segmenId)}>
-                          Quiz segmen {urutan} · {item.skorSaya !== null ? `${item.skorSaya} / ${item.totalSoal} benar` : `${item.totalSoal} soal`}
-                        </button>
+                        <li key={item.segmenId}>
+                          <button type="button" className={styles.quizSegment} onClick={() => setQuizId(item.segmenId)}>
+                            <strong>Quiz segmen {segmen.urutan}{segmen.topik && ` · ${segmen.topik}`}</strong>
+                            <span>{ringkasan}</span>
+                          </button>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 </section>
               )}
             </div>

@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { BuatGrupBody, GabungKodeBody, PermintaanBody, type GrupDetail } from "@/contracts/grup";
 import { formatJamMeja, formatTanggalMeja } from "../../_meja/jadwal-meja";
 import { useMejaPreview } from "../../_meja/meja-preview-store";
 import { mejaBerakhir } from "../../_meja/jalankan-meja";
+import { useWaktuMeja } from "../../_meja/use-waktu-meja";
 import { BukaMejaForm, MejaTerbit } from "./buka-meja-form";
 import { LeaderboardPanel, RakPanel } from "./group-content-panels";
 import {
-  akunContoh, anggotaContoh, buatPreviewGrup, daftarGrupContoh, keanggotaanPengunjung, visibilitasLabel,
+  akunContoh, anggotaContoh, buatPreviewGrup, keanggotaanPengunjung, visibilitasLabel,
   type GrupPreviewData,
 } from "./group-data";
 import { AnggotaPanel, ModerasiPanel, PermintaanPanel, UndanganPanel, type UpdateGrup } from "./group-owner-panels";
+import { formatPembekuan, mejaDiblokir, pembekuanSaya, useGrupPreview } from "./grup-preview-store";
 import styles from "./group.module.css";
 
 type InputGrup = z.infer<typeof BuatGrupBody>;
@@ -70,6 +73,31 @@ function FormKode({ onJoin }: { onJoin: (kode: string) => boolean }) {
   );
 }
 
+function UndanganMasuk({ groups, onJoin }: { groups: GrupPreviewData[]; onJoin: (kode: string) => boolean }) {
+  const kode = useSearchParams().get("undangan");
+  if (kode === null) return null;
+  const grup = groups.find(item => item.kodeContoh === kode);
+
+  return (
+    <section className="retro-panel" aria-labelledby="grup-undangan-masuk">
+      <h2 id="grup-undangan-masuk" className="panel-title">Undangan Grup</h2>
+      <div className={styles.panelBody}>
+        {grup ? (
+          <>
+            <p>{grup.detail.nama} · {visibilitasLabel(grup.detail.visibilitas)}</p>
+            <button type="button" className={styles.primary} onClick={() => {
+              if (!onJoin(kode)) return;
+              const url = new URL(window.location.href);
+              url.searchParams.delete("undangan");
+              window.history.replaceState(null, "", url);
+            }}>{grup.detail.saya.isAnggota ? "Buka grup" : "Terima undangan"}</button>
+          </>
+        ) : <p role="alert" className={styles.error}>Link undangan tidak ditemukan. Periksa link atau masukkan kode undangan.</p>}
+      </div>
+    </section>
+  );
+}
+
 function DaftarGrup({ groups, onOpen, onCreate, onJoinCode }: {
   groups: GrupPreviewData[];
   onOpen: (id: string, panel?: Panel) => void;
@@ -88,6 +116,7 @@ function DaftarGrup({ groups, onOpen, onCreate, onJoinCode }: {
         </div>
         <button type="button" className={styles.primary} onClick={onCreate}>+ Buat grup</button>
       </header>
+      <Suspense><UndanganMasuk groups={groups} onJoin={onJoinCode} /></Suspense>
       <div className={styles.columns}>
         <div className={styles.stack}>
           <section aria-labelledby="grup-saya-title" className={styles.sectionStack}>
@@ -217,8 +246,11 @@ function FormPermintaan({ group, onSend, onBack }: { group: GrupDetail; onSend: 
 }
 
 function AgendaPanel({ group, riwayat = false }: { group: GrupPreviewData; riwayat?: boolean }) {
-  const { semuaMeja, mejaTerbit } = useMejaPreview();
-  const sumber = riwayat ? semuaMeja : mejaTerbit;
+  const { semuaMeja } = useMejaPreview();
+  const { diblokir } = useGrupPreview();
+  const data = riwayat ? group.riwayat : group.agenda;
+  const sumber = semuaMeja.filter(item => !mejaDiblokir(item.detail, diblokir)
+    && (riwayat || item.detail.saya.isHost || group.agenda.some(agenda => agenda.mejaId === item.detail.id)));
   const agendaBaru = sumber.filter((item) => item.grup.id === group.detail.id && mejaBerakhir(item.detail.status) === riwayat).map(({ detail }) => {
     const mulai = new Date(detail.mulaiRencana);
     return {
@@ -228,7 +260,7 @@ function AgendaPanel({ group, riwayat = false }: { group: GrupPreviewData; riway
       tempat: detail.lokasi.tingkat === "persis" ? detail.lokasi.tempat.nama : detail.lokasi.area.label,
     };
   });
-  const items = [...agendaBaru, ...(riwayat ? group.riwayat : group.agenda)];
+  const items = [...agendaBaru, ...data.filter(item => !semuaMeja.some(meja => meja.detail.id === item.mejaId))];
   const id = riwayat ? "grup-meja-riwayat" : "grup-meja-akan-datang";
   return (
     <section className="retro-panel" aria-labelledby={id}>
@@ -297,12 +329,15 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
   const isOwner = detail.saya.peran === "owner";
   const pending = group.permintaan.filter(item => item.status === "pending").length;
   const reports = group.laporan.filter(item => item.status !== "selesai").length;
+  const waktu = useWaktuMeja();
+  const dibekukanSampai = pembekuanSaya(group, waktu);
 
   return (
     <>
       <button type="button" className={styles.back} onClick={onBack}>← Daftar grup</button>
       <HeroGrup detail={detail} />
       {status && <p className={styles.notice} role="status">{status}</p>}
+      {dibekukanSampai && <p className={styles.notice} role="status">Kamu dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Kamu tetap bisa melihat Grup dan Rak.</p>}
       {detail.saya.isAnggota ? (
         <div className={styles.columns}>
           <div className={styles.stack}>
@@ -317,10 +352,10 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
             {panel === "anggota" && <AnggotaPanel group={group} onUpdate={onUpdate} />}
             {isOwner && panel === "permintaan" && <PermintaanPanel group={group} onUpdate={onUpdate} />}
             {isOwner && panel === "moderasi" && <ModerasiPanel group={group} onUpdate={onUpdate} />}
-            {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} />}
+            {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} onOpen={onBack} />}
           </div>
           <aside className={styles.stack} aria-label="Akses grup saya">
-            {detail.saya.bolehBukaMeja && !detail.saya.dibekukanSampai && (
+            {detail.saya.bolehBukaMeja && !dibekukanSampai && (
               <section className="retro-panel" aria-labelledby="grup-akses-meja-title">
                 <h2 id="grup-akses-meja-title" className="panel-title">Akses Host</h2>
                 <div className={styles.panelBody}>
@@ -375,7 +410,8 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
 
 export function GrupPreview() {
   const { mejaTerbit, terbitkanMeja } = useMejaPreview();
-  const [groups, setGroups] = useState(daftarGrupContoh);
+  const { groups, setGroups, gabungGrup } = useGrupPreview();
+  const waktu = useWaktuMeja();
   const [view, setView] = useState<View>({ layar: "daftar" });
   const [status, setStatus] = useState("");
 
@@ -390,19 +426,7 @@ export function GrupPreview() {
   }
 
   function join(id: string) {
-    setGroups(current => current.map(group => {
-      if (group.detail.id !== id || group.detail.saya.isAnggota) return group;
-      const anggota = [...group.anggota, anggotaContoh(akunContoh)];
-      return {
-        ...group,
-        anggota,
-        detail: {
-          ...group.detail,
-          jumlahAnggota: anggota.length,
-          saya: { ...keanggotaanPengunjung, peran: "anggota", isAnggota: true },
-        },
-      };
-    }));
+    gabungGrup(id);
     open(id);
     setStatus("Kamu sudah bergabung dengan grup contoh.");
   }
@@ -433,8 +457,9 @@ export function GrupPreview() {
   const id = group.detail.id;
   const update: UpdateGrup = apply => setGroups(current => current.map(item => item.detail.id === id ? apply(item) : item));
 
-  if (view.layar === "buka-meja" && group.detail.saya.isAnggota && group.detail.saya.bolehBukaMeja && !group.detail.saya.dibekukanSampai) {
+  if (view.layar === "buka-meja" && group.detail.saya.isAnggota && group.detail.saya.bolehBukaMeja && !pembekuanSaya(group, waktu)) {
     return <BukaMejaForm key={id} group={group} onBack={() => open(id)} onTerbit={(meja) => {
+      if (pembekuanSaya(group, Date.now())) return;
       terbitkanMeja(meja);
       show({ layar: "meja-terbit", id, mejaId: meja.detail.id });
     }} />;
@@ -442,7 +467,7 @@ export function GrupPreview() {
 
   if (view.layar === "meja-terbit") {
     const meja = mejaTerbit.find((item) => item.detail.id === view.mejaId);
-    if (meja) return <MejaTerbit meja={meja} onBack={() => open(id)} />;
+    if (meja) return <MejaTerbit meja={meja} group={group} onBack={() => open(id)} />;
   }
 
   if (view.layar === "edit" && group.detail.saya.peran === "owner") {

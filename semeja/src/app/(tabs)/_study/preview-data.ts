@@ -1,5 +1,14 @@
 import type { ProfilSaya, Statistik, Topik } from "@/contracts/akun";
 
+export const minatContoh: ProfilSaya["minat"] = [
+  { id: "10000000-0000-4000-8000-000000000001", nama: "English" },
+  { id: "10000000-0000-4000-8000-000000000002", nama: "Matematika" },
+  { id: "10000000-0000-4000-8000-000000000003", nama: "UTBK" },
+  { id: "10000000-0000-4000-8000-000000000004", nama: "Desain UI" },
+  { id: "10000000-0000-4000-8000-000000000005", nama: "Pemrograman" },
+  { id: "10000000-0000-4000-8000-000000000006", nama: "Fisika" },
+];
+
 export const topikContoh: Topik[] = [
   { id: "20000000-0000-4000-8000-000000000001", nama: "English", warna: "#6DCCBD", urutan: 0 },
   { id: "20000000-0000-4000-8000-000000000002", nama: "Matematika", warna: "#CAB8E8", urutan: 1 },
@@ -13,10 +22,7 @@ export const profilContoh: ProfilSaya = {
   tanggalLahir: "2002-06-18",
   pendidikan: "SMA / sederajat",
   bio: "Lagi belajar speaking dan persiapan kuliah.",
-  minat: [
-    { id: "10000000-0000-4000-8000-000000000001", nama: "English" },
-    { id: "10000000-0000-4000-8000-000000000003", nama: "UTBK" },
-  ],
+  minat: [minatContoh[0], minatContoh[2]],
   grup: [{ id: "20000000-0000-4000-8000-000000000011", nama: "English Club Jaksel" }],
 };
 

@@ -1,10 +1,14 @@
 import type { SoalInput, Soal } from "@/contracts/challenge";
+import type { SumberKonten } from "@/contracts/enums";
+import type { z } from "zod";
+import { alasanKontenTerkunci } from "./jadwal-meja";
 import type { MejaContoh } from "./meja-contoh";
 
 export type QuizContoh = {
   soal: Soal[];
   jawabanSaya: Record<string, number>;
   jawabanDemo: Record<string, number>;
+  sumber?: z.infer<typeof SumberKonten>;
 };
 
 export const drafQuizContoh: SoalInput[] = [
@@ -17,13 +21,13 @@ export function skorQuiz(quiz: QuizContoh, demo: boolean) {
   return quiz.soal.filter((item) => jawaban[item.id] === item.jawabanBenar).length;
 }
 
-export function simpanQuizContoh(meja: MejaContoh, segmenId: string, soal: Soal[]): MejaContoh {
+export function simpanQuizContoh(meja: MejaContoh, segmenId: string, soal: Soal[], sumber: QuizContoh["sumber"], waktu: number): MejaContoh {
   const { detail } = meja;
   const segmen = detail.segmen.find((item) => item.id === segmenId);
-  if ((!detail.saya.isHost && !detail.saya.isCohost) || segmen?.aktivitas !== "quiz" || segmen.status !== "menunggu" || detail.jam.selesaiAt) return meja;
+  if ((!detail.saya.isHost && !detail.saya.isCohost) || segmen?.aktivitas !== "quiz" || alasanKontenTerkunci(detail, segmen.status, waktu)) return meja;
   return {
     ...meja,
-    quiz: { ...meja.quiz, [segmenId]: { soal, jawabanDemo: {}, jawabanSaya: {} } },
+    quiz: { ...meja.quiz, [segmenId]: { soal, sumber, jawabanDemo: {}, jawabanSaya: {} } },
     detail: {
       ...detail,
       segmen: detail.segmen.map((item) => item.id === segmenId ? { ...item, jumlahKonten: soal.length } : item),

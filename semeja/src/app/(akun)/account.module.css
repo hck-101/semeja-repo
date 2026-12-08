@@ -52,16 +52,19 @@
   gap: 1.5rem;
   inline-size: min(100%, 36rem);
   margin-inline: auto;
-  padding: 1.5rem 1.125rem max(2.5rem, env(safe-area-inset-bottom));
+  padding-block: 1.5rem max(2.5rem, env(safe-area-inset-bottom));
+  padding-inline: max(1.125rem, env(safe-area-inset-left)) max(1.125rem, env(safe-area-inset-right));
 }
 
 .intro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(4.75rem, 24vw, 6.25rem);
-  align-items: center;
-  column-gap: 0.75rem;
-  padding-block-end: 1.5rem;
-  border-block-end: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  padding: 0.875rem;
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 #100d20;
+  background: var(--foreground);
+  color: var(--ink);
 }
 
 .registrationIntro {
@@ -71,7 +74,7 @@
 .tagline,
 .title {
   margin: 0;
-  color: var(--orange);
+  color: var(--ink);
   font-family: var(--font-pixelify), monospace;
   font-weight: 700;
   line-height: 1.05;
@@ -83,7 +86,7 @@
 
 .introText {
   margin-block-start: 0.625rem;
-  color: #d2c9df;
+  color: #514366;
   font-size: 0.75rem;
   line-height: 1.6;
 }
@@ -93,7 +96,8 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
+  order: -1;
+  aspect-ratio: 5 / 2;
   border: 1px solid var(--line);
   background-color: #302344;
   background-image:
@@ -104,8 +108,8 @@
 
 .computer {
   z-index: 1;
-  inline-size: 70%;
-  padding-block-end: 7%;
+  inline-size: 45%;
+  padding-block-end: 3%;
 }
 
 .monitor {
@@ -170,10 +174,16 @@
 }
 
 .window {
-  --field-border: var(--line);
-  --link-color: var(--teal);
-  --error-color: #ffb4a9;
+  --field-border: #80708a;
+  --link-color: #483568;
+  --error-color: #8e1638;
   min-inline-size: 0;
+  padding: clamp(0.875rem, 3vw, 1.5rem);
+  border: 2px solid var(--line);
+  border-block-start: 0.5rem solid var(--panel-bar);
+  box-shadow: 4px 4px 0 #100d20;
+  background: var(--foreground);
+  color: var(--ink);
 }
 
 .title {
@@ -182,7 +192,7 @@
 
 .previewNote {
   margin: 0.5rem 0 1.25rem;
-  color: #d2c9df;
+  color: #5d4e66;
   font-size: 0.75rem;
 }
 
@@ -351,14 +361,19 @@
     display: block;
     padding: 0;
     border: 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--foreground);
   }
 
   .tagline {
+    color: var(--orange);
     font-size: clamp(2.25rem, 3.9vw, 3.625rem);
   }
 
   .introText {
     margin-block-start: 0.875rem;
+    color: #d2c9df;
     font-size: 0.875rem;
   }
 
@@ -383,26 +398,6 @@
 
   .monitor > span {
     border-width: 4px;
-  }
-
-  .window {
-    --field-border: #80708a;
-    --link-color: #483568;
-    --error-color: #8e1638;
-    padding: 1.5rem;
-    border: 2px solid var(--line);
-    border-block-start: 0.5rem solid var(--panel-bar);
-    box-shadow: 5px 5px 0 #100d20;
-    background: var(--foreground);
-    color: var(--ink);
-  }
-
-  .title {
-    color: var(--ink);
-  }
-
-  .previewNote {
-    color: #5d4e66;
   }
 
   .fields {

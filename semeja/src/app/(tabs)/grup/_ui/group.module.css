@@ -190,7 +190,7 @@
   outline-offset: 2px;
 }
 
-.panelBody :is(button, input, textarea, a):focus-visible,
+.panelBody :is(button, input, select, textarea, a):focus-visible,
 .radioOption input:focus-visible + span {
   outline-color: #483568;
 }
@@ -275,6 +275,7 @@ a.recordLink:hover strong {
 }
 
 .field input:not([type="radio"]),
+.field select,
 .field textarea {
   inline-size: 100%;
   min-inline-size: 0;
@@ -478,22 +479,17 @@ a.recordLink:hover strong {
 
 .document {
   display: grid;
-  justify-items: center;
   gap: 0.5rem;
   padding: 1.375rem 0.875rem;
   border: 1px solid var(--line);
   background: #e8d8f4;
-  text-align: center;
 }
 
-.document > span {
+.isiMateri {
   display: grid;
-  place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border: 1px solid var(--line);
-  background: var(--foreground);
-  font-size: 1.375rem;
+  gap: 0.5rem;
+  padding-inline-start: 1.5rem;
+  list-style-type: decimal;
 }
 
 .document h3 {
@@ -548,4 +544,14 @@ a.recordLink:hover strong {
   .rankRow > span:last-child {
     grid-column: auto;
   }
+}
+
+.profileLink {
+  text-decoration: underline;
+  text-underline-offset: 0.175em;
+}
+
+.profileLink:focus-visible {
+  outline: 2px solid var(--panel-bar);
+  outline-offset: 2px;
 }

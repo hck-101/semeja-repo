@@ -12,7 +12,7 @@ Per 8 Desember 2026.
 | `places-map-fix` | Peta Leaflet, `GET /api/discover/map`, `GET /api/discover/interests` | PR menunggu review |
 | `places-list-filter-fix` | `GET /api/discover/list`, tampilan Daftar, tombol Peta/Daftar di `/peta` | PR bertumpuk di atas `places-map-fix`; merge setelahnya |
 | `places-notifications` | Tabel `notifikasi`, `kirimNotifikasi()`, `/api/notifications`, halaman `/notifikasi`, lonceng di header | Sudah di-push, menunggu merge |
-| `bedah-soal-diskusi` | Tabel konten, kontrak, service, endpoint buka jawaban, helper Realtime | Sedang dikerjakan (bagian server selesai) |
+| `bedah-soal-diskusi` (PR #13) | Tabel konten, kontrak, service, endpoint buka jawaban, helper Realtime, komponen editor dan tampilan | Menunggu PR meja Dev 3 dan endpoint konten Dev 5 |
 
 ## Yang perlu kamu lakukan
 
@@ -52,7 +52,7 @@ Contoh pemanggilan ada di bagian [Notifikasi](#notifikasi).
   2. migrasi `meja`-mu;
   3. `20261208120000-create-bedah-soal-diskusi` (merujuk `meja_segmen`).
 - **Notifikasi Meja.** Kirim `meja_baru` dari `POST /api/groups/:id/meja` (ke anggota Grup) dan `meja_batal` dari `POST /api/meja/:id/cancel` (ke peserta). Batal otomatis lewat `pg_cron` tidak bisa memanggil helper TypeScript. Pakai contoh `INSERT` di bagian 14 api-contract supaya bentuk `data`-nya sama.
-- **Kartu rundown.** Saat segmen Bedah soal atau Diskusi berjalan, pasang tampilannya di kartu rundown, sama seperti Challenge lain. Dengarkan event `jawaban_dibuka` di channel `meja:<id>`; payload-nya sudah membawa teks jawaban, jadi tidak perlu mengambil ulang.
+- **Kartu rundown.** Saat segmen Bedah soal atau Diskusi berjalan, pasang `BedahSoalTampilan`/`PemantikTampilan` di kartu rundown, dan pasang `BedahSoalEditor`/`DiskusiEditor` di halaman Meja sebelum Meja dimulai (lihat [Komponen siap pakai](#komponen-siap-pakai)). Dengarkan event `jawaban_dibuka` di channel `meja:<id>`; payload-nya sudah membawa teks jawaban, jadi tidak perlu mengambil ulang.
 - **Kolom minat di Meja.** Lihat [Keputusan yang ditunggu](#keputusan-yang-ditunggu).
 
 ### Dev 5
@@ -127,6 +127,38 @@ await kirimNotifikasi({
   - aman dipanggil berulang: event disiarkan lagi supaya peserta yang tertinggal ikut melihat;
   - mengirim event `{ tipe: "jawaban_dibuka", segmenId, itemId, jawaban }`.
 - Kode error baru: `SEGMENT_NOT_RUNNING` (409), juga dipakai endpoint `tampilan` milik Dev 1.
+
+#### Komponen siap pakai
+
+Semua ada di `src/components/bedah-diskusi/`. Komponen menerima data lewat props dan tidak mengambil konten sendiri, jadi halaman yang memasangnya cukup memanggil `GET /api/segmen/:id/konten` (Dev 5) dan meneruskan hasilnya. Jangan lupa state loading dan error untuk permintaan GET itu sendiri.
+
+| Komponen | Dipasang di | Props penting |
+| --- | --- | --- |
+| `BedahSoalEditor` | Halaman Meja, sebelum Meja dimulai (Host/co-host) | `awal` (item versi Host), `sumber`, `terkunci` = `kontenTerkunci()`, `onTersimpan?` |
+| `DiskusiEditor` | Sama | `awal` (pemantik), `sumber`, `terkunci`, `onTersimpan?` |
+| `BedahSoalTampilan` | Kartu rundown saat segmen berjalan, di dalam penampil Dev 1 | `item` = soal di `indeksTampil`, `posisi`, `total`, `bisaBukaJawaban` (Host/co-host), `onDibuka` |
+| `PemantikTampilan` | Sama | `pemantik` di `indeksTampil`, `posisi`, `total` |
+
+- Editor menyimpan sendiri lewat `PUT /api/segmen/:id/konten`. Isian tidak hilang saat simpan gagal, dan form dikunci selama menyimpan supaya tidak terkirim dua kali. Saat `terkunci`, editor berubah menjadi daftar baca-saja.
+- Untuk memperbarui daftar soal, pakai `terapkanJawabanDibuka(item, segmenId, event)` dari `bedah-soal-state.ts`, baik dari `onDibuka` (HP Host) maupun dari event `jawaban_dibuka` (HP peserta). Event untuk segmen lain otomatis diabaikan.
+
+```tsx
+const [soal, setSoal] = useState(konten.item);
+
+// HP Host: hasil tombol "Tampilkan jawaban"
+<BedahSoalTampilan
+  segmenId={segmen.id} accessToken={token}
+  item={soal[indeksTampil] ?? null} posisi={indeksTampil + 1} total={soal.length}
+  bisaBukaJawaban={isHost && segmen.status === "berjalan"}
+  onDibuka={(item) => setSoal((s) => terapkanJawabanDibuka(s, segmen.id, { segmenId: segmen.id, itemId: item.id, jawaban: item.jawaban }))}
+/>
+
+// HP peserta: event Realtime
+channel.on("broadcast", { event: "jawaban_dibuka" }, ({ payload }) =>
+  setSoal((s) => terapkanJawabanDibuka(s, segmen.id, payload)));
+```
+
+Validasi `payload` dengan `MejaRealtimeEvent` sebelum dipakai, karena isi Broadcast tidak diketik.
 
 ### Realtime
 

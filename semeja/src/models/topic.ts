@@ -1,4 +1,5 @@
 import { DataTypes, Model, type CreationOptional, type InferAttributes, type InferCreationAttributes } from "sequelize";
+import type { Topik } from "@/contracts/akun";
 import { sequelize } from "@/lib/db";
 import { Profile } from "./profile";
 
@@ -22,3 +23,7 @@ Topic.init(
 );
 
 Topic.belongsTo(Profile, { as: "profile", foreignKey: "profile_id", onDelete: "CASCADE" });
+
+export function keTopik({ id, nama, warna, urutan }: Topic): Topik {
+  return { id, nama, warna, urutan };
+}

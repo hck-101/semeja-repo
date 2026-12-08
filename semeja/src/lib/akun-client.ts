@@ -28,7 +28,7 @@ export async function requestAkun<T>(
   schema: z.ZodType<T>,
   { token, method = "GET", body, signal }: {
     token?: string;
-    method?: "GET" | "POST" | "PATCH";
+    method?: "GET" | "POST" | "PATCH" | "DELETE";
     body?: object;
     signal?: AbortSignal;
   } = {},

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties, type FormEvent } from "react";
-import { UbahProfilBody, ProfilSaya, type Statistik } from "@/contracts/akun";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { UbahProfilBody, ProfilSaya, Statistik } from "@/contracts/akun";
 import { AkunApiError, requestAkun, useDaftarMinat } from "@/lib/akun-client";
 import { supabase } from "@/lib/supabase";
+import { tanggalWib } from "@/lib/waktu-wib";
 import { useGrupPreview } from "../grup/_ui/grup-preview-store";
-import { durasiBelajar, statistikContoh } from "./preview-data";
+import { durasiBelajar } from "./preview-data";
 import { useStudyPreview } from "./study-preview";
 import styles from "./study.module.css";
 
@@ -47,6 +48,7 @@ export function GrafikBelajar({ data }: { data: Statistik }) {
       <div className={styles.chartCard}>
         <p className={styles.eyebrow}>{periode}</p>
         <p className={styles.chartTotal}>{durasiBelajar(data.totalDetik)}</p>
+        {data.totalDetik === 0 && <p className={styles.muted}>Belum ada waktu belajar pada periode ini.</p>}
         <ul className={styles.chart} aria-label="Perbandingan waktu belajar Solo dan Meja">
           {rows.map(row => (
             <li className={styles.chartGroup} key={row.tanggal}>
@@ -209,12 +211,28 @@ function EditProfil({ profil, onSave, onCancel }: {
 
 export function ProfilPreview() {
   const { akunDiblokir, toggleBlokir } = useGrupPreview();
-  const { profil, setProfil, accessToken, sesi, topik } = useStudyPreview();
+  const { profil, setProfil, accessToken } = useStudyPreview();
   const [range, setRange] = useState<Statistik["range"]>("week");
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
   const [keluarError, setKeluarError] = useState("");
-  const data = statistikContoh(range, sesi, topik);
+  const [hasil, setHasil] = useState<{ range: Statistik["range"]; data?: Statistik; error?: string }>();
+  const [ulangan, setUlangan] = useState(0);
+  const statistik = hasil?.range === range ? hasil : undefined;
+  const data = statistik?.data;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const query = new URLSearchParams({ range, date: tanggalWib(new Date()) });
+    requestAkun(`/api/stats?${query}`, Statistik, { token: accessToken, signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setHasil({ range, data });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setHasil({ range, error: "Statistik belum bisa dimuat." });
+      });
+    return () => controller.abort();
+  }, [accessToken, range, ulangan]);
 
   if (editing) {
     return <EditProfil profil={profil} onCancel={() => setEditing(false)} onSave={async (body) => {
@@ -254,10 +272,29 @@ export function ProfilPreview() {
         <div className={styles.profileStats}>
           <div className={styles.segmented} role="group" aria-label="Periode statistik">
             {periods.map(item => (
-              <button key={item.range} type="button" aria-pressed={range === item.range} onClick={() => setRange(item.range)}>{item.label}</button>
+              <button key={item.range} type="button" aria-pressed={range === item.range} onClick={() => {
+                if (range === item.range) return;
+                setHasil(undefined);
+                setRange(item.range);
+              }}>{item.label}</button>
             ))}
           </div>
-          <GrafikBelajar data={data} />
+          {data ? <GrafikBelajar data={data} /> : (
+            <section className="retro-panel" aria-labelledby="study-stats-title">
+              <h2 className="panel-title" id="study-stats-title">Statistik belajar</h2>
+              <div className={styles.chartCard}>
+                {statistik?.error ? (
+                  <div className={styles.form}>
+                    <p className={styles.error} role="alert">{statistik.error}</p>
+                    <button type="button" className={styles.secondary} onClick={() => {
+                      setHasil(undefined);
+                      setUlangan((current) => current + 1);
+                    }}>Muat ulang statistik</button>
+                  </div>
+                ) : <p role="status">Memuat statistik…</p>}
+              </div>
+            </section>
+          )}
         </div>
         <aside className={styles.profileAside} aria-label="Riwayat, topik, dan grup belajar">
           <section className="retro-panel" aria-labelledby="profile-riwayat-title">
@@ -266,14 +303,18 @@ export function ProfilPreview() {
               <Link className={styles.secondary} href="/profil/riwayat">Lihat Riwayat Meja</Link>
             </div>
           </section>
-          <section className="retro-panel" aria-labelledby="profile-topics-title">
-            <h2 className="panel-title" id="profile-topics-title">Per topik</h2>
-            <ul className={styles.topicTotals}>
-              {data.perTopik.map(item => (
-                <li key={item.topicId ?? item.nama}><span>{item.nama}</span><strong>{durasiBelajar(item.detik)}</strong></li>
-              ))}
-            </ul>
-          </section>
+          {data && (
+            <section className="retro-panel" aria-labelledby="profile-topics-title">
+              <h2 className="panel-title" id="profile-topics-title">Per topik</h2>
+              {data.perTopik.length ? (
+                <ul className={styles.topicTotals}>
+                  {data.perTopik.map(item => (
+                    <li key={item.topicId ?? item.nama}><span>{item.nama}</span><strong>{durasiBelajar(item.detik)}</strong></li>
+                  ))}
+                </ul>
+              ) : <p className={styles.chartCard}>Belum ada durasi per topik.</p>}
+            </section>
+          )}
           <section className="retro-panel" aria-labelledby="profile-groups-title">
             <h2 className="panel-title" id="profile-groups-title">Grup diikuti</h2>
             <div className={styles.form}>

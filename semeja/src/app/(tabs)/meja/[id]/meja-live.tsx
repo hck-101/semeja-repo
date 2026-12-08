@@ -14,6 +14,7 @@ import { dengarMeja, MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-cl
 import type { RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
 import { EditorPresentasiLive, PenampilSegmenLive } from "../../_meja/challenge-live";
 import { EditorBedahDiskusiLive } from "../../_meja/editor-bedah-diskusi-live";
+import { EditorFlashcardQuizLive, FlashcardLive, QuizLive } from "../../_meja/flashcard-quiz-live";
 import { namaItemChallenge } from "../../_meja/challenge-preview-data";
 import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja as jam, formatTanggalMeja, jadwalFormMeja, labelAktivitas } from "../../_meja/jadwal-meja";
 import { useWaktuMeja } from "../../_meja/use-waktu-meja";
@@ -191,9 +192,15 @@ export function MejaLive({ id }: { id: string }) {
         return <EditorBedahDiskusiLive key={segmen.id} meja={meja} segmen={{ ...segmen, aktivitas }} accessToken={accessToken}
           onBack={kembali} onSimpan={tersimpan(aktivitas === "bedah_soal" ? "Soal Bedah soal disimpan." : "Pemantik Diskusi disimpan.")} />;
       }
+      if (aktivitas === "flashcard" || aktivitas === "quiz") {
+        return <EditorFlashcardQuizLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
+          onBack={kembali} onSimpan={tersimpan(aktivitas === "quiz" ? "Soal Quiz disimpan." : "Kartu Flashcard disimpan.")} />;
+      }
       return <EditorPresentasiLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
         onBack={kembali} onSimpan={tersimpan("Slide Presentasi disimpan.")} />;
     }
+    if (segmen?.aktivitas === "flashcard") return <FlashcardLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
+    if (segmen?.aktivitas === "quiz") return <QuizLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
     if (segmen) return <PenampilSegmenLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
   }
   if (layar === "edit") {
@@ -320,10 +327,9 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                       {kelola && butuhTopikChallenge(segmen.aktivitas) && (
                         <StatusKonten meja={meja} segmen={segmen} waktu={waktu} onKonten={onKonten} />
                       )}
-                      {(kelola || meja.saya.checkinAt) && meja.status !== "dibatalkan" && segmen.jumlahKonten > 0 && memakaiPenampil(segmen.aktivitas)
-                        && (segmen.status === "berjalan" || segmen.status === "selesai") && (
+                      {(kelola || meja.saya.checkinAt) && meja.status !== "dibatalkan" && segmen.jumlahKonten > 0 && bukaKonten(segmen) && (
                           <button type="button" className={styles.primary} onClick={() => onKonten({ segmenId: segmen.id, mode: "penampil" })}>
-                            Buka penampil {labelAktivitas[segmen.aktivitas]}
+                            {memakaiPenampil(segmen.aktivitas) ? "Buka penampil" : "Buka"} {labelAktivitas[segmen.aktivitas]}
                           </button>
                       )}
                     </div>
@@ -422,8 +428,16 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
   );
 }
 
-// Aktivitas yang sudah punya editor dengan data sungguhan; Flashcard & Quiz belum, jadi tombolnya belum muncul
-const labelTombolEditor: Partial<Record<Segmen["aktivitas"], string>> = { presentasi: "slide", bedah_soal: "soal", diskusi: "pemantik" };
+// Aktivitas yang punya editor dengan data sungguhan
+const labelTombolEditor: Partial<Record<Segmen["aktivitas"], string>> = { presentasi: "slide", bedah_soal: "soal", diskusi: "pemantik", flashcard: "kartu", quiz: "soal" };
+
+// Tombol buka konten di rundown saat segmen berjalan/selesai (Quiz yang selesai = hasil)
+function bukaKonten(segmen: Segmen): boolean {
+  if (segmen.status === "berjalan" || segmen.status === "selesai") {
+    return memakaiPenampil(segmen.aktivitas) || segmen.aktivitas === "flashcard" || segmen.aktivitas === "quiz";
+  }
+  return false;
+}
 
 function StatusKonten({ meja, segmen, waktu, onKonten }: {
   meja: MejaDetail;

@@ -232,10 +232,10 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
               {status === "terjadwal" && <p>Jadwal mulai {formatJamMeja.format(new Date(meja.mulaiRencana))} WIB.</p>}
               {aktif?.topik && <p><strong>{aktif.topik}</strong></p>}
               {aktif?.catatan && <p>{aktif.catatan}</p>}
-              {aktif?.status === "berjalan" && aktif.jumlahKonten > 0 && memakaiPenampil(aktif.aktivitas)
+              {aktif?.status === "berjalan" && aktif.jumlahKonten > 0 && (memakaiPenampil(aktif.aktivitas) || aktif.aktivitas === "flashcard" || aktif.aktivitas === "quiz")
                 && (host || meja.saya.checkinAt) && (
                   <button type="button" className={styles.primary} onClick={() => onPenampil(aktif.id)}>
-                    Buka penampil {labelAktivitas[aktif.aktivitas]}
+                    {memakaiPenampil(aktif.aktivitas) ? "Buka penampil" : "Buka"} {labelAktivitas[aktif.aktivitas]}
                   </button>
               )}
             </div>

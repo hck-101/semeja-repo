@@ -1,4 +1,4 @@
-import { DataTypes, Model, type CreationOptional, type InferAttributes, type InferCreationAttributes } from "sequelize";
+import { DataTypes, Model, type CreationOptional, type InferAttributes, type InferCreationAttributes, type NonAttribute } from "sequelize";
 import type { Sesi } from "@/contracts/akun";
 import { sequelize } from "@/lib/db";
 import { Profile } from "./profile";
@@ -15,6 +15,7 @@ export class StudySession extends Model<InferAttributes<StudySession>, InferCrea
   declare mulai_at: CreationOptional<Date>;
   declare selesai_at: Date | null;
   declare durasi_detik: number | null;
+  declare topic?: NonAttribute<Pick<Topic, "id" | "nama"> | null>;
 }
 
 StudySession.init(
@@ -35,3 +36,17 @@ StudySession.init(
 
 StudySession.belongsTo(Profile, { as: "profile", foreignKey: "profile_id", onDelete: "CASCADE" });
 StudySession.belongsTo(Topic, { as: "topic", foreignKey: "topic_id", onDelete: "SET NULL" });
+
+export function keSesi(sesi: StudySession): Sesi {
+  return {
+    id: sesi.id,
+    sumber: sesi.sumber,
+    topicId: sesi.topic_id,
+    mejaId: sesi.meja_id,
+    mode: sesi.mode,
+    durasiRencanaMenit: sesi.durasi_rencana_menit,
+    mulaiAt: sesi.mulai_at.toISOString(),
+    selesaiAt: sesi.selesai_at?.toISOString() ?? null,
+    durasiDetik: sesi.durasi_detik,
+  };
+}

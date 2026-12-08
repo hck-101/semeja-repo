@@ -60,9 +60,9 @@ export const Topik = z.object({
 });
 export type Topik = z.infer<typeof Topik>;
 
-export const BuatTopikBody = z.object({ nama: z.string().min(1).max(40), warna: Topik.shape.warna.optional() });
+export const BuatTopikBody = z.object({ nama: z.string().trim().min(1).max(40), warna: Topik.shape.warna.optional() });
 export const UbahTopikBody = z.object({
-  nama: z.string().min(1).max(40).optional(),
+  nama: BuatTopikBody.shape.nama.optional(),
   warna: Topik.shape.warna.optional(),
   urutan: z.number().int().optional(),
 });
@@ -94,7 +94,7 @@ export type Sesi = z.infer<typeof Sesi>;
 /** GET /api/stats?range=week&date=2026-12-06 */
 export const StatistikQuery = z.object({
   range: z.enum(["day", "week", "month"]),
-  date: DateOnly,
+  date: z.iso.date(),
 });
 
 export const Statistik = z.object({

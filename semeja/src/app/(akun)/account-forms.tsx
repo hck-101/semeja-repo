@@ -227,7 +227,13 @@ export function AkunDaftar() {
           options: { emailRedirectTo: new URL("/daftar", window.location.origin).href },
         });
         if (result.error) {
-          setGagal(result.error.code === "weak_password" ? "Kata sandi belum memenuhi ketentuan keamanan." : "Pendaftaran akun belum berhasil. Periksa email dan kata sandi.");
+          if (result.error.code === "over_email_send_rate_limit") {
+            setGagal("Batas pengiriman email konfirmasi tercapai. Tunggu sebelum mencoba daftar lagi.");
+          } else if (result.error.code === "weak_password") {
+            setGagal("Kata sandi belum memenuhi ketentuan keamanan.");
+          } else {
+            setGagal("Pendaftaran akun belum berhasil. Coba lagi nanti.");
+          }
           return;
         }
         token = result.data.session?.access_token;

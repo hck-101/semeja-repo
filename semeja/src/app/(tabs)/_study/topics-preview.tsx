@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { BuatTopikBody, type Topik } from "@/contracts/akun";
-import { durasiBelajar, statistikContoh } from "./preview-data";
+import { z } from "zod";
+import { BuatTopikBody, Topik } from "@/contracts/akun";
+import { Id } from "@/contracts/common";
+import { AkunApiError, requestAkun } from "@/lib/akun-client";
+import { durasiBelajar } from "./preview-data";
 import { useStudyPreview } from "./study-preview";
 import styles from "./study.module.css";
 
@@ -11,10 +14,11 @@ type TopicView = { screen: "list" | "add" } | { screen: "edit" | "delete"; item:
 const colors = ["#6DCCBD", "#CAB8E8", "#FFA54D"];
 
 export function TopikPreview() {
-  const { topik, topikAktif, setTopik, sesi } = useStudyPreview();
+  const { topik, topikAktif, setTopik, sesi, accessToken } = useStudyPreview();
   const [view, setView] = useState<TopicView>({ screen: "list" });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [sibuk, setSibuk] = useState(false);
 
   function show(next: TopicView) {
     setView(next);
@@ -22,8 +26,9 @@ export function TopikPreview() {
     setError("");
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sibuk) return;
     const form = new FormData(event.currentTarget);
     const checked = BuatTopikBody.safeParse({ nama: String(form.get("nama") ?? "").trim() });
     if (!checked.success) {
@@ -31,25 +36,41 @@ export function TopikPreview() {
       return;
     }
 
-    if (view.screen === "edit") {
-      setTopik(current => current.map(item => item.id === view.item.id ? { ...item, nama: checked.data.nama } : item));
-      setMessage("Perubahan topik tersimpan.");
-    } else {
-      const id = crypto.randomUUID();
-      setTopik(current => [
-        ...current,
-        { id, nama: checked.data.nama, warna: colors[current.length % colors.length], urutan: (current.at(-1)?.urutan ?? -1) + 1 },
-      ]);
-      setMessage("Topik berhasil ditambahkan.");
-    }
-    setView({ screen: "list" });
+    setSibuk(true);
     setError("");
+    const item = view.screen === "edit" ? view.item : null;
+    try {
+      const hasil = await requestAkun(item ? `/api/topics/${item.id}` : "/api/topics", Topik, {
+        token: accessToken,
+        method: item ? "PATCH" : "POST",
+        body: item ? checked.data : { ...checked.data, warna: colors[topik.length % colors.length] },
+      });
+      setTopik(current => item ? current.map(entry => entry.id === hasil.id ? hasil : entry) : [...current, hasil]);
+      setMessage(item ? "Perubahan topik tersimpan." : "Topik berhasil ditambahkan.");
+      setView({ screen: "list" });
+    } catch (error) {
+      setError(error instanceof AkunApiError ? error.message : "Topik belum tersimpan. Coba lagi.");
+    } finally {
+      setSibuk(false);
+    }
   }
 
-  function remove(item: Topik) {
-    setTopik(current => current.filter(entry => entry.id !== item.id));
-    setView({ screen: "list" });
-    setMessage("Topik berhasil dihapus.");
+  async function remove(item: Topik) {
+    if (sibuk) return;
+    setSibuk(true);
+    setError("");
+    try {
+      const hasil = await requestAkun(`/api/topics/${item.id}`, z.object({ id: Id }), {
+        token: accessToken, method: "DELETE",
+      });
+      setTopik(current => current.filter(entry => entry.id !== hasil.id));
+      setView({ screen: "list" });
+      setMessage("Topik berhasil dihapus.");
+    } catch (error) {
+      setError(error instanceof AkunApiError ? error.message : "Topik belum terhapus. Coba lagi.");
+    } finally {
+      setSibuk(false);
+    }
   }
 
   if (view.screen === "delete") {
@@ -60,9 +81,10 @@ export function TopikPreview() {
           <h2 className="panel-title" id="delete-topic-title">Konfirmasi topik</h2>
           <div className={styles.form}>
             <p>Hapus topik <strong>{view.item.nama}</strong> dari daftar belajar?</p>
+            {error && <p className={styles.error} role="alert">{error}</p>}
             <div className={styles.actions}>
-              <button type="button" className={styles.danger} onClick={() => remove(view.item)}>Ya, hapus topik</button>
-              <button type="button" className={styles.secondary} onClick={() => show({ screen: "edit", item: view.item })}>Batal</button>
+              <button type="button" className={styles.danger} onClick={() => remove(view.item)} disabled={sibuk}>Ya, hapus topik</button>
+              <button type="button" className={styles.secondary} onClick={() => show({ screen: "edit", item: view.item })} disabled={sibuk}>Batal</button>
             </div>
           </div>
         </section>
@@ -83,17 +105,15 @@ export function TopikPreview() {
             </label>
             {error && <p className={styles.error} role="alert">{error}</p>}
             <div className={styles.actions}>
-              <button type="submit" className={styles.primary}>Simpan topik</button>
-              {item && <button type="button" className={styles.danger} onClick={() => show({ screen: "delete", item })}>Hapus topik</button>}
-              <button type="button" className={styles.secondary} onClick={() => show({ screen: "list" })}>Batal</button>
+              <button type="submit" className={styles.primary} disabled={sibuk}>Simpan topik</button>
+              {item && <button type="button" className={styles.danger} onClick={() => show({ screen: "delete", item })} disabled={sibuk}>Hapus topik</button>}
+              <button type="button" className={styles.secondary} onClick={() => show({ screen: "list" })} disabled={sibuk}>Batal</button>
             </div>
           </form>
         </section>
       </div>
     );
   }
-
-  const hari = statistikContoh("day", sesi, topik);
 
   return (
     <div className={styles.narrow}>
@@ -110,12 +130,12 @@ export function TopikPreview() {
         <div className={styles.topicChoices}>
           {topik.length === 0 && <p className={styles.muted}>Belum ada topik belajar.</p>}
           {topik.map(item => {
-            const waktu = hari.perTopik.find(entry => entry.topicId === item.id)?.detik ?? 0;
+            const waktu = sesi.reduce((total, entry) => total + (entry.topik.id === item.id ? entry.durasiDetik : 0), 0);
             return (
               <button key={item.id} type="button" className={styles.topicRow} onClick={() => show({ screen: "edit", item })}>
                 <span className={styles.topicMark} style={{ backgroundColor: item.warna }} aria-hidden="true">▸</span>
                 <span>{item.nama}</span>
-                <small>{item.id === topikAktif?.id ? "Topik aktif" : durasiBelajar(waktu)}</small>
+                {item.id === topikAktif?.id ? <small>Topik aktif</small> : waktu > 0 && <small>{durasiBelajar(waktu)} di tab ini</small>}
               </button>
             );
           })}

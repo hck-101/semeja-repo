@@ -2,30 +2,24 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import type { z } from "zod";
-import type { MulaiSesiBody, Topik } from "@/contracts/akun";
+import { Sesi, type Topik } from "@/contracts/akun";
 import { formatTimer } from "@/contracts/clock";
-import { durasiBelajar, statistikContoh, type SesiPreview } from "./preview-data";
+import { AkunApiError, requestAkun } from "@/lib/akun-client";
+import { useWaktuMeja } from "../_meja/use-waktu-meja";
+import { durasiBelajar } from "./preview-data";
 import { useStudyPreview } from "./study-preview";
+import { bacaTimer, simpanTimer, type TimerRound, type TimerSettings, type TimerStorage } from "./timer-storage";
 import styles from "./study.module.css";
-
-type RencanaSesi = z.infer<typeof MulaiSesiBody>;
-
-type TimerSettings = {
-  mode: RencanaSesi["mode"];
-  fokus: number;
-  istirahat: number;
-  siklus: number;
-};
 
 type ActiveSession = {
   screen: "running";
-  topik: Topik;
-  rencana: RencanaSesi;
-  deadline: number;
+  sesi: Sesi;
+  putaran: TimerRound;
 };
 
-type TimerView = { screen: "ready" | "setup" } | ActiveSession | { screen: "done"; hasil: SesiPreview };
+type Istirahat = Extract<TimerStorage, { screen: "rest" }>;
+type TimerView = { screen: "loading" | "load-failed" | "ready" | "setup" } | ActiveSession | Istirahat
+  | { screen: "done"; nama: string; durasiDetik: number };
 
 const preset: TimerSettings = { mode: "pomodoro", fokus: 25, istirahat: 5, siklus: 4 };
 
@@ -82,11 +76,12 @@ function AturDurasi({ settings, onSave, onCancel }: {
   );
 }
 
-function JamFokus({ detik, settings, topik, berjalan, onSettings }: {
+function JamFokus({ detik, settings, topik, urutan, istirahat, onSettings }: {
   detik: number;
   settings: TimerSettings;
   topik: Topik | null;
-  berjalan?: boolean;
+  urutan?: number;
+  istirahat?: boolean;
   onSettings?: () => void;
 }) {
   const mode = settings.mode === "pomodoro" ? "Pomodoro" : "Durasi kustom";
@@ -95,16 +90,17 @@ function JamFokus({ detik, settings, topik, berjalan, onSettings }: {
       <h2 className="panel-title" id="timer-clock-title">{mode}</h2>
       <div className={`timer-preview ${styles.clockBody}`}>
         <div className={`timer-face ${styles.clockFace}`}>
-          <span>Waktu fokus</span>
-          <time className={`timer-digits ${detik >= 3600 ? styles.longTime : ""}`} dateTime={`PT${detik}S`}>
+          <span>{istirahat ? "Waktu istirahat" : "Waktu fokus"}</span>
+          <time className={`timer-digits ${detik >= 3600 ? styles.longTime : ""}`} dateTime={`PT${detik}S`}
+            role="timer" aria-label={istirahat ? "Sisa waktu istirahat" : "Sisa waktu fokus"}>
             {formatTimer(detik)}
           </time>
         </div>
         <div className={styles.clockInfo}>
-          <p className={styles.clockTopic}>{topik?.nama ?? "Pilih topik belajar"}</p>
+          <p className={styles.clockTopic}>{topik?.nama ?? (urutan ? "Topik dihapus" : "Pilih topik belajar")}</p>
           <p>{settings.fokus} menit fokus · {settings.istirahat} menit istirahat</p>
-          {berjalan ? <p>Siklus 1 dari {settings.siklus}</p> : (
-            <button className={styles.inlineButton} onClick={onSettings}>Ubah durasi</button>
+          {urutan ? <p>Siklus {urutan} dari {settings.siklus}</p> : (
+            <button type="button" className={styles.inlineButton} onClick={onSettings}>Ubah durasi</button>
           )}
         </div>
       </div>
@@ -113,40 +109,121 @@ function JamFokus({ detik, settings, topik, berjalan, onSettings }: {
 }
 
 export function TimerPreview() {
-  const { topik, topikAktif, pilihTopik, sesi, setSesi } = useStudyPreview();
+  const { profil, accessToken, topik, topikAktif, pilihTopik, sesi, setSesi } = useStudyPreview();
+  const userId = profil.id;
   const [settings, setSettings] = useState(preset);
-  const [view, setView] = useState<TimerView>({ screen: "ready" });
-  const [remaining, setRemaining] = useState(0);
-  const activeDeadline = useRef<number | null>(null);
-
-  const finish = useCallback((active: ActiveSession) => {
-    if (activeDeadline.current !== active.deadline) return;
-    activeDeadline.current = null;
-    const left = Math.max(0, Math.ceil((active.deadline - Date.now()) / 1000));
-    const hasil = { topik: active.topik, durasiDetik: active.rencana.durasiRencanaMenit * 60 - left };
-    setSesi(current => [...current, hasil]);
-    setView({ screen: "done", hasil });
-  }, [setSesi]);
+  const [view, setView] = useState<TimerView>({ screen: "loading" });
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const requestPending = useRef(false);
+  const waktu = useWaktuMeja();
+  const batas = view.screen === "running"
+    ? Date.parse(view.sesi.mulaiAt) + (view.sesi.durasiRencanaMenit ?? view.putaran.pengaturan.fokus) * 60_000
+    : view.screen === "rest" ? view.sampai : null;
+  const remaining = batas !== null && waktu > 0 ? Math.max(0, Math.ceil((batas - waktu) / 1000)) : 0;
 
   useEffect(() => {
-    if (view.screen !== "running") return;
-    const active = view;
-    const timer = window.setInterval(() => {
-      const next = Math.max(0, Math.ceil((active.deadline - Date.now()) / 1000));
-      setRemaining(next);
-      if (next === 0) finish(active);
-    }, 250);
-    return () => window.clearInterval(timer);
-  }, [view, finish]);
+    if (view.screen !== "loading") return;
+    const controller = new AbortController();
+    requestAkun("/api/sessions/active", Sesi.nullable(), { token: accessToken, signal: controller.signal })
+      .then((aktif) => {
+        if (controller.signal.aborted) return;
+        const tersimpan = bacaTimer(userId);
+        if (aktif) {
+          const sebelumnya = tersimpan?.screen === "running" && tersimpan.sesiId === aktif.id ? tersimpan.putaran : null;
+          const pengaturan = {
+            ...(sebelumnya?.pengaturan ?? { ...preset, siklus: 1 }),
+            mode: aktif.mode ?? preset.mode,
+            fokus: aktif.durasiRencanaMenit ?? preset.fokus,
+          };
+          const putaran = { topikId: aktif.topicId, urutan: sebelumnya?.urutan ?? 1, pengaturan };
+          setSettings(putaran.pengaturan);
+          if (aktif.topicId) pilihTopik(aktif.topicId);
+          setView({ screen: "running", sesi: aktif, putaran });
+        } else if (tersimpan?.screen === "rest") {
+          setSettings(tersimpan.putaran.pengaturan);
+          setView(tersimpan);
+        } else {
+          simpanTimer(userId, null);
+          setView({ screen: "ready" });
+        }
+      })
+      .catch(() => { if (!controller.signal.aborted) setView({ screen: "load-failed" }); });
+    return () => controller.abort();
+  }, [accessToken, pilihTopik, userId, view.screen]);
 
-  function start() {
-    if (!topikAktif) return;
-    const rencana: RencanaSesi = { topicId: topikAktif.id, mode: settings.mode, durasiRencanaMenit: settings.fokus };
-    const detik = rencana.durasiRencanaMenit * 60;
-    const deadline = Date.now() + detik * 1000;
-    activeDeadline.current = deadline;
-    setRemaining(detik);
-    setView({ screen: "running", topik: topikAktif, rencana, deadline });
+  async function start(putaran: TimerRound) {
+    if (!putaran.topikId || requestPending.current) return;
+    requestPending.current = true;
+    setPending(true);
+    setError("");
+    const { mode, fokus } = putaran.pengaturan;
+    try {
+      const aktif = await requestAkun("/api/sessions", Sesi, {
+        token: accessToken, method: "POST", body: { topicId: putaran.topikId, mode, durasiRencanaMenit: fokus },
+      });
+      simpanTimer(userId, { screen: "running", sesiId: aktif.id, putaran });
+      setView({ screen: "running", sesi: aktif, putaran });
+    } catch (error) {
+      if (error instanceof AkunApiError && error.code === "SESSION_ALREADY_ACTIVE") setView({ screen: "loading" });
+      else setError(error instanceof AkunApiError ? error.message : "Timer belum bisa dimulai. Coba lagi.");
+    } finally {
+      requestPending.current = false;
+      setPending(false);
+    }
+  }
+
+  const finish = useCallback(async ({ sesi: aktif, putaran }: ActiveSession, otomatis: boolean) => {
+    if (requestPending.current) return;
+    requestPending.current = true;
+    setPending(true);
+    setError("");
+    try {
+      const selesai = await requestAkun(`/api/sessions/${aktif.id}/stop`, Sesi, { token: accessToken, method: "POST" });
+      const topikSesi = topik.find(item => item.id === selesai.topicId);
+      const durasiDetik = selesai.durasiDetik ?? 0;
+      if (topikSesi) setSesi(current => [...current, { topik: topikSesi, durasiDetik }]);
+
+      if (otomatis && topikSesi && putaran.urutan < putaran.pengaturan.siklus && selesai.selesaiAt) {
+        const rehat: Istirahat = {
+          screen: "rest",
+          sampai: Date.parse(selesai.selesaiAt) + putaran.pengaturan.istirahat * 60_000,
+          putaran,
+        };
+        simpanTimer(userId, rehat);
+        setView(rehat);
+      } else {
+        simpanTimer(userId, null);
+        setView({ screen: "done", nama: topikSesi?.nama ?? "Topik dihapus", durasiDetik });
+      }
+    } catch (error) {
+      if (error instanceof AkunApiError && error.code === "SESSION_NOT_ACTIVE") setView({ screen: "loading" });
+      else setError(error instanceof AkunApiError ? error.message : "Sesi belum bisa disimpan. Coba lagi.");
+    } finally {
+      requestPending.current = false;
+      setPending(false);
+    }
+  }, [accessToken, setSesi, topik, userId]);
+
+  const waktuHabis = view.screen === "running" && waktu > 0 && remaining === 0;
+  useEffect(() => {
+    if (view.screen !== "running" || !waktuHabis || error) return;
+    const timer = window.setTimeout(() => { void finish(view, true); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [error, finish, view, waktuHabis]);
+
+  if (view.screen === "loading" || view.screen === "load-failed") {
+    return (
+      <div className={styles.narrow}>
+        <h1 className="page-title">Timer pribadi</h1>
+        {view.screen === "loading" ? <p role="status">Memeriksa sesi Solo…</p> : (
+          <div className={styles.actions}>
+            <p role="alert" className={styles.error}>Sesi Solo gagal dimuat.</p>
+            <button type="button" className={styles.secondary} onClick={() => setView({ screen: "loading" })}>Coba lagi</button>
+          </div>
+        )}
+      </div>
+    );
   }
 
   if (view.screen === "setup") {
@@ -162,8 +239,8 @@ export function TimerPreview() {
         <h1 className="page-title">Fokus tersimpan</h1>
         <section className={styles.successCard} aria-label="Ringkasan sesi">
           <p className={styles.eyebrow}>Sesi selesai</p>
-          <h2>{view.hasil.topik.nama}</h2>
-          <p>{durasiBelajar(view.hasil.durasiDetik)} belajar solo</p>
+          <h2>{view.nama}</h2>
+          <p>{durasiBelajar(view.durasiDetik)} belajar solo</p>
         </section>
         <div className={styles.actions}>
           <Link href="/profil" className={styles.primary}>Lihat statistik</Link>
@@ -173,45 +250,58 @@ export function TimerPreview() {
     );
   }
 
-  if (view.screen === "running") {
+  if (view.screen === "running" || view.screen === "rest") {
+    const topikSesi = topik.find(item => item.id === view.putaran.topikId) ?? null;
+    const istirahat = view.screen === "rest";
     return (
       <>
         <div className={styles.heading}>
           <div>
-            <h1 className="page-title">Sedang fokus</h1>
-            <p>{view.topik.nama} · Belajar solo</p>
+            <h1 className="page-title">{istirahat ? "Waktu istirahat" : "Sedang fokus"}</h1>
+            <p>{topikSesi?.nama ?? "Topik dihapus"} · Belajar solo</p>
           </div>
         </div>
         <div className={styles.runningLayout}>
-          <JamFokus detik={remaining} topik={view.topik} settings={settings} berjalan />
+          <JamFokus detik={remaining} topik={topikSesi} settings={view.putaran.pengaturan} urutan={view.putaran.urutan} istirahat={istirahat} />
           <div className={styles.runningDetails}>
-            <p className={styles.notice}>Sesi pratinjau sedang berjalan. Durasi fokus akan muncul di statistik Solo.</p>
-            <button type="button" className={styles.primary} onClick={() => finish(view)}>Akhiri dan simpan</button>
+            {error && <p className={styles.error} role="alert">{error}</p>}
+            {view.screen === "rest" ? (
+              <>
+                <p className={styles.notice}>Fokus tersimpan. Saat siap, mulai siklus berikutnya.</p>
+                <button type="button" className={styles.primary} disabled={pending || !topikSesi}
+                  onClick={() => start({ ...view.putaran, urutan: view.putaran.urutan + 1 })}>
+                  {pending ? "Memulai…" : remaining > 0 ? "Lewati istirahat" : "Mulai siklus berikutnya"}
+                </button>
+                <button type="button" className={styles.secondary} disabled={pending} onClick={() => {
+                  simpanTimer(userId, null);
+                  setError("");
+                  setView({ screen: "ready" });
+                }}>Akhiri rangkaian</button>
+              </>
+            ) : (
+              <button type="button" className={styles.primary} disabled={pending}
+                onClick={() => finish(view, waktuHabis)}>{pending ? "Menyimpan…" : "Akhiri dan simpan"}</button>
+            )}
           </div>
         </div>
       </>
     );
   }
 
-  const hari = statistikContoh("day", sesi, topik);
-  const terakhir = sesi.at(-1) ?? { topik: { nama: "English" }, durasiDetik: 1500 };
+  const terakhir = sesi.at(-1);
 
   return (
     <>
       <header className={styles.heading}>
         <div>
           <h1 className="page-title">Timer pribadi</h1>
-          <p>Belajar solo · Pratinjau</p>
+          <p>Belajar solo</p>
         </div>
         <Link className={styles.secondary} href="/profil">Lihat statistik</Link>
       </header>
       <div className={styles.timerLayout}>
         <JamFokus detik={settings.fokus * 60} topik={topikAktif} settings={settings} onSettings={() => setView({ screen: "setup" })} />
         <aside className={styles.timerOptions} aria-label="Pilihan topik dan ringkasan belajar">
-          <div className={styles.statsStrip}>
-            <span>Total fokus hari ini</span>
-            <strong>{durasiBelajar(hari.soloDetik)}</strong>
-          </div>
           <section className="retro-panel" aria-labelledby="timer-topics-title">
             <h2 className="panel-title" id="timer-topics-title">Topik belajar</h2>
             <div className={styles.topicChoices} role="group" aria-label="Pilih topik timer">
@@ -230,13 +320,17 @@ export function TimerPreview() {
             </div>
           </section>
         </aside>
-        <button type="button" className={`${styles.primary} ${styles.startTimer}`} onClick={start} disabled={!topikAktif}>
-          {settings.mode === "pomodoro" ? "Mulai Pomodoro" : "Mulai timer kustom"}
+        <button type="button" className={`${styles.primary} ${styles.startTimer}`} disabled={pending || !topikAktif}
+          onClick={() => start({ topikId: topikAktif?.id ?? null, pengaturan: settings, urutan: 1 })}>
+          {pending ? "Memulai…" : settings.mode === "pomodoro" ? "Mulai Pomodoro" : "Mulai timer kustom"}
         </button>
-        <section className={`retro-panel ${styles.recent}`} aria-labelledby="recent-title">
-          <h2 className="panel-title" id="recent-title">Sesi terakhir</h2>
-          <p>{terakhir.topik.nama} <span>{durasiBelajar(terakhir.durasiDetik)}</span></p>
-        </section>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        {terakhir && (
+          <section className={`retro-panel ${styles.recent}`} aria-labelledby="recent-title">
+            <h2 className="panel-title" id="recent-title">Sesi terakhir</h2>
+            <p>{terakhir.topik.nama} <span>{durasiBelajar(terakhir.durasiDetik)}</span></p>
+          </section>
+        )}
       </div>
     </>
   );

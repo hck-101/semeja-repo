@@ -31,7 +31,7 @@ type EditorDaftarProps<T> = {
   rapikan?: (item: T) => T;
   topik: string;
   terkunci: string | null;
-  saran?: (topik: string) => T[];
+  saran?: (topik: string) => T[] | Promise<T[]>; // bisa async: Meja asli memanggil AI lewat API
   isiJawaban?: (daftar: T[]) => T[] | null;
   simpan: (daftar: T[], sumber: AsalKonten) => string | undefined | Promise<string | undefined>;
 };
@@ -44,6 +44,7 @@ function EditorDaftar<T>({
   const [indeks, setIndeks] = useState(0);
   const [error, setError] = useState("");
   const [menyimpan, setMenyimpan] = useState(false);
+  const [membuatDraf, setMembuatDraf] = useState(false);
   const daftar = terkunci ? awal ?? [] : draf.daftar;
   const aktif = Math.min(indeks, daftar.length - 1);
   const item = daftar[aktif];
@@ -66,6 +67,18 @@ function EditorDaftar<T>({
     setDraf({ daftar, sumber: "ai" });
     setIndeks(0);
     setError("");
+  }
+
+  async function mintaSaran(saran: (topik: string) => T[] | Promise<T[]>) {
+    setMembuatDraf(true);
+    setError("");
+    try {
+      buatDraf(await saran(topik));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Draf AI belum berhasil dibuat. Coba lagi.");
+    } finally {
+      setMembuatDraf(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -133,8 +146,8 @@ function EditorDaftar<T>({
               <p>Topik segmen <strong>{topik}</strong></p>
               {isiJawaban && <button type="button" className={review.secondary}
                 onClick={() => buatDraf(isiJawaban(draf.daftar))}>Buat jawaban dari soal</button>}
-              <button type="button" className={review.primary} onClick={() => buatDraf(saran(topik))}>
-                {isiJawaban ? "Buat soal dan jawaban dari topik" : "Buat draf dengan AI"}
+              <button type="button" className={review.primary} disabled={membuatDraf} onClick={() => void mintaSaran(saran)}>
+                {membuatDraf ? "Membuat draf…" : isiJawaban ? "Buat soal dan jawaban dari topik" : "Buat draf dengan AI"}
               </button>
               {sebelumAi && <button type="button" className={review.secondary} onClick={() => {
                 setDraf(sebelumAi);
@@ -142,7 +155,7 @@ function EditorDaftar<T>({
                 setIndeks(0);
                 setError("");
               }}>Buang draf AI</button>}
-              <small>Draf contoh untuk pratinjau.</small>
+              <small>Periksa dan edit draf AI sebelum disimpan.</small>
             </div>
           </section>}
           <p className={styles.batas}>Konten terkunci saat Meja dimulai atau jadwal mulai tiba, mana yang lebih dulu.</p>
@@ -201,7 +214,7 @@ export function EditorSlide(props: Pick<EditorDaftarProps<SlideInput>, "awal" | 
 }
 
 type KartuChallengeInput = z.infer<typeof KartuInput>;
-type PropsEditor<T> = Pick<EditorDaftarProps<T>, "awal" | "sumberAwal" | "topik" | "terkunci" | "simpan">;
+type PropsEditor<T> = Pick<EditorDaftarProps<T>, "awal" | "sumberAwal" | "topik" | "terkunci" | "saran" | "simpan">;
 
 /** Editor kartu Flashcard; dipakai versi contoh dan Meja asli (flashcard-quiz-live.tsx). */
 export function EditorKartu(props: PropsEditor<KartuChallengeInput>) {
@@ -209,10 +222,10 @@ export function EditorKartu(props: PropsEditor<KartuChallengeInput>) {
     <EditorDaftar<KartuChallengeInput> {...props} aktivitas="flashcard"
       kosong={{ depan: "", belakang: "" }} validasi={z.array(KartuInput).min(1).max(batasItem.flashcard)}
       rapikan={item => ({ depan: item.depan.trim(), belakang: item.belakang.trim() })}
-      saran={topik => [
+      saran={props.saran ?? (topik => [
         { depan: topik, belakang: "Jelaskan pengertian topik ini dengan kata-katamu sendiri." },
         { depan: "Contoh penerapan", belakang: `Sebutkan satu contoh penerapan dari ${topik}.` },
-      ]}
+      ])}
       isi={(item, ubah) => (
         <div className={styles.duaKolom}>
           <Teks label="Sisi depan" value={item.depan} batas={300} ubah={depan => ubah({ ...item, depan })} />
@@ -232,8 +245,8 @@ export function EditorQuiz(props: PropsEditor<SoalInput>) {
         pertanyaan: item.pertanyaan.trim(), pilihan: item.pilihan.map(opsi => opsi.trim()).filter(Boolean),
         jawabanBenar: item.jawabanBenar, pembahasan: item.pembahasan?.trim() || null,
       })}
-      saran={topik => drafQuizContoh.map((item, index) => index === 0
-        ? { ...item, pertanyaan: `Saat membahas ${topik}, apa tujuan pertanyaan lanjutan?` } : item)}
+      saran={props.saran ?? (topik => drafQuizContoh.map((item, index) => index === 0
+        ? { ...item, pertanyaan: `Saat membahas ${topik}, apa tujuan pertanyaan lanjutan?` } : item))}
       isi={(item, ubah) => (
         <>
           <Teks label="Pertanyaan" value={item.pertanyaan} batas={500} ubah={pertanyaan => ubah({ ...item, pertanyaan })} />

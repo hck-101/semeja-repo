@@ -5,7 +5,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { z } from "zod";
-import { HasilQuiz, JawabRespons, KontenSegmen, SimpanFlashcardBody, SimpanQuizBody, type Soal, type SoalPeserta } from "@/contracts/challenge";
+import { GenerateKontenRespons, HasilQuiz, JawabRespons, KontenSegmen, SimpanFlashcardBody, SimpanQuizBody, type Soal, type SoalPeserta } from "@/contracts/challenge";
 import { dengarMeja, pesanGagal, requestMeja } from "@/lib/meja-client";
 import { EditorKartu, EditorQuiz } from "./challenge-editor";
 import { GagalKonten, HalamanKonten, type PropsSegmen } from "./challenge-live";
@@ -48,6 +48,16 @@ export function EditorFlashcardQuizLive({ meja, segmen, accessToken, onBack, onS
     }
   }
 
+  // Draf dari Gemini (POST /konten/generate). Tidak disimpan sampai Host menekan Simpan.
+  async function mintaDraf(aktivitas: "flashcard" | "quiz", topik: string) {
+    try {
+      const { draf } = await requestMeja(`${path}/generate`, GenerateKontenRespons, { token: accessToken, method: "POST", body: { aktivitas, topik } });
+      return draf;
+    } catch (e) {
+      throw new Error(pesanGagal(e));
+    }
+  }
+
   let isi: ReactNode = <p role="status">Memuat konten…</p>;
   if (hasil && "gagal" in hasil) {
     isi = <GagalKonten pesan={hasil.gagal} cobaLagi={muatUlang} />;
@@ -58,9 +68,11 @@ export function EditorFlashcardQuizLive({ meja, segmen, accessToken, onBack, onS
     const sumberAwal = data.sumber ?? undefined;
     isi = data.aktivitas === "flashcard"
       ? <EditorKartu topik={topik} terkunci={terkunci} sumberAwal={sumberAwal} awal={data.kartu}
+          saran={async t => { const draf = await mintaDraf("flashcard", t); return draf.aktivitas === "flashcard" ? draf.kartu : []; }}
           simpan={(kartu, sumber) => simpan(SimpanFlashcardBody.parse({ aktivitas: "flashcard", sumber, kartu }))} />
       : <EditorQuiz topik={topik} terkunci={terkunci} sumberAwal={sumberAwal}
           awal={data.soal.filter((s): s is Soal => "jawabanBenar" in s)}
+          saran={async t => { const draf = await mintaDraf("quiz", t); return draf.aktivitas === "quiz" ? draf.soal : []; }}
           simpan={(soal, sumber) => simpan(SimpanQuizBody.parse({ aktivitas: "quiz", sumber, soal }))} />;
   } else if (hasil) {
     isi = <GagalKonten pesan="Jenis konten segmen ini sudah berubah. Muat ulang untuk melihat isinya." cobaLagi={muatUlang} />;

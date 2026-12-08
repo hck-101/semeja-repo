@@ -6,22 +6,34 @@ import { MejaRingkas } from "./meja";
 import { AreaPrivat } from "./tempat";
 import { RentangWaktu } from "./enums";
 
-/** "id1,id2" → ["id1","id2"] */
+/** Batas jumlah minat dalam satu permintaan, supaya query filter tidak tumbuh tanpa batas. */
+export const MAKS_MINAT_FILTER = 20;
+
+/** "id1,id2" → ["id1","id2"], tanpa duplikat */
 const DaftarId = z
   .string()
+  .max(900)
   .optional()
-  .transform((s) => (s ? s.split(",").filter(Boolean) : []))
-  .pipe(z.array(Id));
+  .transform((nilai) => nilai?.split(",").map((id) => id.trim()).filter(Boolean) ?? [])
+  .pipe(z.array(Id).max(MAKS_MINAT_FILTER))
+  .transform((ids) => [...new Set(ids)]);
+
+const Lintang = z.coerce.number().finite().min(-90).max(90);
+const Bujur = z.coerce.number().finite().min(-180).max(180);
 
 /** GET /api/discover/map */
-export const PetaQuery = z.object({
-  swLat: z.coerce.number(),
-  swLng: z.coerce.number(),
-  neLat: z.coerce.number(),
-  neLng: z.coerce.number(),
-  waktu: RentangWaktu.default("hari_ini"),
-  minat: DaftarId,
-});
+export const PetaQuery = z
+  .object({
+    swLat: Lintang,
+    swLng: Bujur,
+    neLat: Lintang,
+    neLng: Bujur,
+    waktu: RentangWaktu.default("hari_ini"),
+    minat: DaftarId,
+  })
+  .refine((q) => q.swLat < q.neLat, { message: "Batas selatan harus di bawah batas utara", path: ["neLat"] })
+  .refine((q) => q.swLng < q.neLng, { message: "Batas barat harus di sebelah kiri batas timur", path: ["neLng"] });
+export type PetaQuery = z.infer<typeof PetaQuery>;
 
 /** Satu titik = satu tempat umum, berisi semua Meja publik (atau Meja privat yang saya ikuti) di sana. */
 export const TitikPeta = z.object({
@@ -30,12 +42,14 @@ export const TitikPeta = z.object({
   lokasi: LatLng,
   meja: z.array(MejaRingkas),
 });
+export type TitikPeta = z.infer<typeof TitikPeta>;
 
 /** Satu lingkaran = satu kecamatan, gabungan Meja privat yang tidak boleh saya lihat lokasinya. */
 export const AreaPeta = AreaPrivat.extend({
   jumlahMeja: z.number().int(),
   meja: z.array(MejaRingkas), // lokasi tiap Meja bertingkat "area"
 });
+export type AreaPeta = z.infer<typeof AreaPeta>;
 
 export const PetaRespons = z.object({
   titik: z.array(TitikPeta),

@@ -174,6 +174,7 @@ export const TambahSegmenBody = SegmenRencana.refine(topikChallengeTerisi, { mes
 
 /** POST /api/meja/:id/segmen/:segmenId/lewati — tandai segmen yang BELUM berjalan sebagai dilewati. */
 export const LewatiSegmenRespons = z.object({ segmen: z.array(Segmen) });
+export type LewatiSegmenRespons = z.infer<typeof LewatiSegmenRespons>;
 
 // ---------- Check-in & jam ----------
 
@@ -195,6 +196,7 @@ export type CheckinRespons = z.infer<typeof CheckinRespons>;
  */
 export const JamBody = z.object({ aksi: AksiJamMeja });
 export const JamRespons = z.object({ jam: JamMeja, segmen: z.array(Segmen) });
+export type JamRespons = z.infer<typeof JamRespons>;
 
 /** POST /api/meja/:id/leave (Pulang duluan) */
 export const PulangRespons = z.object({ durasiDetik: z.number().int(), sesiId: Id });

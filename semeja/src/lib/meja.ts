@@ -119,10 +119,10 @@ async function gantiSegmen(mejaId: string, lama: MejaSegmen[], baru: SegmenRenca
 // ---------- Cek bersama buat & ubah ----------
 
 const totalMenit = (segmen: SegmenRencana[]) => segmen.reduce((n, s) => n + s.durasiRencanaMenit, 0);
-const tambahMenit = (d: Date, menit: number) => new Date(d.getTime() + menit * 60_000);
+export const tambahMenit = (d: Date, menit: number) => new Date(d.getTime() + menit * 60_000);
 
 // Kolom segmen dari rencana Host; topik hanya disimpan untuk Challenge
-const isiSegmen = (s: SegmenRencana, i: number) => ({
+export const isiSegmen = (s: SegmenRencana, i: number) => ({
   urutan: i + 1,
   durasi_rencana_menit: s.durasiRencanaMenit,
   catatan: s.catatan,

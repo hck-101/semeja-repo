@@ -9,7 +9,7 @@ import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { pastikanId, tambahAnggota } from "./grup";
 import { type IzinIkutMeja, wajibBolehIkutMeja } from "./izin-grup";
-import { requireHost } from "./izin-meja";
+import { requireHost, requireMejaTerbuka } from "./izin-meja";
 import { keJam, keProfil, keSaya } from "./meja";
 import { siarkanKeMeja } from "./realtime";
 
@@ -46,7 +46,7 @@ export async function buatQr(mejaId: string, userId: string): Promise<QrRespons>
   const meja = await Meja.scope("qr").findByPk(mejaId);
   if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
   requireHost(meja, userId);
-  cekTerbuka(meja);
+  requireMejaTerbuka(meja);
   const jendela = Math.floor(Date.now() / JENDELA_MS);
   return {
     token: `${meja.id}.${jendela}.${tandaTangan(meja.id, meja.qr_secret, jendela)}`,
@@ -106,15 +106,11 @@ function cekHariIni(meja: Meja, now: Date) {
 
 // ---------- Bersama ----------
 
-function cekTerbuka(meja: Meja) {
-  if (meja.status === "selesai" || meja.status === "dibatalkan") throw new HttpError("MEJA_CLOSED", "Meja sudah selesai atau dibatalkan");
-}
-
 // Kunci bersama: aksi Host yang mengubah status (mulai, batal, selesai) menunggu sampai gabung/check-in ini selesai
 async function kunciMejaTerbuka(mejaId: string, transaction: Transaction): Promise<Meja> {
   const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.SHARE });
   if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
-  cekTerbuka(meja);
+  requireMejaTerbuka(meja);
   return meja;
 }
 

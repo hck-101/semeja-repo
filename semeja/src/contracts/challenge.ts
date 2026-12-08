@@ -1,58 +1,44 @@
 /**
- * Kontrak Dev 5: konten Challenge untuk segmen Flashcard dan Quiz (ADR-0013).
- * Presentasi, Bedah soal, dan Diskusi tidak punya konten: hanya timer segmen.
- *
- * Aturan kunci:
- * - Flashcard: dibuat manual atau AI, FINAL setelah disimpan. Tidak ada edit; hanya hapus seluruh set lalu buat ulang,
- *   selama segmen masih "menunggu".
- * - Quiz: manual atau draf AI yang bisa diedit; boleh diganti selama segmen "menunggu", terkunci setelah segmen mulai.
- *   Peserta yang sudah check-in menjawab saat segmen "berjalan"; quiz ditutup saat segmen selesai/dilewati,
- *   lalu skor semua peserta dan pembahasan terbuka.
+ * Kontrak Dev 5: konten lima Challenge (ADR-0015). Satu endpoint untuk semua aktivitas:
+ *   GET /api/segmen/:segmenId/konten → KontenSegmen
+ *   PUT /api/segmen/:segmenId/konten → body SimpanKontenBody, mengganti semua item segmen
+ * Bedah soal & Diskusi skemanya milik Dev 4 (bedah-diskusi.ts); Presentasi milik Dev 1.
  */
 import { z } from "zod";
-import { Id, Timestamp } from "./common";
+import { Id } from "./common";
 import { ProfilRingkas } from "./akun";
-import { SumberKonten } from "./enums";
+import { SumberKonten, type StatusMeja } from "./enums";
+import { KontenBedahSoal, KontenDiskusi, SimpanBedahSoalBody, SimpanDiskusiBody } from "./bedah-diskusi";
+
+// ---------- Batas edit ----------
+
+/** Konten seluruh Meja terkunci begitu Meja dimulai atau jam mulai rencana sudah lewat. */
+export function kontenTerkunci(meja: { status: StatusMeja; mulaiRencana: string | Date }, now: number = Date.now()): boolean {
+  return meja.status !== "terjadwal" || now >= new Date(meja.mulaiRencana).getTime();
+}
 
 // ---------- Flashcard ----------
 
 export const KartuInput = z.object({
-  depan: z.string().min(1).max(300),
-  belakang: z.string().min(1).max(500),
+  depan: z.string().trim().min(1).max(300),
+  belakang: z.string().trim().min(1).max(500),
 });
 
-export const Kartu = KartuInput.extend({
-  id: Id,
-  urutan: z.number().int(),
-});
+export const Kartu = KartuInput.extend({ id: Id, urutan: z.number().int() });
 export type Kartu = z.infer<typeof Kartu>;
 
-/** GET /api/segmen/:segmenId/flashcards */
-export const SetFlashcard = z.object({
-  segmenId: Id,
-  sumber: SumberKonten,
-  kartu: z.array(Kartu),
-  dibuatAt: Timestamp,
-});
-export type SetFlashcard = z.infer<typeof SetFlashcard>;
-
-/** POST /api/segmen/:segmenId/flashcards — simpan manual. Set yang sudah ada harus dihapus dulu (CONTENT_LOCKED). */
 export const SimpanFlashcardBody = z.object({
+  aktivitas: z.literal("flashcard"),
+  sumber: SumberKonten.default("manual"),
   kartu: z.array(KartuInput).min(1).max(50),
-});
-
-/** POST /api/segmen/:segmenId/flashcards/generate (P1) — hasil AI langsung disimpan sebagai final. */
-export const GenerateFlashcardBody = z.object({
-  topik: z.string().min(3).max(200),
-  jumlah: z.number().int().min(5).max(30).default(10),
 });
 
 // ---------- Quiz ----------
 
 export const SoalInput = z
   .object({
-    pertanyaan: z.string().min(1).max(500),
-    pilihan: z.array(z.string().min(1).max(200)).min(2).max(4),
+    pertanyaan: z.string().trim().min(1).max(500),
+    pilihan: z.array(z.string().trim().min(1).max(200)).min(2).max(4),
     jawabanBenar: z.number().int().min(0).max(3), // indeks di `pilihan`
     pembahasan: z.string().max(1000).nullable().default(null),
   })
@@ -62,7 +48,13 @@ export const SoalInput = z
   });
 export type SoalInput = z.infer<typeof SoalInput>;
 
-/** Soal lengkap dengan kunci: untuk Host/co-host, dan untuk semua peserta setelah quiz ditutup. */
+export const SimpanQuizBody = z.object({
+  aktivitas: z.literal("quiz"),
+  sumber: SumberKonten.default("manual"), // "ai" jika berasal dari draf generate, walau sudah diedit
+  soal: z.array(SoalInput).min(1).max(30),
+});
+
+/** Soal lengkap dengan kunci: untuk Host/co-host, dan untuk peserta setelah quiz ditutup. */
 export const Soal = z.object({
   id: Id,
   urutan: z.number().int(),
@@ -73,36 +65,70 @@ export const Soal = z.object({
 });
 export type Soal = z.infer<typeof Soal>;
 
-/** Soal untuk peserta saat quiz masih terbuka: TANPA kunci dan pembahasan. */
+/** Soal untuk peserta saat quiz masih berjalan: TANPA kunci dan pembahasan. */
 export const SoalPeserta = Soal.omit({ jawabanBenar: true, pembahasan: true }).extend({
   jawabanSaya: z.number().int().nullable(), // null = belum dijawab
 });
 export type SoalPeserta = z.infer<typeof SoalPeserta>;
 
-/**
- * GET /api/segmen/:segmenId/quiz
- * Bentuk respons bergantung pada peran dan status segmen.
- */
-export const QuizRespons = z.discriminatedUnion("tampilan", [
-  /** Host/co-host: kapan saja. `terkunci` = segmen sudah mulai. */
-  z.object({ tampilan: z.literal("host"), sumber: SumberKonten.nullable(), terkunci: z.boolean(), soal: z.array(Soal) }),
-  /** Peserta yang sudah check-in, saat segmen berjalan. */
-  z.object({ tampilan: z.literal("peserta"), soal: z.array(SoalPeserta) }),
+// ---------- Presentasi (Dev 1) ----------
+
+export const SlideInput = z.object({
+  judul: z.string().trim().min(1).max(200),
+  poin: z.array(z.string().trim().min(1).max(300)).min(1).max(6),
+  catatanPembicara: z.string().trim().max(1000).nullable().default(null), // hanya untuk Host
+});
+
+export const SimpanPresentasiBody = z.object({
+  aktivitas: z.literal("presentasi"),
+  sumber: SumberKonten.default("manual"),
+  slide: z.array(SlideInput).min(1).max(30),
+});
+
+export const Slide = z.object({
+  id: Id,
+  urutan: z.number().int(),
+  judul: z.string(),
+  poin: z.array(z.string()),
+  catatanPembicara: z.string().nullable(), // null untuk peserta
+});
+
+// ---------- Simpan & baca konten ----------
+
+/** PUT /api/segmen/:segmenId/konten. `aktivitas` harus sama dengan aktivitas segmen. */
+export const SimpanKontenBody = z.discriminatedUnion("aktivitas", [
+  SimpanFlashcardBody,
+  SimpanQuizBody,
+  SimpanPresentasiBody,
+  SimpanBedahSoalBody,
+  SimpanDiskusiBody,
 ]);
-export type QuizRespons = z.infer<typeof QuizRespons>;
+export type SimpanKontenBody = z.infer<typeof SimpanKontenBody>;
 
-/** PUT /api/segmen/:segmenId/quiz — mengganti seluruh soal; hanya saat segmen "menunggu". */
-export const SimpanQuizBody = z.object({
-  sumber: SumberKonten.default("manual"), // "ai" jika berasal dari draf generate, walau sudah diedit
-  soal: z.array(SoalInput).min(1).max(30),
-});
+/** Bagian khusus tiap aktivitas di KontenSegmen. */
+export const IsiKonten = z.discriminatedUnion("aktivitas", [
+  z.object({ aktivitas: z.literal("flashcard"), kartu: z.array(Kartu) }),
+  z.object({ aktivitas: z.literal("quiz"), soal: z.array(z.union([Soal, SoalPeserta])) }),
+  z.object({ aktivitas: z.literal("presentasi"), slide: z.array(Slide) }),
+  KontenBedahSoal,
+  KontenDiskusi,
+]);
+export type IsiKonten = z.infer<typeof IsiKonten>;
 
-/** POST /api/segmen/:segmenId/quiz/generate (P1) — mengembalikan DRAF (belum disimpan) untuk diedit Host. */
-export const GenerateQuizBody = z.object({
-  topik: z.string().min(3).max(200),
-  jumlah: z.number().int().min(5).max(20).default(10),
-});
-export const GenerateQuizRespons = z.object({ draf: z.array(SoalInput) });
+/** GET/PUT /api/segmen/:segmenId/konten → bagian bersama + bagian khusus aktivitas. */
+export const KontenSegmen = z.intersection(
+  z.object({
+    segmenId: Id,
+    topik: z.string().nullable(),
+    sumber: SumberKonten.nullable(), // null = belum ada konten
+    terkunci: z.boolean(),
+    indeksTampil: z.number().int(),
+  }),
+  IsiKonten,
+);
+export type KontenSegmen = z.infer<typeof KontenSegmen>;
+
+// ---------- Quiz saat berjalan (Hari 4) ----------
 
 /** POST /api/segmen/:segmenId/quiz/jawab — sekali per soal. Respons sengaja tidak memberi tahu benar/salah. */
 export const JawabBody = z.object({
@@ -110,7 +136,7 @@ export const JawabBody = z.object({
   pilihan: z.number().int().min(0).max(3),
 });
 export const JawabRespons = z.object({
-  terjawab: z.number().int(), // jumlah soal yang sudah saya jawab
+  terjawab: z.number().int(),
   total: z.number().int(),
 });
 

@@ -8,14 +8,20 @@ import { z } from "zod";
 import { Id } from "./common";
 import { SumberKonten } from "./enums";
 
-const BATAS_SOAL = 30;
-const BATAS_PEMANTIK = 20;
+/** Batas yang sama dipakai form editor (maxLength, tombol Tambah) supaya tidak berbeda dengan validasi server. */
+export const BATAS_BEDAH_DISKUSI = {
+  jumlahSoal: 30,
+  panjangSoal: 1000,
+  panjangJawaban: 3000,
+  jumlahPemantik: 20,
+  panjangPemantik: 500,
+} as const;
 
 // ---------- Bedah soal ----------
 
 export const BedahSoalItemInput = z.object({
-  soal: z.string().trim().min(1).max(1000),
-  jawaban: z.string().trim().min(1).max(3000),
+  soal: z.string().trim().min(1).max(BATAS_BEDAH_DISKUSI.panjangSoal),
+  jawaban: z.string().trim().min(1).max(BATAS_BEDAH_DISKUSI.panjangJawaban),
 });
 export type BedahSoalItemInput = z.infer<typeof BedahSoalItemInput>;
 
@@ -36,7 +42,7 @@ export type BedahSoalItem = z.infer<typeof BedahSoalItem>;
 export const SimpanBedahSoalBody = z.object({
   aktivitas: z.literal("bedah_soal"),
   sumber: SumberKonten.default("manual"), // "ai" jika berasal dari draf generate, walau sudah diedit
-  item: z.array(BedahSoalItemInput).min(1).max(BATAS_SOAL),
+  item: z.array(BedahSoalItemInput).min(1).max(BATAS_BEDAH_DISKUSI.jumlahSoal),
 });
 export type SimpanBedahSoalBody = z.infer<typeof SimpanBedahSoalBody>;
 
@@ -53,7 +59,7 @@ export type BukaJawabanRespons = z.infer<typeof BukaJawabanRespons>;
 // ---------- Diskusi ----------
 
 export const PemantikInput = z.object({
-  teks: z.string().trim().min(1).max(500),
+  teks: z.string().trim().min(1).max(BATAS_BEDAH_DISKUSI.panjangPemantik),
 });
 export type PemantikInput = z.infer<typeof PemantikInput>;
 
@@ -67,7 +73,7 @@ export type Pemantik = z.infer<typeof Pemantik>;
 export const SimpanDiskusiBody = z.object({
   aktivitas: z.literal("diskusi"),
   sumber: SumberKonten.default("manual"),
-  pemantik: z.array(PemantikInput).min(1).max(BATAS_PEMANTIK),
+  pemantik: z.array(PemantikInput).min(1).max(BATAS_BEDAH_DISKUSI.jumlahPemantik),
 });
 export type SimpanDiskusiBody = z.infer<typeof SimpanDiskusiBody>;
 

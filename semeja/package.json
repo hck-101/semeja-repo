@@ -9,7 +9,9 @@
     "lint": "eslint",
     "db:migrate": "sequelize-cli db:migrate",
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
-    "db:new": "sequelize-cli migration:generate --name"
+    "db:new": "sequelize-cli migration:generate --name",
+    "db:seed": "sequelize-cli db:seed:all",
+    "db:seed:undo": "sequelize-cli db:seed:undo:all"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

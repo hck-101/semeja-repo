@@ -19,6 +19,7 @@ import { sequelize } from "./db";
 import { ambilGrupDasar, ambilKeanggotaanSaya, pastikanId } from "./grup";
 import { ambilKeanggotaan } from "./izin-grup";
 import { requireHost } from "./izin-meja";
+import { cekMateriRak, daftarMateriMeja, gantiMateriMeja } from "./rak";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 const gagalIsian = (field: string, pesan: string) => new HttpError("VALIDATION_FAILED", pesan, { [field]: pesan });
@@ -28,7 +29,7 @@ const gagalIsian = (field: string, pesan: string) => new HttpError("VALIDATION_F
 // Membuat Meja + segmen dalam satu transaksi; izin buka Meja sudah dicek route (wajibBolehBukaMeja)
 export async function buatMeja(grupId: string, hostId: string, body: BuatMejaBody): Promise<string> {
   const mulai = cekMulai(body.mulaiRencana);
-  cekMateri(body.materiRakIds);
+  await cekMateriRak(grupId, body.materiRakIds);
   await cekTempat(grupId, body.tempatId);
   if (body.cohostId) await cekCohost(grupId, hostId, body.cohostId);
 
@@ -53,6 +54,8 @@ export async function buatMeja(grupId: string, hostId: string, body: BuatMejaBod
       body.segmen.map((s, i) => ({ meja_id: meja.id, aktivitas: s.aktivitas, ...isiSegmen(s, i) })),
       { transaction },
     );
+    // Materi Meja dari Rak (US-25); id sudah dicek cekMateriRak di atas
+    await gantiMateriMeja(meja.id, body.materiRakIds, transaction);
     return meja.id;
   });
 }
@@ -67,7 +70,7 @@ export async function ubahMeja(mejaId: string, userId: string, body: UbahMejaBod
   requireHost(awal, userId);
   // Cek yang butuh query dilakukan di luar transaksi supaya pool koneksi (maks. 3) tidak habis
   if (body.mulaiRencana) cekMulai(body.mulaiRencana);
-  if (body.materiRakIds) cekMateri(body.materiRakIds);
+  if (body.materiRakIds) await cekMateriRak(awal.grup_id, body.materiRakIds);
   if (body.tempatId) await cekTempat(awal.grup_id, body.tempatId);
   if (body.cohostId) await cekCohost(awal.grup_id, awal.host_id, body.cohostId);
 
@@ -81,6 +84,8 @@ export async function ubahMeja(mejaId: string, userId: string, body: UbahMejaBod
 
     const lama = await MejaSegmen.findAll({ where: { meja_id: meja.id }, order: [["urutan", "ASC"]], transaction });
     if (body.segmen) await gantiSegmen(meja.id, lama, body.segmen, transaction);
+    // materiRakIds mengganti seluruh daftar materi; tidak dikirim = tidak berubah
+    if (body.materiRakIds) await gantiMateriMeja(meja.id, body.materiRakIds, transaction);
     const menit = body.segmen ? totalMenit(body.segmen) : lama.reduce((n, s) => n + s.durasi_rencana_menit, 0);
 
     await meja.update(
@@ -134,10 +139,6 @@ function cekMulai(mulaiRencana: string): Date {
   const mulai = new Date(mulaiRencana);
   if (mulai.getTime() <= Date.now()) throw gagalIsian("mulaiRencana", "Jam mulai harus setelah waktu sekarang");
   return mulai;
-}
-
-function cekMateri(materiRakIds: string[]) {
-  if (materiRakIds.length > 0) throw gagalIsian("materiRakIds", "Materi Meja belum tersedia");
 }
 
 // Tempat harus ada; Grup publik hanya boleh tempat umum (ADR-0005)
@@ -224,7 +225,8 @@ export async function ambilMejaDetail(mejaId: string, userId: string): Promise<M
     suasana: meja.suasana,
     alasanBatal: meja.alasan_batal,
     segmen,
-    materi: [], // tabel meja_materi (Dev 2, P1) belum ada
+    // Kontrak: materi hanya untuk anggota Grup; selain itu []
+    materi: keanggotaan.isAnggota ? await daftarMateriMeja(meja.id) : [],
     jam: keJam(meja),
     saya: keSaya(meja, saya ?? null, userId),
     keanggotaan,

@@ -36,17 +36,24 @@ export const PATCH = handle(async (req: Request, ctx: Konteks) => {
 /**
  * DELETE /api/groups/:id/members/:userId — Owner mengeluarkan anggota, atau anggota keluar sendiri.
  * Izin: diri sendiri (wajib anggota), atau Owner untuk anggota lain.
- * TODO(keputusan tim): Owner yang keluar dari Grupnya sendiri tidak diatur dokumen.
+ * Owner tidak bisa keluar dari Grupnya sendiri: belum ada fitur pindah kepemilikan, dan Grup tanpa
+ * Owner tidak bisa dikelola lagi (permintaan gabung, laporan, pengaturan).
  * @returns `{ data: null }`.
- * @throws 403 NOT_GROUP_MEMBER / NOT_GROUP_OWNER, 404 NOT_FOUND (bukan anggota).
+ * @throws 400 VALIDATION_FAILED (Owner keluar sendiri), 403 NOT_GROUP_MEMBER / NOT_GROUP_OWNER, 404 NOT_FOUND (bukan anggota).
  */
 export const DELETE = handle(async (req: Request, ctx: Konteks) => {
   const user = await requireUser(req);
   const { id, userId } = await ctx.params;
 
   // Keluar sendiri cukup anggota; mengeluarkan orang lain hanya Owner.
-  if (userId === user.id) await wajibAnggota(id, user.id);
-  else await wajibOwner(id, user.id);
+  if (userId === user.id) {
+    const saya = await wajibAnggota(id, user.id);
+    if (saya.peran === "owner") {
+      throw new HttpError("VALIDATION_FAILED", "Owner tidak bisa keluar dari Grupnya sendiri", {
+        userId: "Owner tidak bisa keluar dari Grupnya sendiri",
+      });
+    }
+  } else await wajibOwner(id, user.id);
   pastikanId(userId, "Anggota tidak ditemukan");
 
   const baris = await sequelize.query<{ profile_id: string }>(

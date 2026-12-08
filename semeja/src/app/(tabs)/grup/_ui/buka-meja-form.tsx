@@ -12,7 +12,7 @@ import { QrHostPreview } from "../../_meja/qr-preview";
 import { bisaKelolaMeja, mejaBerakhir } from "../../_meja/jalankan-meja";
 import { RundownMejaPreview } from "../../_meja/rundown-meja-preview";
 import { AturRundown, RingkasanWaktuRencana } from "./atur-rundown";
-import { IsiPatokan, PilihCohost, PilihTempat, type PatokanDraft } from "./buka-meja-pilihan";
+import { CariTempat, IsiPatokan, PilihCohost, PilihTempat, type PatokanDraft } from "./buka-meja-pilihan";
 import { akunContoh, type GrupPreviewData } from "./group-data";
 import { useGrupPreview } from "./grup-preview-store";
 import { tipeMateri } from "./materi-preview";
@@ -21,15 +21,18 @@ import styles from "./buka-meja.module.css";
 type Layar = "form" | "tempat" | "patokan" | "cohost" | "rundown";
 const MAKS_MATERI_MEJA = 10;
 
-function FormRencanaMeja({ grup, awal, anggota, rak, onBack, onSimpan }: {
+// accessToken diisi = mode sungguhan: lokasi dicari lewat API dan onSimpan boleh mengembalikan pesan gagal dari server
+export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack, onSimpan }: {
   grup: MejaDetailPreview["grup"];
   awal?: MejaDetailPreview;
   anggota: ProfilRingkas[];
   rak: RakItemRingkas[];
+  accessToken?: string;
   onBack: () => void;
-  onSimpan: (rencana: RencanaMejaPreview) => void;
+  onSimpan: (rencana: RencanaMejaPreview) => void | Promise<string | null>;
 }) {
   const [layar, setLayar] = useState<Layar>("form");
+  const [mengirim, setMengirim] = useState(false);
   const [hariIni] = useState(hariIniWib);
   const jadwalAwal = awal ? jadwalFormMeja(awal.mulaiRencana) : { tanggal: hariIni, jam: "" };
   const hanyaMandiri = awal?.segmen.length === 1 && awal.segmen[0].aktivitas === "belajar_mandiri" && !awal.segmen[0].catatan
@@ -63,8 +66,9 @@ function FormRencanaMeja({ grup, awal, anggota, rak, onBack, onSimpan }: {
     setLayar("form");
   }
 
-  function simpan(event: FormEvent<HTMLFormElement>) {
+  async function simpan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mengirim) return;
     if (!mapel.trim() || !topik.trim()) {
       setError("Isi mata pelajaran dan topik.");
       return;
@@ -93,10 +97,14 @@ function FormRencanaMeja({ grup, awal, anggota, rak, onBack, onSimpan }: {
     }
 
     const materi = materiTerpilih.map(item => RakItemRingkas.parse(item));
-    onSimpan({
+    setError("");
+    setMengirim(true);
+    const gagal = await onSimpan({
       ...hasil.data, tempat, cohost, materi, patokanFotoUrl: patokan.fotoUrl,
       segmen: hasil.data.segmen.map((item, index) => ({ ...item, id: segmen[index].id, topik: segmen[index].topik ?? null })),
     });
+    setMengirim(false);
+    if (gagal) setError(gagal);
   }
 
   if (layar === "rundown") {
@@ -121,8 +129,10 @@ function FormRencanaMeja({ grup, awal, anggota, rak, onBack, onSimpan }: {
         <h1 className="page-title" ref={title} tabIndex={-1}>{judul}</h1>
         <section className={`retro-panel ${styles.editor}`} aria-label={judul}>
           <h2 className="panel-title">{grup.nama}</h2>
-          {layar === "tempat" && <PilihTempat visibilitas={grup.visibilitas} terpilih={tempat} onPilih={(item) => { setTempat(item); keForm(); }} />}
-          {layar === "patokan" && <IsiPatokan patokan={patokan} onSimpan={(item) => { setPatokan(item); keForm(); }} />}
+          {layar === "tempat" && (accessToken
+            ? <CariTempat accessToken={accessToken} visibilitas={grup.visibilitas} terpilih={tempat} onPilih={(item) => { setTempat(item); keForm(); }} />
+            : <PilihTempat visibilitas={grup.visibilitas} terpilih={tempat} onPilih={(item) => { setTempat(item); keForm(); }} />)}
+          {layar === "patokan" && <IsiPatokan patokan={patokan} bolehFoto={!accessToken} onSimpan={(item) => { setPatokan(item); keForm(); }} />}
           {layar === "cohost" && <PilihCohost anggota={anggota} cohost={cohost} onPilih={(item) => { setCohost(item); keForm(); }} />}
         </section>
       </div>
@@ -237,7 +247,9 @@ function FormRencanaMeja({ grup, awal, anggota, rak, onBack, onSimpan }: {
             </div>
           </section>
           {error && <p className={styles.error} role="alert">{error}</p>}
-          <button type="submit" className={styles.primary}>{awal ? "Simpan perubahan" : "Terbitkan Meja"}</button>
+          <button type="submit" className={styles.primary} disabled={mengirim}>
+            {mengirim ? "Menyimpan…" : awal ? "Simpan perubahan" : "Terbitkan Meja"}
+          </button>
         </div>
       </form>
     </div>

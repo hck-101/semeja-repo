@@ -84,6 +84,7 @@ export async function kandidatPenemuan(
          jumlah.hadir as jumlah_hadir,
          greatest(m.jam_mulai_at, segmen.terakhir_mulai) as aktif_terakhir_at,
          (g.visibilitas = 'publik' or anggota.profile_id is not null or saya.profile_id is not null) as boleh_persis,
+         (saya.profile_id is not null or m.host_id = $1 or m.cohost_id = $1) as saya_terlibat,
          t.id as tempat_id, t.external_place_id as tempat_place_id, t.nama as tempat_nama,
          t.alamat as tempat_alamat, t.tipe_utama as tempat_tipe_utama, t.is_publik as tempat_is_publik,
          t.lokasi as tempat_lokasi, t.kecamatan, t.kecamatan_pusat

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { LatLng } from "@/contracts/common";
+import { ApiError, type LatLng } from "@/contracts/common";
 import { DaftarRespons, type RentangWaktu } from "@/contracts";
-import { AkunApiError, requestAkun } from "@/lib/akun-client";
+import { AkunApiError } from "@/lib/akun-client";
 import type { StatusMuat } from "./usePetaMeja";
 
 type FilterDaftar = {
@@ -23,6 +23,27 @@ function pesanGagal(error: unknown, cadangan: string): string {
   }
   if (error instanceof AkunApiError) return error.message;
   return cadangan;
+}
+
+/**
+ * Satu halaman daftar. Tidak memakai requestAkun: endpoint ini mengirim `{ data, nextCursor }` di
+ * tingkat teratas (api-contract §9), sedangkan requestAkun mengharapkan respons dibungkus `{ data }`.
+ */
+async function ambilHalaman(query: string, token: string, signal: AbortSignal): Promise<DaftarRespons> {
+  const response = await fetch(`/api/discover/list?${query}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal,
+  });
+  const json: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const galat = ApiError.safeParse(json);
+    if (galat.success) throw new AkunApiError(galat.data.error.code, galat.data.error.message);
+    throw new Error("Daftar Meja gagal dimuat.");
+  }
+  const hasil = DaftarRespons.safeParse(json);
+  if (!hasil.success) throw new Error("Respons daftar Meja tidak valid.");
+  return hasil.data;
 }
 
 /** Query halaman pertama, atau null jika belum ada kecamatan maupun lokasi (API butuh salah satunya). */
@@ -55,7 +76,7 @@ export function useDaftarMeja(accessToken: string, filter: FilterDaftar) {
     const controller = new AbortController();
     controllerRef.current = controller;
 
-    requestAkun(`/api/discover/list?${params}`, DaftarRespons, { token: accessToken, signal: controller.signal })
+    ambilHalaman(params, accessToken, controller.signal)
       .then((data) => setHasil({ kunci, status: "success", data }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -79,11 +100,7 @@ export function useDaftarMeja(accessToken: string, filter: FilterDaftar) {
 
     setLanjutan({ kunci, muat: { state: "loading" } });
     try {
-      const halaman = await requestAkun(
-        `/api/discover/list?${params}&cursor=${encodeURIComponent(data.nextCursor)}`,
-        DaftarRespons,
-        { token: accessToken, signal: controller.signal },
-      );
+      const halaman = await ambilHalaman(`${params}&cursor=${encodeURIComponent(data.nextCursor)}`, accessToken, controller.signal);
       setHasil((sekarang) => {
         if (!sekarang || sekarang.kunci !== kunci || sekarang.status !== "success") return sekarang;
         return { ...sekarang, data: { data: [...sekarang.data.data, ...halaman.data], nextCursor: halaman.nextCursor } };

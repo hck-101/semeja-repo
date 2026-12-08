@@ -1,0 +1,23 @@
+import { QueryTypes } from "sequelize";
+import { BlokirBody } from "@/contracts/moderasi";
+import { handle, HttpError, ok, parseBody, requireUser } from "@/lib/api";
+import { sequelize } from "@/lib/db";
+
+/** POST /api/blocks — blokir pengguna lain. Memblokir dua kali tetap berhasil. */
+export const POST = handle(async (req: Request) => {
+  const user = await requireUser(req);
+  const { userId } = await parseBody(req, BlokirBody);
+  if (userId === user.id) throw new HttpError("VALIDATION_FAILED", "Tidak bisa memblokir diri sendiri.");
+
+  const [target] = await sequelize.query("select id from profiles where id = :userId", {
+    replacements: { userId },
+    type: QueryTypes.SELECT,
+  });
+  if (!target) throw new HttpError("NOT_FOUND", "Pengguna tidak ditemukan.");
+
+  await sequelize.query(
+    "insert into blokir (pemblokir_id, diblokir_id) values (:saya, :userId) on conflict do nothing",
+    { replacements: { saya: user.id, userId } },
+  );
+  return ok({ userId }, 201);
+});

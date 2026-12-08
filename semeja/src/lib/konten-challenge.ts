@@ -1,7 +1,10 @@
 import "server-only";
 import { QueryTypes, type Transaction } from "sequelize";
 import type { Kartu, Soal, SoalInput, SoalPeserta } from "@/contracts/challenge";
+import { Id } from "@/contracts/common";
+import { HttpError } from "@/lib/api";
 import { sequelize } from "@/lib/db";
+import { Meja, MejaPeserta, MejaSegmen } from "@/models/meja";
 
 // Fungsi baca/tulis konten Flashcard dan Quiz. Cek izin dan kunci dilakukan di route sebelum memanggil ini.
 
@@ -67,4 +70,22 @@ export async function gantiQuiz(segmenId: string, soal: SoalInput[], transaction
       },
     );
   }
+}
+
+// ---------- Quiz saat berjalan ----------
+
+/** Segmen Quiz + Meja-nya. 404 kalau tidak ada; 422 kalau segmen bukan Quiz. */
+export async function cariSegmenQuiz(segmenId: string) {
+  // ID rusak langsung 404; kalau diteruskan, Postgres menolak cast uuid dan route menjawab 500.
+  const segmen = Id.safeParse(segmenId).success ? await MejaSegmen.findByPk(segmenId) : null;
+  const meja = segmen ? await Meja.findByPk(segmen.meja_id) : null;
+  if (!segmen || !meja) throw new HttpError("NOT_FOUND", "Segmen tidak ditemukan.");
+  if (segmen.aktivitas !== "quiz") throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini bukan Quiz.");
+  return { segmen, meja };
+}
+
+/** Peserta yang sudah check-in dan belum pulang. */
+export async function hadirDiMeja(mejaId: string, userId: string): Promise<boolean> {
+  const peserta = await MejaPeserta.findOne({ where: { meja_id: mejaId, profile_id: userId } });
+  return Boolean(peserta?.checkin_at && !peserta.pulang_at);
 }

@@ -295,7 +295,7 @@ export function UndanganPanel({ kode, onOpen }: { kode: string; onOpen: () => vo
     <section className="retro-panel" aria-labelledby="grup-undangan-title">
       <h2 id="grup-undangan-title" className="panel-title">Undang teman</h2>
       <div className={styles.panelBody}>
-        <label className={styles.field}>Kode undangan contoh
+        <label className={styles.field}>Kode undangan
           <input readOnly value={kode} onFocus={event => event.currentTarget.select()} />
         </label>
         <p>Bagikan link undangan atau berikan kode untuk diisi di halaman Grup.</p>

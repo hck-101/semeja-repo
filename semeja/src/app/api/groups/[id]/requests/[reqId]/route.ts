@@ -3,12 +3,13 @@ import { QueryTypes } from "sequelize";
 import { PutuskanPermintaanBody } from "@/contracts";
 import { handle, HttpError, ok, parseBody, requireUser } from "@/lib/api";
 import { sequelize } from "@/lib/db";
-import { ambilPermintaan, pastikanId, type KonteksRoute } from "@/lib/grup";
+import { ambilPermintaan, kirimNotifikasiGrup, pastikanId, type KonteksRoute } from "@/lib/grup";
 import { wajibOwner } from "@/lib/izin-grup";
 
 /**
  * PATCH /api/groups/:id/requests/:reqId — putuskan permintaan gabung.
  * Izin: hanya Owner. Body: `PutuskanPermintaanBody`. `diterima` → pemohon jadi anggota.
+ * Pemohon mendapat notifikasi `permintaan_diterima` / `permintaan_ditolak`.
  * TODO(keputusan tim): memutuskan ulang permintaan yang sudah diputuskan belum diatur dokumen;
  * sementara status ditimpa (anggota yang sudah masuk tidak dikeluarkan).
  * @returns `Permintaan` terbaru.
@@ -43,8 +44,25 @@ export const PATCH = handle(async (req: Request, ctx: KonteksRoute<{ id: string;
         { bind: [id, pemohonId], transaction },
       );
     }
+
+    // Kabari pemohon soal keputusan Owner, di transaksi yang sama dengan perubahan statusnya.
+    const [grup] = await sequelize.query<{ nama: string }>("select nama from grup where id = $1", {
+      bind: [id],
+      type: QueryTypes.SELECT,
+      transaction,
+    });
+    await kirimNotifikasiGrup(
+      {
+        penerimaIds: [pemohonId],
+        aktorId: user.id,
+        notifikasi: {
+          jenis: status === "diterima" ? "permintaan_diterima" : "permintaan_ditolak",
+          data: { grupId: id, grupNama: grup?.nama ?? "" },
+        },
+      },
+      transaction,
+    );
   });
 
-  // TODO: notifikasi keputusan ke pemohon (tabel notifikasi milik Dev 4 belum ada).
   return ok(await ambilPermintaan(reqId));
 });

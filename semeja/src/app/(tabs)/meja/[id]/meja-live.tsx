@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
 import { memakaiPenampil } from "@/contracts/challenge";
 import { formatDurasi } from "@/contracts/clock";
-import { Anggota } from "@/contracts/grup";
+import { Anggota, RakItemRingkas } from "@/contracts/grup";
 import { type JamRespons, MejaDetail, type Segmen, type UbahMejaBody } from "@/contracts/meja";
 import { dengarMeja, MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
 import type { RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
@@ -419,6 +419,8 @@ function keBodyUbah(r: RencanaMejaPreview, awal: MejaDetail): UbahMejaBody {
     suasana: r.suasana ?? null,
     cohostId: r.cohost?.id ?? null,
     segmen: r.segmen.map(({ aktivitas, durasiRencanaMenit, catatan, topik }) => ({ aktivitas, durasiRencanaMenit, catatan, topik: topik ?? null })),
+    // Mengganti seluruh Materi Meja sesuai pilihan di form (urutan = urutan tampil)
+    materiRakIds: r.materi.map((m) => m.id),
   };
 }
 
@@ -429,6 +431,7 @@ function EditMejaLive({ meja, accessToken, onBack, onSimpan }: {
   onSimpan: (meja: MejaDetail) => void;
 }) {
   const [anggota, setAnggota] = useState<ProfilRingkas[] | null>(null);
+  const [rak, setRak] = useState<RakItemRingkas[] | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -437,12 +440,19 @@ function EditMejaLive({ meja, accessToken, onBack, onSimpan }: {
       .catch(() => {
         if (!controller.signal.aborted) setAnggota(meja.cohost ? [meja.cohost] : []);
       });
+    // Pilihan Materi Meja dari Rak Grup. Jika gagal, pakai materi yang sudah terpasang
+    // supaya simpan tidak menghapus materi lama (materiRakIds mengganti seluruh daftar).
+    requestMeja(`/api/groups/${meja.grup.id}/rak`, z.array(RakItemRingkas), { token: accessToken, signal: controller.signal })
+      .then(setRak)
+      .catch(() => {
+        if (!controller.signal.aborted) setRak(meja.materi);
+      });
     return () => controller.abort();
-  }, [meja.grup.id, meja.host.id, meja.cohost, accessToken]);
+  }, [meja.grup.id, meja.host.id, meja.cohost, meja.materi, accessToken]);
 
-  if (!anggota) return <p role="status">Memuat anggota Grup…</p>;
+  if (!anggota || !rak) return <p role="status">Memuat anggota Grup…</p>;
   return (
-    <FormRencanaMeja grup={meja.grup} awal={meja} anggota={anggota} rak={[]} accessToken={accessToken} onBack={onBack}
+    <FormRencanaMeja grup={meja.grup} awal={meja} anggota={anggota} rak={rak} accessToken={accessToken} onBack={onBack}
       onSimpan={async (rencana) => {
         try {
           onSimpan(await requestMeja(`/api/meja/${meja.id}`, MejaDetail, { token: accessToken, method: "PATCH", body: keBodyUbah(rencana, meja) }));

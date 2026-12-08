@@ -25,7 +25,7 @@ export const KeanggotaanSaya = z.object({
   peran: PeranGrup.nullable(),
   bolehBukaMeja: z.boolean(), // owner selalu true
   permintaanPending: z.boolean(),
-  /** Terisi jika Owner membekukan saya: tidak bisa Gabung Meja / check-in di Grup ini sampai waktu ini. */
+  /** Terisi jika Owner membekukan saya: tidak bisa Gabung Meja, check-in, atau Buka Meja di Grup ini sampai waktu ini. */
   dibekukanSampai: Timestamp.nullable(),
 });
 export type KeanggotaanSaya = z.infer<typeof KeanggotaanSaya>;

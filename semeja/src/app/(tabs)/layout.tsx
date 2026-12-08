@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import { TabNavigation } from "./tab-navigation";
-import { StudyPreviewProvider } from "./_study/study-preview";
+import { AkunGate } from "./akun-gate";
 import { MejaPreviewProvider } from "./_meja/meja-preview-store";
 import { NotifikasiPreviewProvider, TautanNotifikasi } from "./_notifikasi/notifikasi-preview";
 import { GrupPreviewProvider } from "./grup/_ui/grup-preview-store";
 
 export default function TabsLayout({ children }: { children: ReactNode }) {
   return (
-    <GrupPreviewProvider>
-      <StudyPreviewProvider>
+    <AkunGate>
+      <GrupPreviewProvider>
         <MejaPreviewProvider>
           <NotifikasiPreviewProvider>
             <div className="app-shell">
@@ -29,7 +29,7 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
             </div>
           </NotifikasiPreviewProvider>
         </MejaPreviewProvider>
-      </StudyPreviewProvider>
-    </GrupPreviewProvider>
+      </GrupPreviewProvider>
+    </AkunGate>
   );
 }

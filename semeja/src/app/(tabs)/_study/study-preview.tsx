@@ -2,11 +2,12 @@
 
 import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { ProfilSaya, Topik } from "@/contracts/akun";
-import { profilContoh, topikContoh, type SesiPreview } from "./preview-data";
+import type { SesiPreview } from "./preview-data";
 
 type StudyPreview = {
   profil: ProfilSaya;
   setProfil: Dispatch<SetStateAction<ProfilSaya>>;
+  accessToken: string;
   topik: Topik[];
   setTopik: Dispatch<SetStateAction<Topik[]>>;
   topikAktif: Topik | null;
@@ -17,15 +18,17 @@ type StudyPreview = {
 
 const StudyContext = createContext<StudyPreview | null>(null);
 
-export function StudyPreviewProvider({ children }: { children: ReactNode }) {
-  const [profil, setProfil] = useState(profilContoh);
-  const [topik, setTopik] = useState(topikContoh);
-  const [topikId, pilihTopik] = useState(topikContoh[0].id);
+export function StudyPreviewProvider({ children, profilAwal, topikAwal, accessToken }: {
+  children: ReactNode; profilAwal: ProfilSaya; topikAwal: Topik[]; accessToken: string;
+}) {
+  const [profil, setProfil] = useState(profilAwal);
+  const [topik, setTopik] = useState(topikAwal);
+  const [topikId, pilihTopik] = useState(topikAwal[0]?.id ?? "");
   const [sesi, setSesi] = useState<SesiPreview[]>([]);
   const topikAktif = topik.find(item => item.id === topikId) ?? topik[0] ?? null;
 
   return (
-    <StudyContext.Provider value={{ profil, setProfil, topik, setTopik, topikAktif, pilihTopik, sesi, setSesi }}>
+    <StudyContext.Provider value={{ profil, setProfil, accessToken, topik, setTopik, topikAktif, pilihTopik, sesi, setSesi }}>
       {children}
     </StudyContext.Provider>
   );

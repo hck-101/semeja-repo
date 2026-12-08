@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import type { ProfilRingkas } from "@/contracts/akun";
 import type { MejaDetail } from "@/contracts/meja";
 import { akunContoh, anggotaContoh, daftarGrupContoh, keanggotaanPengunjung, type GrupPreviewData } from "./group-data";
 
@@ -8,13 +9,15 @@ const GrupPreviewContext = createContext<{
   groups: GrupPreviewData[];
   setGroups: Dispatch<SetStateAction<GrupPreviewData[]>>;
   diblokir: string[];
-  toggleBlokir: (id: string) => void;
+  akunDiblokir: ProfilRingkas[];
+  toggleBlokir: (profil: ProfilRingkas) => void;
   gabungGrup: (id: string) => void;
 } | null>(null);
 
 export function GrupPreviewProvider({ children }: { children: ReactNode }) {
   const [groups, setGroups] = useState(daftarGrupContoh);
-  const [diblokir, setDiblokir] = useState<string[]>([]);
+  const [akunDiblokir, setAkunDiblokir] = useState<ProfilRingkas[]>([]);
+  const diblokir = akunDiblokir.map(({ id }) => id);
 
   function gabungGrup(id: string) {
     setGroups(current => current.map(group => {
@@ -32,14 +35,16 @@ export function GrupPreviewProvider({ children }: { children: ReactNode }) {
     }));
   }
 
-  function toggleBlokir(id: string) {
-    if (id !== akunContoh.id) {
-      setDiblokir(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+  function toggleBlokir(profil: ProfilRingkas) {
+    if (profil.id !== akunContoh.id) {
+      setAkunDiblokir(current => current.some(item => item.id === profil.id)
+        ? current.filter(item => item.id !== profil.id)
+        : [...current, { id: profil.id, nama: profil.nama, username: profil.username }]);
     }
   }
 
   return (
-    <GrupPreviewContext.Provider value={{ groups, setGroups, diblokir, toggleBlokir, gabungGrup }}>
+    <GrupPreviewContext.Provider value={{ groups, setGroups, diblokir, akunDiblokir, toggleBlokir, gabungGrup }}>
       {children}
     </GrupPreviewContext.Provider>
   );

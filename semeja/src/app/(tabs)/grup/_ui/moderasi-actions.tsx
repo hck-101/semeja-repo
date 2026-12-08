@@ -90,7 +90,7 @@ export function BlokirAkun({ profil }: { profil: ProfilRingkas }) {
     <div className={styles.entry}>
       <p>Blokir @{profil.username}? Profil dan Meja yang dikelolanya akan disembunyikan.</p>
       <div className={styles.actions}>
-        <button type="button" className={styles.danger} onClick={() => { toggleBlokir(profil.id); setKonfirmasi(false); }}>Ya, blokir</button>
+        <button type="button" className={styles.danger} onClick={() => { toggleBlokir(profil); setKonfirmasi(false); }}>Ya, blokir</button>
         <button type="button" className={styles.secondary} onClick={() => setKonfirmasi(false)}>Batal</button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Pixelify_Sans } from "next/font/google";
+import { SesiAkunProvider } from "./akun-session";
 import "./globals.css";
 
 const pixelify = Pixelify_Sans({
@@ -26,7 +27,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={`${pixelify.variable} ${plexMono.variable}`}>
-      <body>{children}</body>
+      <body><SesiAkunProvider>{children}</SesiAkunProvider></body>
     </html>
   );
 }

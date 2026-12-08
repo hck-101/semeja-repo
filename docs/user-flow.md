@@ -70,7 +70,7 @@ Versi visual lengkap beserta mockup ada di Whiteboard [Semeja — Alur Aplikasi 
 
 1. Pengguna menekan Blokir (profil, Meja) atau Laporkan (anggota, Meja, item Rak di dalam Grup).
 2. Laporan masuk ke Owner Grup itu, bukan ke admin.
-3. Owner meninjau → abaikan, hapus konten, atau bekukan pengguna 3 hari (tidak bisa gabung/check-in Meja Grup itu).
+3. Owner meninjau → abaikan, hapus konten, atau bekukan pengguna 3 hari (tidak bisa gabung Meja, check-in, atau membuka Meja di Grup itu).
 4. Owner/Host tetap bisa mengeluarkan anggota/peserta.
 5. Owner tidak bisa dilaporkan; jika Owner/Grup bermasalah, anggota memblokir dan keluar dari Grup.
 

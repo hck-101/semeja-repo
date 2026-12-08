@@ -15,7 +15,7 @@ import { BlokirBody } from "@/contracts";
 export const POST = handle(async (req) => {
   const user = await requireUser(req); // 401 / 403 PROFILE_INCOMPLETE
   const body = await parseBody(req, BlokirBody); // 400 VALIDATION_FAILED
-  // ... query pakai supabaseAdmin dari "@/lib/supabase-admin"
+  // ... query pakai sequelize dari "@/lib/db" (ADR-0014); supabaseAdmin hanya untuk Auth, Storage, Realtime
   return ok({ userId: body.userId }, 201);
 });
 // error bisnis: throw new HttpError("BLOCKED")

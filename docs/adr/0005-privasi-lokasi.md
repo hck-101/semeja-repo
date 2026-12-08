@@ -1,6 +1,6 @@
 # ADR-0005 · Privasi lokasi
 
-- **Status:** Diterima
+- **Status:** Diterima, diubah oleh [ADR-0014](0014-sequelize-postgres.md): penyaringan dilakukan di API route karena Sequelize melewati RLS
 - **Tanggal:** 2026-12-06
 
 ## Konteks

@@ -179,10 +179,12 @@ export const LewatiSegmenRespons = z.object({ segmen: z.array(Segmen) });
 
 /** GET /api/meja/:id/qr (Host/co-host). Isi QR = token saja. Minta ulang sebelum berlakuSampai. */
 export const QrRespons = z.object({ token: z.string(), berlakuSampai: Timestamp });
+export type QrRespons = z.infer<typeof QrRespons>;
 
 /** POST /api/meja/:id/checkin */
 export const CheckinBody = z.object({ token: z.string().min(10) });
 export const CheckinRespons = z.object({ saya: SayaDiMeja, jam: JamMeja });
+export type CheckinRespons = z.infer<typeof CheckinRespons>;
 
 /**
  * POST /api/meja/:id/clock (Host/co-host)

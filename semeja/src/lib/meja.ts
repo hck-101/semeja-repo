@@ -4,13 +4,15 @@ import type { AktivitasRundown } from "@/contracts/enums";
 import {
   adalahChallenge,
   type BuatMejaBody,
+  type JamMeja,
   type MejaDetail,
+  type SayaDiMeja,
   type Segmen,
   type SegmenRencana,
   type UbahMejaBody,
 } from "@/contracts/meja";
 import type { LokasiMeja } from "@/contracts/tempat";
-import { Meja, MejaSegmen } from "@/models/meja";
+import { Meja, type MejaPeserta, MejaSegmen } from "@/models/meja";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { ambilGrupDasar, ambilKeanggotaanSaya, pastikanId } from "./grup";
@@ -221,23 +223,8 @@ export async function ambilMejaDetail(mejaId: string, userId: string): Promise<M
     suasana: meja.suasana,
     segmen,
     materi: [], // tabel meja_materi (Dev 2, P1) belum ada
-    jam: {
-      status: meja.status,
-      jamMulaiAt: iso(meja.jam_mulai_at),
-      istirahatSejak: iso(meja.istirahat_sejak),
-      totalIstirahatDetik: meja.total_istirahat_detik,
-      selesaiAt: iso(meja.selesai_at),
-      segmenAktifId: meja.segmen_aktif_id,
-      serverNow: new Date().toISOString(),
-    },
-    saya: {
-      isHost,
-      isCohost,
-      sudahGabung: Boolean(saya),
-      checkinAt: iso(saya?.checkin_at ?? null),
-      pulangAt: iso(saya?.pulang_at ?? null),
-      mejaDetikSaatCheckin: saya?.meja_detik_saat_checkin ?? null,
-    },
+    jam: keJam(meja),
+    saya: keSaya(meja, saya ?? null, userId),
     keanggotaan,
     peserta:
       saya || isHost || isCohost
@@ -283,7 +270,31 @@ function keLokasi(tempatId: string, k: BarisKonteks, persis: boolean): LokasiMej
   };
 }
 
-const keProfil = (p: { id: string; username: string; nama: string }) => ({ id: p.id, username: p.username, nama: p.nama });
+export const keProfil = (p: { id: string; username: string; nama: string }) => ({ id: p.id, username: p.username, nama: p.nama });
+
+// Keadaan jam Meja + jam server, dipakai klien untuk menghitung detik berjalan (clock.ts)
+export function keJam(meja: Meja): JamMeja {
+  return {
+    status: meja.status,
+    jamMulaiAt: iso(meja.jam_mulai_at),
+    istirahatSejak: iso(meja.istirahat_sejak),
+    totalIstirahatDetik: meja.total_istirahat_detik,
+    selesaiAt: iso(meja.selesai_at),
+    segmenAktifId: meja.segmen_aktif_id,
+    serverNow: new Date().toISOString(),
+  };
+}
+
+export function keSaya(meja: Meja, peserta: MejaPeserta | null, userId: string): SayaDiMeja {
+  return {
+    isHost: meja.host_id === userId,
+    isCohost: meja.cohost_id === userId,
+    sudahGabung: Boolean(peserta),
+    checkinAt: iso(peserta?.checkin_at ?? null),
+    pulangAt: iso(peserta?.pulang_at ?? null),
+    mejaDetikSaatCheckin: peserta?.meja_detik_saat_checkin ?? null,
+  };
+}
 
 // Jam mulai rencana tiap segmen = mulai Meja + total durasi segmen sebelumnya
 export function keDaftarSegmen(baris: MejaSegmen[], mulaiRencana: Date, jumlahKonten: Map<string, number>): Segmen[] {

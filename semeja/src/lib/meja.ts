@@ -1,13 +1,21 @@
 import "server-only";
-import { QueryTypes } from "sequelize";
+import { QueryTypes, type Transaction } from "sequelize";
 import type { AktivitasRundown } from "@/contracts/enums";
-import { adalahChallenge, type BuatMejaBody, type MejaDetail, type Segmen } from "@/contracts/meja";
+import {
+  adalahChallenge,
+  type BuatMejaBody,
+  type MejaDetail,
+  type Segmen,
+  type SegmenRencana,
+  type UbahMejaBody,
+} from "@/contracts/meja";
 import type { LokasiMeja } from "@/contracts/tempat";
 import { Meja, MejaSegmen } from "@/models/meja";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { ambilGrupDasar, ambilKeanggotaanSaya, pastikanId } from "./grup";
 import { ambilKeanggotaan } from "./izin-grup";
+import { requireHost } from "./izin-meja";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 const gagalIsian = (field: string, pesan: string) => new HttpError("VALIDATION_FAILED", pesan, { [field]: pesan });
@@ -16,28 +24,22 @@ const gagalIsian = (field: string, pesan: string) => new HttpError("VALIDATION_F
 
 // Membuat Meja + segmen dalam satu transaksi; izin buka Meja sudah dicek route (wajibBolehBukaMeja)
 export async function buatMeja(grupId: string, hostId: string, body: BuatMejaBody): Promise<string> {
-  const mulai = new Date(body.mulaiRencana);
-  if (mulai.getTime() <= Date.now()) throw gagalIsian("mulaiRencana", "Jam mulai harus setelah waktu sekarang");
-  if (body.materiRakIds.length > 0) throw gagalIsian("materiRakIds", "Materi Meja belum tersedia");
-
-  const [grup, tempat] = await Promise.all([ambilGrupDasar(grupId), ambilTempatDasar(body.tempatId)]);
-  if (grup.visibilitas === "publik" && !tempat.is_publik) {
-    throw new HttpError("PLACE_NOT_PUBLIC", "Grup publik hanya bisa memakai tempat umum");
-  }
+  const mulai = cekMulai(body.mulaiRencana);
+  cekMateri(body.materiRakIds);
+  await cekTempat(grupId, body.tempatId);
   if (body.cohostId) await cekCohost(grupId, hostId, body.cohostId);
 
-  const totalMenit = body.segmen.reduce((n, s) => n + s.durasiRencanaMenit, 0);
   return sequelize.transaction(async (transaction) => {
     const meja = await Meja.create(
       {
         grup_id: grupId,
         host_id: hostId,
         cohost_id: body.cohostId ?? null,
-        tempat_id: tempat.id,
+        tempat_id: body.tempatId,
         mapel: body.mapel,
         topik: body.topik,
         mulai_rencana: mulai,
-        selesai_rencana: new Date(mulai.getTime() + totalMenit * 60_000),
+        selesai_rencana: tambahMenit(mulai, totalMenit(body.segmen)),
         patokan_teks: body.patokanTeks ?? null,
         patokan_foto_path: body.patokanFotoPath ?? null,
         suasana: body.suasana ?? null,
@@ -45,27 +47,106 @@ export async function buatMeja(grupId: string, hostId: string, body: BuatMejaBod
       { transaction },
     );
     await MejaSegmen.bulkCreate(
-      body.segmen.map((s, i) => ({
-        meja_id: meja.id,
-        urutan: i + 1,
-        aktivitas: s.aktivitas,
-        durasi_rencana_menit: s.durasiRencanaMenit,
-        catatan: s.catatan,
-        topik: adalahChallenge(s.aktivitas) ? s.topik : null,
-      })),
+      body.segmen.map((s, i) => ({ meja_id: meja.id, aktivitas: s.aktivitas, ...isiSegmen(s, i) })),
       { transaction },
     );
     return meja.id;
   });
 }
 
-async function ambilTempatDasar(tempatId: string) {
-  const baris = await sequelize.query<{ id: string; is_publik: boolean }>("select id, is_publik from tempat where id = $1", {
-    bind: [tempatId],
-    type: QueryTypes.SELECT,
+// ---------- Ubah Meja ----------
+
+// Hanya Host/co-host dan hanya saat terjadwal; field yang tidak dikirim tidak berubah
+export async function ubahMeja(mejaId: string, userId: string, body: UbahMejaBody): Promise<void> {
+  pastikanId(mejaId, "Meja tidak ditemukan");
+  const awal = await Meja.findByPk(mejaId);
+  if (!awal) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
+  requireHost(awal, userId);
+  // Cek yang butuh query dilakukan di luar transaksi supaya pool koneksi (maks. 3) tidak habis
+  if (body.mulaiRencana) cekMulai(body.mulaiRencana);
+  if (body.materiRakIds) cekMateri(body.materiRakIds);
+  if (body.tempatId) await cekTempat(awal.grup_id, body.tempatId);
+  if (body.cohostId) await cekCohost(awal.grup_id, awal.host_id, body.cohostId);
+
+  await sequelize.transaction(async (transaction) => {
+    // Kunci baris Meja supaya tidak bentrok dengan Host/co-host yang menekan Mulai di saat yang sama
+    const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
+    requireHost(meja, userId);
+    if (meja.status !== "terjadwal") throw new HttpError("MEJA_NOT_EDITABLE", "Meja hanya bisa diubah sebelum dimulai");
+    const mulai = body.mulaiRencana ? new Date(body.mulaiRencana) : meja.mulai_rencana;
+
+    const lama = await MejaSegmen.findAll({ where: { meja_id: meja.id }, order: [["urutan", "ASC"]], transaction });
+    if (body.segmen) await gantiSegmen(meja.id, lama, body.segmen, transaction);
+    const menit = body.segmen ? totalMenit(body.segmen) : lama.reduce((n, s) => n + s.durasi_rencana_menit, 0);
+
+    await meja.update(
+      {
+        ...(body.mapel !== undefined && { mapel: body.mapel }),
+        ...(body.topik !== undefined && { topik: body.topik }),
+        ...(body.tempatId !== undefined && { tempat_id: body.tempatId }),
+        ...(body.patokanTeks !== undefined && { patokan_teks: body.patokanTeks }),
+        ...(body.patokanFotoPath !== undefined && { patokan_foto_path: body.patokanFotoPath }),
+        ...(body.suasana !== undefined && { suasana: body.suasana }),
+        ...(body.cohostId !== undefined && { cohost_id: body.cohostId }),
+        mulai_rencana: mulai,
+        selesai_rencana: tambahMenit(mulai, menit),
+      },
+      { transaction },
+    );
   });
+}
+
+// Segmen lama dengan aktivitas sama dipakai ulang (berurutan) supaya konten Challenge yang sudah disiapkan tidak ikut terhapus
+async function gantiSegmen(mejaId: string, lama: MejaSegmen[], baru: SegmenRencana[], transaction: Transaction) {
+  const sisa = [...lama];
+  const pasangan = baru.map((s) => {
+    const i = sisa.findIndex((l) => l.aktivitas === s.aktivitas);
+    return i >= 0 ? sisa.splice(i, 1)[0] : null;
+  });
+  if (sisa.length > 0) await MejaSegmen.destroy({ where: { id: sisa.map((s) => s.id) }, transaction });
+  // Geser urutan lama dulu supaya penomoran ulang tidak bentrok dengan unique (meja_id, urutan)
+  await MejaSegmen.update({ urutan: sequelize.literal("urutan + 1000") }, { where: { meja_id: mejaId }, transaction });
+  for (const [i, s] of baru.entries()) {
+    const l = pasangan[i];
+    if (l) await MejaSegmen.update(isiSegmen(s, i), { where: { id: l.id }, transaction });
+    else await MejaSegmen.create({ meja_id: mejaId, aktivitas: s.aktivitas, ...isiSegmen(s, i) }, { transaction });
+  }
+}
+
+// ---------- Cek bersama buat & ubah ----------
+
+const totalMenit = (segmen: SegmenRencana[]) => segmen.reduce((n, s) => n + s.durasiRencanaMenit, 0);
+const tambahMenit = (d: Date, menit: number) => new Date(d.getTime() + menit * 60_000);
+
+// Kolom segmen dari rencana Host; topik hanya disimpan untuk Challenge
+const isiSegmen = (s: SegmenRencana, i: number) => ({
+  urutan: i + 1,
+  durasi_rencana_menit: s.durasiRencanaMenit,
+  catatan: s.catatan,
+  topik: adalahChallenge(s.aktivitas) ? s.topik : null,
+});
+
+function cekMulai(mulaiRencana: string): Date {
+  const mulai = new Date(mulaiRencana);
+  if (mulai.getTime() <= Date.now()) throw gagalIsian("mulaiRencana", "Jam mulai harus setelah waktu sekarang");
+  return mulai;
+}
+
+function cekMateri(materiRakIds: string[]) {
+  if (materiRakIds.length > 0) throw gagalIsian("materiRakIds", "Materi Meja belum tersedia");
+}
+
+// Tempat harus ada; Grup publik hanya boleh tempat umum (ADR-0005)
+async function cekTempat(grupId: string, tempatId: string) {
+  const [grup, baris] = await Promise.all([
+    ambilGrupDasar(grupId),
+    sequelize.query<{ is_publik: boolean }>("select is_publik from tempat where id = $1", { bind: [tempatId], type: QueryTypes.SELECT }),
+  ]);
   if (!baris[0]) throw new HttpError("PLACE_NOT_FOUND", "Tempat tidak ditemukan");
-  return baris[0];
+  if (grup.visibilitas === "publik" && !baris[0].is_publik) {
+    throw new HttpError("PLACE_NOT_PUBLIC", "Grup publik hanya bisa memakai tempat umum");
+  }
 }
 
 // Co-host harus anggota Grup yang sama dan bukan Host sendiri

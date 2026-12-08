@@ -17,6 +17,7 @@ import { useStudyPreview } from "../../_study/study-preview";
 import { formatPembekuan } from "./grup-preview-store";
 import { MateriPreview, tipeMateri, ukuranMateri } from "./materi-preview";
 import { labelAlasan } from "./moderasi-actions";
+import { LaporkanLive } from "./moderasi-live";
 import styles from "./group.module.css";
 
 /** Hasil muat data panel: belum ada (memuat), berhasil, atau gagal dengan pesan. */
@@ -153,6 +154,10 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
                     </div>
                   </div>
                   <p>{bolehBukaMeja ? "Boleh buka Meja" : "Belum punya izin buka Meja"}</p>
+                  {/* Owner tidak bisa dilaporkan (ADR-0012) */}
+                  {peran !== "owner" && profil.id !== saya.id && (
+                    <LaporkanLive grupId={grupId} target={{ targetJenis: "user", targetId: profil.id, targetLabel: profil.nama }} />
+                  )}
 
                   {/* Kontrol Owner untuk anggota lain: izin Host dan keluarkan */}
                   {isOwner && peran !== "owner" && (
@@ -326,6 +331,10 @@ export function RakPanelApi({ grupId, isOwner }: { grupId: string; isOwner: bool
                   <span><strong>{item.judul}</strong><small>{tipeMateri(item)}{item.ukuranByte ? ` · ${ukuranMateri(item.ukuranByte)}` : ""} · @{item.uploader.username}</small></span>
                   <span aria-hidden="true">›</span>
                 </button>
+
+                {item.uploader.id !== saya.id && (
+                  <LaporkanLive grupId={grupId} target={{ targetJenis: "rak_item", targetId: item.id, targetLabel: item.judul }} />
+                )}
 
                 {/* Hapus: pengunggah atau Owner, dengan konfirmasi */}
                 {(isOwner || item.uploader.id === saya.id) && (

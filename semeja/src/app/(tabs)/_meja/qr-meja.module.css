@@ -1,0 +1,147 @@
+.page {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.page h1,
+.copy h2,
+.body p {
+  margin: 0;
+}
+
+.back {
+  inline-size: fit-content;
+  min-block-size: 2.25rem;
+  padding-block: 0.25rem;
+  color: var(--teal);
+  font-size: 0.8125rem;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.body {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  padding: clamp(1rem, 4vw, 2rem);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.copy {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+
+.copy h2 {
+  font-family: var(--font-pixelify), monospace;
+  font-size: clamp(1.375rem, 4vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+.topic,
+.note,
+.hostContext {
+  font-size: 0.75rem;
+}
+
+.topic {
+  color: var(--panel-bar);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.note {
+  color: #544665;
+}
+
+.hostPanel {
+  inline-size: min(100%, 37rem);
+}
+
+.hostContext {
+  margin: 0;
+}
+
+.qr {
+  display: block;
+  inline-size: min(100%, 16rem);
+  block-size: auto;
+  border: 2px solid var(--ink);
+  image-rendering: pixelated;
+}
+
+.feedback {
+  border: 1px solid var(--line);
+  padding: 0.6rem;
+  background: #cfebe0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.625rem;
+  border: 2px solid var(--ink);
+  padding: 0.5rem 0.75rem;
+  background: var(--orange);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--line);
+  cursor: pointer;
+}
+
+.secondary {
+  background: var(--foreground);
+}
+
+.primary:hover,
+.secondary:hover {
+  background: var(--teal);
+}
+
+.viewfinder {
+  display: grid;
+  place-items: center;
+  inline-size: min(100%, 17rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  background:
+    repeating-linear-gradient(0deg, #779baa22 0 1px, transparent 1px 7px),
+    #171e32;
+}
+
+.viewfinder > span {
+  --corner: var(--teal);
+  inline-size: 70%;
+  block-size: 70%;
+  background:
+    linear-gradient(var(--corner), var(--corner)) top left / 1.5rem 0.25rem,
+    linear-gradient(var(--corner), var(--corner)) top left / 0.25rem 1.5rem,
+    linear-gradient(var(--corner), var(--corner)) top right / 1.5rem 0.25rem,
+    linear-gradient(var(--corner), var(--corner)) top right / 0.25rem 1.5rem,
+    linear-gradient(var(--corner), var(--corner)) bottom left / 1.5rem 0.25rem,
+    linear-gradient(var(--corner), var(--corner)) bottom left / 0.25rem 1.5rem,
+    linear-gradient(var(--corner), var(--corner)) bottom right / 1.5rem 0.25rem,
+    linear-gradient(var(--corner), var(--corner)) bottom right / 0.25rem 1.5rem;
+  background-repeat: no-repeat;
+}
+
+.viewfinder[data-gagal="true"] > span {
+  --corner: #fa9595;
+}

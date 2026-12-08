@@ -29,7 +29,7 @@ Semeja adalah aplikasi web yang menggabungkan study timer dengan belajar bareng 
 | Jeda | Istirahat mendadak di luar rundown (misal adzan, listrik mati). Waktunya tidak dihitung. |
 | Challenge | Segmen kegiatan belajar bersama: Flashcard, Quiz, Presentasi, Bedah soal, atau Diskusi. |
 | Materi Meja | Item Rak (link atau file) yang dilampirkan Host ke sebuah Meja. |
-| Pembekuan | Hukuman dari Owner: pengguna tidak bisa ikut Meja di Grup itu selama 3 hari. |
+| Pembekuan | Hukuman dari Owner: pengguna tidak bisa gabung Meja, check-in, atau membuka Meja di Grup itu selama 3 hari. |
 
 ## Registrasi & profil
 

@@ -53,7 +53,7 @@ Komunitas uji pertama: English club di Jakarta Selatan.
 | US-15 | Peserta | Melihat Review Meja | Jumlah hadir, rencana vs realisasi, grafik rencana vs realita per segmen, total jam bersama, waktuku, catatan Host, 1 kalimat tiap peserta | P1 |
 | US-16 | Anggota | Berbagi materi di Rak | Link dan file (PDF/gambar/dokumen, maks. 10 MB); hanya anggota bisa membuka | P1 |
 | US-17 | Anggota | Melihat leaderboard Grup | Mingguan (reset Senin) dan sepanjang waktu; hanya waktu Meja grup itu | P1 |
-| US-18 | Owner | Menangani laporan di Grup | Daftar laporan Grup; tindakan abaikan, hapus konten (item Rak/batalkan Meja), atau bekukan pengguna 3 hari (tidak bisa gabung/check-in Meja Grup itu); bisa membatalkan pembekuan lebih awal | P1 |
+| US-18 | Owner | Menangani laporan di Grup | Daftar laporan Grup; tindakan abaikan, hapus konten (item Rak/batalkan Meja), atau bekukan pengguna 3 hari (tidak bisa gabung Meja, check-in, atau membuka Meja di Grup itu); bisa membatalkan pembekuan lebih awal | P1 |
 | US-25 | Host | Melampirkan materi dari Rak ke Meja | Pilih item Rak Grup di form/halaman Meja; peserta membukanya dari halaman Meja | P1 |
 | US-26 | Host | Generate konten Challenge dengan AI | Dari topik yang diketik Host: kartu Flashcard, soal Quiz, slide Presentasi, pemantik Diskusi, dan Bedah soal (AI menjawab soal dari Host, atau membuat soal + jawaban dari topik). Hasil selalu draf yang bisa diedit sebelum disimpan | P1 |
 | US-19 | Pengguna | Menerima notifikasi | Meja baru di Grup, permintaan gabung, Meja batal | P1 |

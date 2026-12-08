@@ -1,6 +1,6 @@
 # API Docs
 
-Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [API Contract](api-contract.md) dan [`src/contracts/`](../src/contracts/index.ts).
+Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [API Contract](api-contract.md) dan [`src/contracts/`](../semeja/src/contracts/index.ts).
 
 ## Konvensi
 
@@ -16,15 +16,15 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| POST | `/api/profile` | `nama, username, tanggal_lahir, pendidikan?, bio?, minat_ids[]` | Melengkapi profil setelah Supabase signUp. 422 jika usia < 18 atau username dipakai. Membuat topik awal dari minat | P0 |
+| POST | `/api/profile` | `nama, username, tanggalLahir, pendidikan?, bio?, minatIds[]` | Melengkapi profil setelah Supabase signUp. 422 `UNDER_AGE` jika usia < 18; 409 `USERNAME_TAKEN` jika username dipakai. Membuat topik awal dari minat | P0 |
 | GET | `/api/me` | — | Profil sendiri + minat + Grup yang diikuti | P0 |
-| PATCH | `/api/me` | `nama?, bio?, pendidikan?, minat_ids?` | Profil terbaru | P0 |
+| PATCH | `/api/me` | `nama?, bio?, pendidikan?, minatIds?` | Profil terbaru | P0 |
 | GET | `/api/users/:username` | — | Profil publik (tanpa tanggal lahir). 404 jika saling blokir | P0 |
 | GET | `/api/minat` | — | Daftar minat untuk form daftar | P0 |
 | GET | `/api/topics` | — | Topik milik sendiri | P0 |
 | POST | `/api/topics` | `nama, warna?` | Topik baru | P0 |
 | PATCH / DELETE | `/api/topics/:id` | `nama?, warna?, urutan?` | Hanya pemilik | P0 |
-| POST | `/api/sessions` | `topic_id, mode: pomodoro\|kustom, durasi_rencana_menit` | Mulai sesi solo; 409 jika masih ada sesi solo aktif | P0 |
+| POST | `/api/sessions` | `topicId, mode: pomodoro\|kustom, durasiRencanaMenit` | Mulai sesi solo; 409 jika masih ada sesi solo aktif | P0 |
 | POST | `/api/sessions/:id/stop` | — | Menyimpan `selesai_at` dan `durasi_detik` | P0 |
 | GET | `/api/sessions/active` | — | Sesi aktif (untuk memulihkan timer setelah refresh) | P0 |
 | GET | `/api/stats` | `range=day\|week\|month, date` | Total, per topik, per hari, dipisah `solo` dan `meja` | P0 |
@@ -44,12 +44,12 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | PATCH | `/api/groups/:id/requests/:reqId` | `status: diterima\|ditolak` | Hanya Owner; diterima → jadi anggota; notifikasi ke pemohon | P0 |
 | GET | `/api/groups/:id/members` | — | Anggota + peran + izin buka Meja | P0 |
 | POST | `/api/groups/:id/members` | `username` | Owner menambah anggota | P0 |
-| PATCH | `/api/groups/:id/members/:userId` | `boleh_buka_meja: boolean` | Hanya Owner | P0 |
+| PATCH | `/api/groups/:id/members/:userId` | `bolehBukaMeja: boolean` | Hanya Owner | P0 |
 | DELETE | `/api/groups/:id/members/:userId` | — | Owner mengeluarkan anggota, atau anggota keluar sendiri | P0 |
 | GET | `/api/groups/:id/rak` | — | Item Rak; hanya anggota | P1 |
 | POST | `/api/groups/:id/rak` | `jenis: link, judul, url` | Tambah link (YouTube/Drive) | P1 |
-| POST | `/api/groups/:id/rak/upload-url` | `nama_file, mime, ukuran` | Signed upload URL Supabase Storage; tolak > 10 MB atau tipe selain PDF/gambar/dokumen | P1 |
-| POST | `/api/groups/:id/rak/file` | `judul, storage_path, ukuran, mime` | Mencatat file setelah upload selesai | P1 |
+| POST | `/api/groups/:id/rak/upload-url` | `namaFile, mime, ukuran` | Signed upload URL Supabase Storage; tolak > 10 MB atau tipe selain PDF/gambar/dokumen | P1 |
+| POST | `/api/groups/:id/rak/file` | `judul, storagePath, ukuran, mime` | Mencatat file setelah upload selesai | P1 |
 | DELETE | `/api/rak/:id` | — | Pengunggah atau Owner | P1 |
 | GET | `/api/groups/:id/leaderboard` | `range=week\|all` | Ranking anggota dari waktu Meja grup ini; minggu = Senin–Minggu WIB | P1 |
 
@@ -63,10 +63,10 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | GET | `/api/meja/:id` | — | Detail Meja. Non-anggota Grup privat: alamat diganti area kecamatan | P0 |
 | PATCH | `/api/meja/:id` | field form, termasuk `materiRakIds` | Host/co-host; hanya saat status `terjadwal`. `materiRakIds` (P1) mengganti seluruh daftar materi; item harus dari Rak Grup yang sama | P0 |
 | POST | `/api/meja/:id/cancel` | `alasan?` | Host; status → `dibatalkan`; notifikasi ke peserta | P0 |
-| POST | `/api/meja/:id/join` | — | Gabung Meja. Grup privat: harus anggota. Publik: otomatis jadi anggota Grup | P0 |
+| POST | `/api/meja/:id/join` | — | Gabung Meja. Grup privat: harus anggota. Publik: otomatis jadi anggota Grup. Pengguna yang dibekukan di Grup ini (anggota atau bukan) → 403 `FROZEN_IN_GROUP` | P0 |
 | DELETE | `/api/meja/:id/join` | — | Batal gabung (sebelum check-in) | P0 |
-| GET | `/api/meja/:id/qr` | — | Host/co-host; `{ token, berlaku_sampai }`, token HMAC berganti tiap 60 detik | P0 |
-| POST | `/api/meja/:id/checkin` | `token` | Token valid + Meja hari ini (terjadwal/berlangsung/istirahat) → isi `checkin_at`. Belum gabung → otomatis gabung | P0 |
+| GET | `/api/meja/:id/qr` | — | Host/co-host; `{ token, berlakuSampai }`, token HMAC berganti tiap 60 detik | P0 |
+| POST | `/api/meja/:id/checkin` | `token` | Token valid + Meja hari ini (terjadwal/berlangsung/istirahat) → isi `checkin_at`. Belum gabung → otomatis gabung dengan aturan yang sama seperti `POST /join` (Grup privat: harus anggota → 403 `NOT_GROUP_MEMBER`; dibekukan → 403 `FROZEN_IN_GROUP`) | P0 |
 | POST | `/api/meja/:id/clock` | `aksi: mulai\|berikutnya\|jeda\|lanjut\|selesai` | Host/co-host; `berikutnya` = Lanjut ke segmen berikutnya (di segmen terakhir = selesai). Transisi tidak sah → 409. Respons `{ jam, segmen }`, disiarkan lewat Supabase Realtime | P0 |
 | POST | `/api/meja/:id/segmen` | `aktivitas, durasiRencanaMenit, catatan?` | Host/co-host; tambah satu segmen di akhir, boleh saat Meja berjalan | P0 |
 | POST | `/api/meja/:id/segmen/:segmenId/lewati` | — | Host/co-host; hanya segmen berstatus `menunggu` | P0 |
@@ -100,7 +100,7 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 | GET | `/api/discover/interests` | — | Daftar minat untuk filter penemuan; perlu login | P0 |
 | GET | `/api/notifications` | `cursor` | Notifikasi sendiri, terbaru dulu | P1 |
 | PATCH | `/api/notifications/read` | `ids[]` | Tandai dibaca | P1 |
-| POST | `/api/blocks` | `user_id` | Blokir | P0 |
+| POST | `/api/blocks` | `userId` | Blokir | P0 |
 | DELETE | `/api/blocks/:userId` | — | Buka blokir | P0 |
 | POST | `/api/reports` | `grupId, targetJenis: user\|meja\|rak_item, targetId, alasan, detail?` | Anggota Grup; laporan baru berstatus `baru`, notifikasi ke Owner. Target harus milik/di dalam Grup itu. Melaporkan Owner → 422 `CANNOT_REPORT_OWNER` | P0 |
 | GET | `/api/groups/:id/reports` | `status, cursor` | Hanya Owner Grup | P1 |
@@ -108,6 +108,6 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 | GET | `/api/groups/:id/pembekuan` | — | Hanya Owner; pembekuan yang masih aktif | P1 |
 | DELETE | `/api/groups/:id/pembekuan/:userId` | — | Hanya Owner; batalkan pembekuan lebih awal | P1 |
 | POST | `/api/ai/rundown` | `mapel, topik, durasiMenit, suasana?` | Saran segmen (aktivitas · durasi · catatan) untuk diedit Host | P2 |
-| POST | `/api/ai/summary` | `meja_id` | Ringkasan materi untuk Review Meja | P2 |
+| POST | `/api/ai/summary` | `mejaId` | Ringkasan materi untuk Review Meja | P2 |
 
 **Tugas terjadwal:** fungsi SQL `tutup_meja_otomatis()` dijalankan `pg_cron` setiap menit di Supabase: menyelesaikan Meja yang sudah lewat 60 menit dari `selesai_rencana` (menutup segmen aktif dan mengisi waktu peserta yang belum pulang) dan membatalkan Meja tanpa check-in 30 menit setelah `mulai_rencana`.

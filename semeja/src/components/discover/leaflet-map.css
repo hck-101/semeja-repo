@@ -5,7 +5,7 @@
   min-height: 320px;
   overflow: hidden;
   background: #283d43;
-  font-family: var(--font-geist-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-family: var(--font-plex-mono, "IBM Plex Mono", ui-monospace, monospace);
 }
 
 .leaflet-map-canvas::after {
@@ -49,7 +49,7 @@
   border-color: #c6b78f;
   background: #f5e8c5;
   color: #19152a;
-  font-family: var(--font-geist-mono, ui-monospace, monospace);
+  font-family: var(--font-plex-mono, ui-monospace, monospace);
   line-height: 30px;
 }
 
@@ -102,7 +102,7 @@
   border-radius: 2px;
   background: #cbb7ed;
   color: #19152a;
-  font-family: var(--font-geist-mono, ui-monospace, monospace);
+  font-family: var(--font-plex-mono, ui-monospace, monospace);
   font-size: 13px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -116,7 +116,7 @@
   background: #cbb7ed;
   padding: 3px 6px;
   color: #19152a;
-  font-family: var(--font-geist-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-family: var(--font-plex-mono, "IBM Plex Mono", ui-monospace, monospace);
   font-size: 10px;
   font-weight: 900;
   white-space: nowrap;

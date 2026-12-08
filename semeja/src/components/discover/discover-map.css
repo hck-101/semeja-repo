@@ -17,7 +17,7 @@
   background-size: 22px 22px;
   padding: 16px;
   color: var(--map-paper);
-  font-family: var(--font-geist-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-family: var(--font-plex-mono, "IBM Plex Mono", ui-monospace, monospace);
   box-shadow: 5px 5px 0 #100d1a;
 }
 

@@ -1,6 +1,6 @@
 # API Contract
 
-Kontrak ini melengkapi [daftar endpoint](api.md) dengan bentuk data persis untuk titik temu antar-developer. **Sumber kebenarannya adalah kode di [`src/contracts/`](../src/contracts/index.ts)**: skema Zod + tipe TypeScript yang di-import oleh frontend dan backend. Dokumen ini berisi contoh JSON supaya mudah dibaca.
+Kontrak ini melengkapi [daftar endpoint](api.md) dengan bentuk data persis untuk titik temu antar-developer. **Sumber kebenarannya adalah kode di [`src/contracts/`](../semeja/src/contracts/index.ts)**: skema Zod + tipe TypeScript yang di-import oleh frontend dan backend. Dokumen ini berisi contoh JSON supaya mudah dibaca.
 
 ## Aturan main
 
@@ -68,7 +68,7 @@ Pasang dependensi `zod` di repo. Atur path alias `@/contracts` → `src/contract
 | `FILE_TOO_LARGE` / `FILE_TYPE_NOT_ALLOWED` | 422 | Upload Rak > 10 MB / tipe tidak diizinkan |
 | `PLACE_NOT_PUBLIC` | 422 | Grup publik memilih tempat yang bukan tempat umum |
 | `PLACE_NOT_FOUND` | 404 | Place ID tidak ditemukan Geoapify |
-| `INVALID_TIME_RANGE` | 422 | Total durasi segmen > 12 jam |
+| `INVALID_TIME_RANGE` | 422 | Total durasi segmen > 12 jam. Dicek oleh skema body Meja, jadi klien menerimanya sebagai `400 VALIDATION_FAILED` dengan `fields.segmen = "INVALID_TIME_RANGE"`; status 422 hanya jika route melempar kode ini langsung |
 | `NOT_MEJA_HOST` | 403 | Aksi khusus Host/co-host |
 | `MEJA_NOT_EDITABLE` | 409 | Edit Meja yang sudah dimulai |
 | `MEJA_CLOSED` | 409 | Aksi pada Meja selesai/dibatalkan |
@@ -258,7 +258,7 @@ Jika `lokasi.tingkat` = `"area"`, server mengirim `patokanTeks` dan `patokanFoto
   "saya": { "isHost": false, "isCohost": false, "sudahGabung": true, "checkinAt": "2026-12-13T06:20:14.000Z", "pulangAt": null, "mejaDetikSaatCheckin": 1214 },
   "jam": { "status": "berlangsung", "jamMulaiAt": "2026-12-13T06:00:00.000Z", "istirahatSejak": null, "totalIstirahatDetik": 0, "selesaiAt": null, "segmenAktifId": "sg-1...", "serverNow": "2026-12-13T06:20:14.000Z" }
 } }
-// 422 INVALID_QR_TOKEN · 409 MEJA_NOT_TODAY · 409 ALREADY_CHECKED_IN
+// 422 INVALID_QR_TOKEN · 409 MEJA_NOT_TODAY · 409 ALREADY_CHECKED_IN · 403 FROZEN_IN_GROUP · 403 NOT_GROUP_MEMBER (Grup privat, belum anggota)
 ```
 
 Halaman Host meminta token baru setiap ±50 detik (sebelum `berlakuSampai`).
@@ -428,7 +428,7 @@ Hanya peserta yang sudah check-in yang muncul di skor. Soal yang tidak dijawab d
   "sampai": "2026-12-16T05:00:00.000Z", "laporanId": "lp-9...", "dibuatAt": "2026-12-13T05:00:00.000Z" } }
 ```
 
-Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POST /api/meja/:id/join`, `/checkin`, dan `POST /api/groups/:id/meja` di Grup itu menjawab 403 `FROZEN_IN_GROUP` sampai waktu `sampai`. Ia juga dikeluarkan dari Meja Grup itu yang masih terjadwal. Pembekuan berakhir otomatis (tidak perlu cron: cukup cek `sampai > now()`).
+Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POST /api/meja/:id/join`, `/checkin`, dan `POST /api/groups/:id/meja` di Grup itu menjawab 403 `FROZEN_IN_GROUP` sampai waktu `sampai`. Ia juga dikeluarkan dari Meja Grup itu yang masih terjadwal. Pembekuan berakhir otomatis (tidak perlu cron: cukup cek `sampai > now()`). Pembekuan dicek per (Grup, pengguna), bukan dari keanggotaan, jadi keluar dari Grup lalu masuk lagi lewat Meja Grup publik tidak menghapusnya.
 
 ## Realtime
 

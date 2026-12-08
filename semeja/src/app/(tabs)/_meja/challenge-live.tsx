@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { KontenSegmen, SimpanPresentasiBody, TampilanRespons } from "@/contracts/challenge";
+import { GenerateKontenRespons, KontenSegmen, SimpanPresentasiBody, TampilanRespons } from "@/contracts/challenge";
 import { BukaJawabanRespons } from "@/contracts/bedah-diskusi";
 import type { MejaDetail } from "@/contracts/meja";
 import { dengarMeja, pesanGagal, requestMeja } from "@/lib/meja-client";
@@ -72,6 +72,17 @@ export function EditorPresentasiLive({ meja, segmen, accessToken, onBack, onSimp
     const data = hasil.data;
     const terkunci = alasanKontenTerkunci(meja, segmen.status, waktu) ?? (data.terkunci ? "Konten Presentasi sudah terkunci." : null);
     isi = <EditorSlide topik={topik} terkunci={terkunci} sumberAwal={data.sumber ?? undefined} awal={data.slide}
+      // Draf slide dari Gemini (POST /konten/generate, Dev 5); baru tersimpan saat Host menekan Simpan.
+      saran={async (t) => {
+        try {
+          const { draf } = await requestMeja(`${path}/generate`, GenerateKontenRespons, {
+            token: accessToken, method: "POST", body: { aktivitas: "presentasi", topik: t },
+          });
+          return draf.aktivitas === "presentasi" ? draf.slide : [];
+        } catch (e) {
+          throw new Error(pesanGagal(e));
+        }
+      }}
       simpan={async (slide, sumber) => {
         try {
           await requestMeja(path, KontenSegmen, {

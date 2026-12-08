@@ -184,6 +184,25 @@ Klien wajib menangani kedua bentuk (`switch (lokasi.tingkat)`).
 ```
 
 `GET /api/places/autocomplete` menerima `q` (minimal 2 karakter), `lat` dan `lng` opsional berpasangan. `sessionToken` opsional dan tidak memengaruhi penagihan Geoapify. Hasil dibatasi ke Indonesia.
+
+```jsonc
+// GET /api/places/autocomplete?q=kcf
+{ "data": { "sumber": "geoapify", "saran": [ { "placeId": "5100...", "judul": "KCF Kemang", "subjudul": "Jl. Kemang Raya No. 1, Jakarta Selatan" } ] } }
+```
+
+**Kuota Geoapify.** Paket gratis memberi 3.000 kredit/hari; setiap panggilan yang dipakai Semeja (autocomplete, place details, geocode, reverse) berbiaya 1 kredit. Geoapify tidak memberi tahu sisa kredit, jadi server menghitung sendiri di tabel `geoapify_pemakaian` (per hari UTC):
+
+| Pemakaian hari ini | Perilaku |
+| --- | --- |
+| < 2.700 (90%) | Normal |
+| ≥ 2.700 | Autocomplete tidak memanggil Geoapify; `sumber: "cache"` dan saran dicari dari tabel `tempat` (memilihnya 0 kredit). Juga berlaku jika Geoapify menjawab 429 |
+| ≥ 3.000 | `POST /api/places/resolve` untuk tempat yang belum tersimpan menjawab 429 `RATE_LIMITED`; tempat tersimpan tetap bisa dipilih |
+
+Log server mencatat saat pemakaian melewati 80%, 90%, dan 100%. Cek pemakaian lewat Supabase SQL Editor:
+
+```sql
+select tanggal, jenis, jumlah from geoapify_pemakaian order by tanggal desc, jenis;
+```
 `POST /api/places/resolve` menggunakan `placeId` dari hasil autocomplete, memeriksa cache berdasarkan `external_place_id`, lalu menyimpan detail baru beserta koordinat pusat kecamatan bila belum ada.
 
 Tanpa rundown, klien mengirim satu segmen `{ "aktivitas": "belajar_mandiri", "durasiRencanaMenit": <durasi pilihan Host> }`.

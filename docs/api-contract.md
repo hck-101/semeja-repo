@@ -473,6 +473,60 @@ Hanya peserta yang sudah check-in yang muncul di skor. Soal yang tidak dijawab d
 
 Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POST /api/meja/:id/join`, `/checkin`, dan `POST /api/groups/:id/meja` di Grup itu menjawab 403 `FROZEN_IN_GROUP` sampai waktu `sampai`. Ia juga dikeluarkan dari Meja Grup itu yang masih terjadwal. Pembekuan berakhir otomatis (tidak perlu cron: cukup cek `sampai > now()`). Pembekuan dicek per (Grup, pengguna), bukan dari keanggotaan, jadi keluar dari Grup lalu masuk lagi lewat Meja Grup publik tidak menghapusnya.
 
+### 14. Notifikasi (Dev 4 menyediakan, semua dev mengirim)
+
+Tabel `notifikasi` menyimpan `jenis` + `data` (jsonb). Server menyusun `judul`, `isi`, dan `tautan` dari `data` saat dibaca, jadi pengirim tidak menulis teks sendiri. Bentuk `data` per jenis ada di `DataNotifikasi` (`moderasi.ts`).
+
+```jsonc
+// GET /api/notifications   (cursor dari nextCursor sebelumnya)
+{ "data": [
+  { "id": "nt-1...", "jenis": "meja_baru", "judul": "Speaking practice dibuka",
+    "isi": "English Club Jaksel · Sabtu, 12 Desember pukul 13.00", "tautan": "/meja/mj-55...",
+    "dibaca": false, "dibuatAt": "2026-12-11T09:00:00.000Z" }
+], "nextCursor": "eyJ0Ijoi..." }
+
+// GET /api/notifications/unread
+{ "data": { "jumlah": 3 } }
+
+// PATCH /api/notifications/read
+{ "ids": ["nt-1..."] }
+{ "data": { "diperbarui": 1 } }
+```
+
+**Cara mengirim dari route lain.** Panggil `kirimNotifikasi()` dari `@/lib/notifikasi` di dalam transaksi route pemicu, setelah perubahan utamanya berhasil. Isi `aktorId` dengan pengguna yang melakukan aksi: ia tidak ikut dikirimi, begitu juga penerima yang saling memblokir dengannya.
+
+```ts
+// Dev 3 · POST /api/groups/:id/meja → anggota Grup
+await kirimNotifikasi({
+  penerimaIds: anggotaIds,
+  aktorId: user.id,
+  notifikasi: { jenis: "meja_baru", data: { mejaId: meja.id, grupNama: grup.nama, topik: meja.topik, mulaiRencana } },
+}, transaction);
+
+// Dev 3 · POST /api/meja/:id/cancel → peserta yang sudah gabung
+notifikasi: { jenis: "meja_batal", data: { mejaId, grupNama, topik, otomatis: false, alasan: body.alasan ?? null } }
+
+// Dev 2 · POST /api/groups/:id/requests → Owner
+notifikasi: { jenis: "permintaan_gabung", data: { grupId, grupNama, pemohonUsername } }
+
+// Dev 2 · PATCH /api/groups/:id/requests/:reqId → pemohon (aktorId = Owner)
+notifikasi: { jenis: "permintaan_diterima", data: { grupId, grupNama } }   // atau "permintaan_ditolak"
+```
+
+**Batal otomatis lewat `pg_cron` (Dev 3).** Fungsi SQL tidak bisa memanggil helper TypeScript, jadi tulis bentuk `data` yang sama:
+
+```sql
+insert into notifikasi (profile_id, jenis, data)
+select mp.profile_id, 'meja_batal',
+  jsonb_build_object('mejaId', m.id, 'grupNama', g.nama, 'topik', m.topik, 'otomatis', true, 'alasan', null)
+from meja m
+join grup g on g.id = m.grup_id
+join meja_peserta mp on mp.meja_id = m.id
+where m.id = <meja yang dibatalkan>;
+```
+
+Notifikasi dengan `data` yang tidak cocok skema tetap tampil dengan teks umum, jadi satu baris rusak tidak membuat daftar gagal dimuat.
+
 ## Realtime
 
 Channel Supabase Realtime **Broadcast** `meja:<id>`. Route handler mengirim event **setelah** update database berhasil; klien tidak pernah mengirim event sendiri. Bentuk event = `MejaRealtimeEvent`.

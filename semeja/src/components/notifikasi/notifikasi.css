@@ -1,0 +1,219 @@
+.notifikasi {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 40rem;
+}
+
+.notifikasi .page-title {
+  margin-block-end: 0;
+}
+
+.notifikasi__subjudul {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--foreground);
+  opacity: 0.8;
+}
+
+.notifikasi-daftar {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notifikasi-item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 #080713;
+  background: var(--foreground);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.notifikasi-item[data-baru] {
+  border-inline-start: 6px solid var(--orange);
+}
+
+.notifikasi-item:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #080713;
+}
+
+.notifikasi-item:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.notifikasi-item__ikon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 1px solid #21192c33;
+  border-radius: 6px;
+}
+
+.notifikasi-item__ikon--teal { background: #bfe8e1; }
+.notifikasi-item__ikon--oranye { background: #ffd2b0; }
+.notifikasi-item__ikon--ungu { background: #d9cbf2; }
+.notifikasi-item__ikon--merah { background: #f3c4cb; }
+
+.notifikasi-item__teks {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.notifikasi-item__judul {
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.notifikasi-item__penanda {
+  color: #b4530f;
+}
+
+.notifikasi-item__isi {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.notifikasi-item__waktu {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.notifikasi-item__panah {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.notifikasi-kerangka li {
+  block-size: 4.5rem;
+  border: 2px solid var(--line);
+  background: var(--frame);
+  animation: notifikasi-denyut 1.2s ease-out infinite alternate;
+}
+
+@keyframes notifikasi-denyut {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+.notifikasi-pesan {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin: 0;
+  padding: 1rem;
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 #080713;
+  background: var(--foreground);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.notifikasi-pesan p {
+  margin: 0;
+}
+
+.notifikasi-pesan__judul {
+  font-weight: 700;
+}
+
+.notifikasi-tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  padding: 0 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--orange);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.notifikasi-tombol:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.notifikasi-tombol:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+.notifikasi-tombol--lebar {
+  inline-size: 100%;
+}
+
+.notifikasi-galat {
+  margin: 0;
+  color: #ffb4b4;
+  font-size: 0.875rem;
+}
+
+.notifikasi-lonceng {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin-inline-start: auto;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--foreground);
+  color: var(--ink);
+}
+
+.notifikasi-lonceng[aria-current="page"] {
+  background: var(--orange);
+}
+
+.notifikasi-lonceng:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.notifikasi-lonceng__angka {
+  position: absolute;
+  inset-block-start: -0.5rem;
+  inset-inline-end: -0.5rem;
+  min-inline-size: 1.25rem;
+  padding: 0.125rem 0.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--orange);
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notifikasi-item,
+  .notifikasi-kerangka li {
+    animation: none;
+    transition: none;
+  }
+}

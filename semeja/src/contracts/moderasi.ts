@@ -23,6 +23,50 @@ export type Notifikasi = z.infer<typeof Notifikasi>;
 
 export const TandaiDibacaBody = z.object({ ids: z.array(Id).min(1).max(100) });
 
+/** GET /api/notifications?cursor= — cursor diambil apa adanya dari nextCursor respons sebelumnya. */
+export const NotifikasiQuery = z.object({
+  cursor: z.string().max(200).optional(),
+});
+
+/** GET /api/notifications/unread */
+export const JumlahBelumDibaca = z.object({ jumlah: z.number().int().nonnegative() });
+export type JumlahBelumDibaca = z.infer<typeof JumlahBelumDibaca>;
+
+/**
+ * Isi kolom notifikasi.data per jenis. Nama Grup dan topik disalin saat dikirim supaya notifikasi lama tetap
+ * terbaca walau Grup diganti nama atau Meja dihapus. Server menyusun judul/isi/tautan dari data ini.
+ * Dikirim lewat kirimNotifikasi() (src/lib/notifikasi.ts); pg_cron menulis bentuk yang sama lewat SQL.
+ */
+export const DataNotifikasi = z.discriminatedUnion("jenis", [
+  z.object({
+    jenis: z.literal("meja_baru"),
+    data: z.object({ mejaId: Id, grupNama: z.string(), topik: z.string(), mulaiRencana: Timestamp }),
+  }),
+  z.object({
+    jenis: z.literal("meja_batal"),
+    data: z.object({
+      mejaId: Id,
+      grupNama: z.string(),
+      topik: z.string(),
+      otomatis: z.boolean(), // true jika dibatalkan pg_cron karena tidak ada check-in
+      alasan: z.string().nullable(),
+    }),
+  }),
+  z.object({
+    jenis: z.literal("permintaan_gabung"),
+    data: z.object({ grupId: Id, grupNama: z.string(), pemohonUsername: z.string() }),
+  }),
+  z.object({ jenis: z.literal("permintaan_diterima"), data: z.object({ grupId: Id, grupNama: z.string() }) }),
+  z.object({ jenis: z.literal("permintaan_ditolak"), data: z.object({ grupId: Id, grupNama: z.string() }) }),
+  z.object({ jenis: z.literal("laporan_baru"), data: z.object({ grupId: Id, grupNama: z.string() }) }),
+  z.object({ jenis: z.literal("laporan_ditangani"), data: z.object({ grupId: Id, grupNama: z.string() }) }),
+  z.object({
+    jenis: z.literal("dibekukan"),
+    data: z.object({ grupId: Id, grupNama: z.string(), sampai: Timestamp }),
+  }),
+]);
+export type DataNotifikasi = z.infer<typeof DataNotifikasi>;
+
 // ---------- Blokir ----------
 
 export const BlokirBody = z.object({ userId: Id });

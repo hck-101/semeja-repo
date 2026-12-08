@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { NotifikasiPreview } from "../_notifikasi/notifikasi-preview";
+import { NotifikasiPageClient } from "@/components/notifikasi/NotifikasiPageClient";
 
 export const metadata: Metadata = { title: "Notifikasi" };
 
 export default function NotifikasiPage() {
-  return <NotifikasiPreview />;
+  return <NotifikasiPageClient />;
 }

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
+import { NotifikasiBell } from "@/components/notifikasi/NotifikasiBell";
 import { TabNavigation } from "./tab-navigation";
 import { AkunGate } from "./akun-gate";
 import { MejaPreviewProvider } from "./_meja/meja-preview-store";
-import { NotifikasiPreviewProvider, TautanNotifikasi } from "./_notifikasi/notifikasi-preview";
+import { NotifikasiPreviewProvider } from "./_notifikasi/notifikasi-preview";
 import { GrupPreviewProvider } from "./grup/_ui/grup-preview-store";
 
 export default function TabsLayout({ children }: { children: ReactNode }) {
@@ -19,7 +20,7 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
                 <header className="app-header">
                   <span className="brand-mark" aria-hidden="true">S</span>
                   <span className="brand-name">Semeja</span>
-                  <TautanNotifikasi />
+                  <NotifikasiBell />
                 </header>
                 <TabNavigation />
               </div>

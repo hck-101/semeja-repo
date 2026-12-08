@@ -271,6 +271,6 @@ export type ReviewMeja = z.infer<typeof ReviewMeja>;
 
 /** PATCH /api/meja/:id/review — Host mengirim catatanHost, peserta mengirim kalimat. */
 export const ReviewBody = z.union([
-  z.object({ catatanHost: z.string().min(1).max(2000) }),
-  z.object({ kalimat: z.string().min(1).max(200) }),
+  z.strictObject({ catatanHost: z.string().trim().min(1).max(2000) }),
+  z.strictObject({ kalimat: z.string().trim().min(1).max(200) }),
 ]);

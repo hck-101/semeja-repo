@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
@@ -66,6 +67,7 @@ const denganSegmen = (meja: MejaDetail, segmen: Segmen[]): MejaDetail => ({
 
 // Detail Meja dengan data sungguhan dari GET /api/meja/:id; Edit Meja lewat PATCH; rundown & kehadiran ikut realtime
 export function MejaLive({ id }: { id: string }) {
+  const router = useRouter();
   const { accessToken, profil } = useStudyPreview();
   const [muat, setMuat] = useState<Muat>(null);
   const [ulangan, setUlangan] = useState(0);
@@ -209,7 +211,10 @@ export function MejaLive({ id }: { id: string }) {
     return <RundownLive meja={meja} accessToken={accessToken} selisih={selisih} onBack={() => keDetail()}
       onQr={() => { setQrDariRundown(true); setLayar("qr-host"); }}
       onPenampil={(segmenId) => setLayarKonten({ segmenId, mode: "penampil" })}
-      onJam={terimaJam}
+      onJam={(hasil) => {
+        terimaJam(hasil);
+        if (hasil.jam.status === "selesai") router.push(`/meja/${id}/review`);
+      }}
       onSegmen={(segmen) => perbarui((m) => denganSegmen(m, segmen))}
       onPulang={(hasil) => {
         perbarui((m) => ({ ...m, saya: { ...m.saya, pulangAt: new Date(Date.now() + selisih).toISOString(), durasiDetik: hasil.durasiDetik } }));
@@ -346,7 +351,7 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
           )}
         </div>
 
-        <div className={styles.stack}>
+   <div className={styles.stack}>
           <section className="retro-panel" aria-labelledby="judul-kehadiran">
             <h2 id="judul-kehadiran" className="panel-title">Kehadiran</h2>
             <div className={styles.panelBody}>
@@ -355,6 +360,7 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                   <p className={styles.feedback}>{meja.status === "dibatalkan" ? "Meja ini dibatalkan." : "Sesi Meja sudah selesai."}</p>
                   {meja.status === "dibatalkan" && <p>{meja.alasanBatal ? `Alasan: ${meja.alasanBatal}` : "Dibatalkan tanpa alasan atau otomatis karena tidak ada check-in."}</p>}
                   {meja.saya.durasiDetik !== null && <p>Kamu belajar {formatDurasi(meja.saya.durasiDetik)} di Meja ini.</p>}
+                  {(kelola || meja.saya.sudahGabung) && <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>}
                 </>
               ) : dibekukan ? (
                 <p className={styles.feedback} role="status">

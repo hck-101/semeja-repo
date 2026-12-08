@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import { memakaiPenampil } from "@/contracts/challenge";
@@ -122,6 +123,9 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
                 {!berakhir && <p>Meja masih berjalan untuk peserta lain.</p>}
               </>
             ) : <p>Kamu tidak check-in di Meja ini.</p>}
+            {berakhir && (host || meja.saya.sudahGabung) && (
+              <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>
+            )}
           </div>
         </section>
       </div>

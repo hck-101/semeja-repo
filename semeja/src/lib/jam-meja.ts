@@ -1,15 +1,15 @@
 import "server-only";
 import { Op, type Transaction } from "sequelize";
-import { detikPeserta, terapkanAksi, type SegmenJam, type StatusJam } from "@/contracts/clock";
+import { terapkanAksi, type SegmenJam, type StatusJam } from "@/contracts/clock";
 import type { AksiJamMeja } from "@/contracts/enums";
 import type { JamRespons, LewatiSegmenRespons, SegmenRencana } from "@/contracts/meja";
 import { Meja, MejaPeserta, MejaSegmen } from "@/models/meja";
-import { StudySession } from "@/models/study-session";
+import { pulangkanPeserta } from "./akhir-meja";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { pastikanId } from "./grup";
 import { requireHost, requireMejaTerbuka } from "./izin-meja";
-import { hitungKonten, isiSegmen, keDaftarSegmen, keJam, tambahMenit } from "./meja";
+import { hitungKonten, isiSegmen, keDaftarSegmen, keJam, keStatusJam, tambahMenit } from "./meja";
 import { siarkanKeMeja } from "./realtime";
 
 const MAKS_SEGMEN = 20;
@@ -76,14 +76,7 @@ async function catatWaktuPeserta(meja: Meja, jam: StatusJam, now: Date, transact
     transaction,
     lock: transaction.LOCK.UPDATE,
   });
-  for (const p of peserta) {
-    const durasi = detikPeserta(jam, p.meja_detik_saat_checkin ?? 0, null, now);
-    await p.update({ pulang_at: now, durasi_detik: durasi }, { transaction });
-    await StudySession.create(
-      { profile_id: p.profile_id, sumber: "meja", meja_id: meja.id, topic_id: null, mode: null, durasi_rencana_menit: null, mulai_at: p.checkin_at!, selesai_at: now, durasi_detik: durasi },
-      { transaction },
-    );
-  }
+  for (const p of peserta) await pulangkanPeserta(p, jam, now, transaction);
 }
 
 // ---------- Tambah & lewati segmen ----------
@@ -146,15 +139,6 @@ const ambilSegmen = (mejaId: string, transaction: Transaction) =>
   MejaSegmen.findAll({ where: { meja_id: mejaId }, order: [["urutan", "ASC"]], transaction });
 
 const keSegmen = async (meja: Meja, baris: MejaSegmen[]) => keDaftarSegmen(baris, meja.mulai_rencana, await hitungKonten(baris.map((s) => s.id)));
-
-const keStatusJam = (meja: Meja): StatusJam => ({
-  status: meja.status,
-  jamMulaiAt: iso(meja.jam_mulai_at),
-  istirahatSejak: iso(meja.istirahat_sejak),
-  totalIstirahatDetik: meja.total_istirahat_detik,
-  selesaiAt: iso(meja.selesai_at),
-  segmenAktifId: meja.segmen_aktif_id,
-});
 
 const keSegmenJam = (s: MejaSegmen): SegmenJam => ({
   id: s.id,

@@ -1,5 +1,6 @@
 import "server-only";
 import { QueryTypes, type Transaction } from "sequelize";
+import type { StatusJam } from "@/contracts/clock";
 import type { AktivitasRundown } from "@/contracts/enums";
 import {
   adalahChallenge,
@@ -221,6 +222,7 @@ export async function ambilMejaDetail(mejaId: string, userId: string): Promise<M
     patokanTeks: persis ? meja.patokan_teks : null,
     patokanFotoUrl: null, // upload foto patokan belum ada (sama seperti fotoUrl Grup)
     suasana: meja.suasana,
+    alasanBatal: meja.alasan_batal,
     segmen,
     materi: [], // tabel meja_materi (Dev 2, P1) belum ada
     jam: keJam(meja),
@@ -293,8 +295,19 @@ export function keSaya(meja: Meja, peserta: MejaPeserta | null, userId: string):
     checkinAt: iso(peserta?.checkin_at ?? null),
     pulangAt: iso(peserta?.pulang_at ?? null),
     mejaDetikSaatCheckin: peserta?.meja_detik_saat_checkin ?? null,
+    durasiDetik: peserta?.durasi_detik ?? null,
   };
 }
+
+// Bentuk StatusJam untuk rumus clock.ts (tanpa serverNow)
+export const keStatusJam = (meja: Meja): StatusJam => ({
+  status: meja.status,
+  jamMulaiAt: iso(meja.jam_mulai_at),
+  istirahatSejak: iso(meja.istirahat_sejak),
+  totalIstirahatDetik: meja.total_istirahat_detik,
+  selesaiAt: iso(meja.selesai_at),
+  segmenAktifId: meja.segmen_aktif_id,
+});
 
 // Jam mulai rencana tiap segmen = mulai Meja + total durasi segmen sebelumnya
 export function keDaftarSegmen(baris: MejaSegmen[], mulaiRencana: Date, jumlahKonten: Map<string, number>): Segmen[] {

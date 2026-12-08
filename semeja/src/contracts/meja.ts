@@ -95,6 +95,8 @@ export const SayaDiMeja = z.object({
   pulangAt: Timestamp.nullable(),
   /** Detik jam Meja saat saya check-in; dipakai detikPeserta(). Null jika belum check-in. */
   mejaDetikSaatCheckin: z.number().int().nullable(),
+  /** Waktu belajar saya yang sudah tersimpan saat pulang duluan / Meja selesai. Null jika belum pulang. */
+  durasiDetik: z.number().int().nullable(),
 });
 export type SayaDiMeja = z.infer<typeof SayaDiMeja>;
 
@@ -106,6 +108,8 @@ export const MejaDetail = MejaRingkas.extend({
   patokanTeks: z.string().nullable(),
   patokanFotoUrl: z.string().url().nullable(),
   suasana: z.string().nullable(),
+  /** Alasan dari Host saat membatalkan Meja; null jika tidak dibatalkan atau dibatalkan otomatis. */
+  alasanBatal: z.string().nullable(),
   segmen: z.array(Segmen), // urut berdasarkan `urutan`
   /** Materi Meja: item Rak Grup yang dilampirkan Host. Hanya untuk anggota Grup; selain itu []. */
   materi: z.array(RakItemRingkas),
@@ -200,6 +204,7 @@ export type JamRespons = z.infer<typeof JamRespons>;
 
 /** POST /api/meja/:id/leave (Pulang duluan) */
 export const PulangRespons = z.object({ durasiDetik: z.number().int(), sesiId: Id });
+export type PulangRespons = z.infer<typeof PulangRespons>;
 
 // ---------- Realtime ----------
 

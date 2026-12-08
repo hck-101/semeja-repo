@@ -42,7 +42,7 @@ function susunRencana(input: RencanaMejaPreview, sebelumnya: SegmenMejaPreview[]
     },
     detail: {
       cohost: input.cohost, materi: input.materi, patokanTeks: input.patokanTeks ?? null,
-      patokanFotoUrl: input.patokanFotoUrl, suasana: input.suasana ?? null,
+      patokanFotoUrl: input.patokanFotoUrl, suasana: input.suasana ?? null, alasanBatal: null,
     },
     minat: minatContoh.find((item) => item.nama.toLocaleLowerCase("id-ID") === input.mapel.toLocaleLowerCase("id-ID"))?.id ?? "",
     hariIni: jadwalFormMeja(input.mulaiRencana).tanggal === hariIniWib(),
@@ -60,7 +60,7 @@ export function buatMejaPratinjau(input: RencanaMejaPreview, grup: GrupDetail, h
   };
   const detail: MejaDetailPreview = {
     ...ringkas, ...rencana.detail, host, segmen: rencana.segmen,
-    saya: { isHost: true, isCohost: false, sudahGabung: true, checkinAt: null, pulangAt: null, mejaDetikSaatCheckin: null },
+    saya: { isHost: true, isCohost: false, sudahGabung: true, checkinAt: null, pulangAt: null, mejaDetikSaatCheckin: null, durasiDetik: null },
     keanggotaan: grup.saya,
     jam: {
       status: "terjadwal", jamMulaiAt: null, istirahatSejak: null, totalIstirahatDetik: 0,

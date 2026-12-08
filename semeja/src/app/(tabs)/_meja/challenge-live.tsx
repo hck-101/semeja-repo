@@ -39,10 +39,12 @@ export function useKontenSegmen(segmenId: string, accessToken: string) {
   return { hasil, path, muatUlang };
 }
 
-export function HalamanKonten({ judul, topik, onBack, children }: { judul: string; topik: string; onBack: () => void; children: ReactNode }) {
+export function HalamanKonten({ judul, topik, onBack, labelKembali = "Kembali ke rundown", children }: {
+  judul: string; topik: string; onBack: () => void; labelKembali?: string; children: ReactNode;
+}) {
   return (
     <div className={styles.page}>
-      <button type="button" className={styles.back} onClick={onBack}>← Kembali ke rundown</button>
+      <button type="button" className={styles.back} onClick={onBack}>← {labelKembali}</button>
       <header className={styles.heading}>
         <h1 className="page-title">{judul}</h1>
         <p>{topik}</p>

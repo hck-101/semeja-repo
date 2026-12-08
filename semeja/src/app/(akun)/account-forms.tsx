@@ -181,9 +181,11 @@ function DaftarForm({ minat, onSubmit, lengkapi, sibuk, gagal }: {
 
 export function AkunMasuk() {
   const router = useRouter();
+  const session = useSesiAkun();
   const [sibuk, setSibuk] = useState(false);
   const [gagal, setGagal] = useState("");
   if (!supabase) return <p className={styles.error} role="alert">{pesanKonfigurasiAkun}</p>;
+  if (session === undefined) return <p role="status">Memuat formulir…</p>;
 
   async function masuk(credentials: Credentials) {
     if (!supabase || sibuk) return;

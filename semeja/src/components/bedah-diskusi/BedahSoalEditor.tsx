@@ -9,14 +9,19 @@ import {
   type BedahSoalItemInput,
 } from "@/contracts/bedah-diskusi";
 import type { SumberKonten } from "@/contracts/enums";
-import { simpanKonten } from "./bedah-diskusi-api";
+import { mintaDrafBedahSoal, simpanKonten } from "./bedah-diskusi-api";
+import { jawabSoalKosong } from "./bedah-soal-ai";
 import { EditorAksi, TextareaBerhitung } from "./EditorBagian";
+import { PanelDrafAi } from "./PanelDrafAi";
+import { useDrafAi } from "./useDrafAi";
 import { useEditorKonten } from "./useEditorKonten";
 import styles from "./bedah-diskusi.module.css";
 
 type Props = {
   segmenId: string;
   accessToken: string;
+  /** Topik segmen (atau topik Meja), dipakai AI untuk membuat soal. */
+  topik: string;
   /** Isi lengkap versi Host (jawaban selalu terisi). */
   awal: BedahSoalItem[];
   /** "ai" jika isi awal berasal dari draf generate; tetap "ai" walau sudah diedit. */
@@ -28,20 +33,22 @@ type Props = {
 
 const SOAL_KOSONG: BedahSoalItemInput = { soal: "", jawaban: "" };
 
-export function BedahSoalEditor({ segmenId, accessToken, awal, sumber, terkunci, onTersimpan }: Props) {
+export function BedahSoalEditor({ segmenId, accessToken, topik, awal, sumber, terkunci, onTersimpan }: Props) {
   const editor = useEditorKonten<BedahSoalItemInput>({
     awal: awal.map(({ soal, jawaban }) => ({ soal, jawaban: jawaban ?? "" })),
     kosong: SOAL_KOSONG,
     batas: BATAS_BEDAH_DISKUSI.jumlahSoal,
   });
+  const ai = useDrafAi(editor, sumber);
 
   if (terkunci) return <BedahSoalTerkunci item={awal} />;
 
   async function kirim(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (ai.sibuk) return;
     const body = SimpanBedahSoalBody.safeParse({
       aktivitas: "bedah_soal",
-      sumber: sumber ?? "manual",
+      sumber: ai.sumber,
       item: editor.isian.map(({ soal, jawaban }) => ({ soal, jawaban })),
     });
     if (!body.success) {
@@ -50,13 +57,20 @@ export function BedahSoalEditor({ segmenId, accessToken, awal, sumber, terkunci,
     }
     await editor.simpan(async () => {
       await simpanKonten(segmenId, body.data, accessToken);
+      ai.tersimpan();
       onTersimpan?.(body.data.item);
     });
   }
 
+  const aksiAi = [
+    { label: "Isi jawaban yang kosong", jalankan: () => void ai.minta(() => jawabSoalKosong(editor.isian, segmenId, accessToken)) },
+    { label: "Buat soal dari topik", jalankan: () => void ai.minta(() => mintaDrafBedahSoal(segmenId, { mode: "topik", topik }, accessToken)) },
+  ];
+
   return (
     <form className={styles.form} onSubmit={kirim} noValidate>
-      <fieldset className={styles.daftar} disabled={editor.status.tahap === "menyimpan"}>
+      <PanelDrafAi topik={topik} aksi={aksiAi} ai={ai} />
+      <fieldset className={styles.daftar} disabled={editor.status.tahap === "menyimpan" || ai.sibuk}>
         {editor.isian.map((baris, index) => (
           <fieldset key={baris.kunci} className={`retro-panel ${styles.isian}`}>
             <legend className="panel-title">Soal {index + 1}</legend>
@@ -92,6 +106,7 @@ export function BedahSoalEditor({ segmenId, accessToken, awal, sumber, terkunci,
         labelSimpan="Simpan soal"
         pesanTersimpan="Soal tersimpan. Masih bisa diubah sampai Meja dimulai."
         bisaTambah={editor.bisaTambah}
+        nonaktif={ai.sibuk}
         onTambah={editor.tambah}
       />
     </form>

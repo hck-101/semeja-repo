@@ -39,6 +39,18 @@ export function useEditorKonten<T extends object>({ awal, kosong, batas }: { awa
     setIsian((sekarang) => sekarang.filter((baris) => baris.kunci !== kunci));
   }
 
+  /** Untuk draf AI: seluruh isian diganti, tetap minimal satu baris supaya form tidak kosong. */
+  function gantiSemua(nilai: T[]) {
+    setIsian((nilai.length > 0 ? nilai : [kosong]).slice(0, batas).map((baris) => ({ ...baris, kunci: kunciBaru() })));
+    setStatus({ tahap: "diam" });
+  }
+
+  /** Mengembalikan isian persis seperti sebelumnya (kunci ikut, jadi textarea tidak dipasang ulang). */
+  function pulihkan(sebelumnya: Isian<T>[]) {
+    setIsian(sebelumnya);
+    setStatus({ tahap: "diam" });
+  }
+
   function gagal(pesan: string) {
     setStatus({ tahap: "gagal", pesan });
   }
@@ -62,6 +74,8 @@ export function useEditorKonten<T extends object>({ awal, kosong, batas }: { awa
     ubah,
     tambah,
     hapus,
+    gantiSemua,
+    pulihkan,
     gagal,
     simpan,
   };

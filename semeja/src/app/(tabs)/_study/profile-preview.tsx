@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { UbahProfilBody, type ProfilSaya, type Statistik } from "@/contracts/akun";
-import { profilPublikContoh } from "../grup/_ui/group-data";
+import { UbahProfilBody, ProfilSaya, type Statistik } from "@/contracts/akun";
+import { AkunApiError, requestAkun, useDaftarMinat } from "@/lib/akun-client";
+import { supabase } from "@/lib/supabase";
 import { useGrupPreview } from "../grup/_ui/grup-preview-store";
-import { durasiBelajar, minatContoh, statistikContoh } from "./preview-data";
+import { durasiBelajar, statistikContoh } from "./preview-data";
 import { useStudyPreview } from "./study-preview";
 import styles from "./study.module.css";
 
@@ -76,10 +77,11 @@ function EditMinat({ minat, onSave, onCancel }: {
   onCancel: () => void;
 }) {
   const [error, setError] = useState(false);
-  const pilihan = [...minatContoh, ...minat.filter(item => !minatContoh.some(contoh => contoh.id === item.id))];
+  const { minat: pilihan, error: gagalMuat, muatUlang } = useDaftarMinat();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!pilihan) return;
     const ids = new FormData(event.currentTarget).getAll("minatIds");
     if (ids.length === 0) {
       setError(true);
@@ -96,7 +98,7 @@ function EditMinat({ minat, onSave, onCancel }: {
         <form className={styles.form} method="post" onSubmit={submit}>
           <fieldset className={styles.interestOptions} aria-describedby={error ? "study-interest-error" : undefined}>
             <legend>Pilih minimal satu minat</legend>
-            {pilihan.map(item => (
+            {pilihan?.map(item => (
               <label className={styles.interestOption} key={item.id}>
                 <input type="checkbox" name="minatIds" value={item.id}
                   defaultChecked={minat.some(current => current.id === item.id)}
@@ -105,9 +107,13 @@ function EditMinat({ minat, onSave, onCancel }: {
               </label>
             ))}
           </fieldset>
+          {gagalMuat
+            ? <p className={styles.error} role="alert">{gagalMuat}</p>
+            : !pilihan && <p role="status">Memuat minat…</p>}
           {error && <p className={styles.error} id="study-interest-error" role="alert">Pilih minimal satu minat.</p>}
           <div className={styles.actions}>
-            <button type="submit" className={styles.primary}>Simpan minat</button>
+            <button type="submit" className={styles.primary} disabled={!pilihan}>Simpan minat</button>
+            {gagalMuat && <button type="button" className={styles.secondary} onClick={muatUlang}>Muat ulang minat</button>}
             <button type="button" className={styles.secondary} onClick={onCancel}>Kembali</button>
           </div>
         </form>
@@ -118,31 +124,36 @@ function EditMinat({ minat, onSave, onCancel }: {
 
 function EditProfil({ profil, onSave, onCancel }: {
   profil: ProfilSaya;
-  onSave: (data: ProfilSaya) => void;
+  onSave: (data: ReturnType<typeof UbahProfilBody.parse>) => Promise<void>;
   onCancel: () => void;
 }) {
   const [error, setError] = useState("");
   const [draft, setDraft] = useState(profil);
   const [editingMinat, setEditingMinat] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const checked = UbahProfilBody.safeParse({
       nama: draft.nama.trim(),
-      pendidikan: draft.pendidikan?.trim(),
-      bio: draft.bio?.trim(),
+      pendidikan: draft.pendidikan ?? "",
+      bio: draft.bio ?? "",
       minatIds: draft.minat.map(item => item.id),
     });
     if (!checked.success || !checked.data.nama) {
       setError("Periksa kembali nama, pendidikan, bio, dan pilihan minat.");
       return;
     }
-    onSave({
-      ...draft,
-      nama: checked.data.nama,
-      pendidikan: checked.data.pendidikan || null,
-      bio: checked.data.bio || null,
-    });
+    if (sibuk) return;
+    setSibuk(true);
+    setError("");
+    try {
+      await onSave(checked.data);
+    } catch (error) {
+      setError(error instanceof AkunApiError ? error.message : "Perubahan profil gagal disimpan.");
+    } finally {
+      setSibuk(false);
+    }
   }
 
   if (editingMinat) {
@@ -183,12 +194,12 @@ function EditProfil({ profil, onSave, onCancel }: {
                 {draft.minat.map(item => <li key={item.id}>{item.nama}</li>)}
               </ul>
             </div>
-            <button type="button" className={styles.secondary} onClick={() => setEditingMinat(true)}>Ubah Minat</button>
+            <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => setEditingMinat(true)}>Ubah Minat</button>
           </div>
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.actions}>
-            <button type="submit" className={styles.primary}>Simpan profil</button>
-            <button type="button" className={styles.secondary} onClick={onCancel}>Batal</button>
+            <button type="submit" className={styles.primary} disabled={sibuk}>{sibuk ? "Menyimpan…" : "Simpan profil"}</button>
+            <button type="button" className={styles.secondary} disabled={sibuk} onClick={onCancel}>Batal</button>
           </div>
         </form>
       </section>
@@ -197,15 +208,17 @@ function EditProfil({ profil, onSave, onCancel }: {
 }
 
 export function ProfilPreview() {
-  const { diblokir, toggleBlokir } = useGrupPreview();
-  const { profil, setProfil, sesi, topik } = useStudyPreview();
+  const { akunDiblokir, toggleBlokir } = useGrupPreview();
+  const { profil, setProfil, accessToken, sesi, topik } = useStudyPreview();
   const [range, setRange] = useState<Statistik["range"]>("week");
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState("");
+  const [keluarError, setKeluarError] = useState("");
   const data = statistikContoh(range, sesi, topik);
 
   if (editing) {
-    return <EditProfil profil={profil} onCancel={() => setEditing(false)} onSave={updated => {
+    return <EditProfil profil={profil} onCancel={() => setEditing(false)} onSave={async (body) => {
+      const updated = await requestAkun("/api/me", ProfilSaya, { token: accessToken, method: "PATCH", body });
       setProfil(updated);
       setEditing(false);
       setMessage("Profil berhasil diperbarui.");
@@ -271,16 +284,25 @@ export function ProfilPreview() {
           <section id="akun-diblokir" className="retro-panel" aria-labelledby="profile-blocked-title">
             <h2 className="panel-title" id="profile-blocked-title">Akun diblokir</h2>
             <div className={styles.form}>
-              {!diblokir.length && <p>Belum ada akun diblokir.</p>}
-              {profilPublikContoh.filter(item => diblokir.includes(item.id)).map(item => (
+              {!akunDiblokir.length && <p>Belum ada akun diblokir.</p>}
+              {akunDiblokir.map(item => (
                 <div className={styles.actions} key={item.id}>
                   <p>@{item.username}</p>
-                  <button type="button" className={styles.secondary} onClick={() => toggleBlokir(item.id)}>Buka blokir</button>
+                  <button type="button" className={styles.secondary} onClick={() => toggleBlokir(item)}>Buka blokir</button>
                 </div>
               ))}
             </div>
           </section>
-          <Link className={styles.secondary} href="/masuk">Pratinjau akun</Link>
+          <button type="button" className={styles.secondary} onClick={async () => {
+            setKeluarError("");
+            try {
+              const result = await supabase?.auth.signOut({ scope: "local" });
+              if (result?.error) setKeluarError("Belum bisa keluar. Coba lagi.");
+            } catch {
+              setKeluarError("Belum bisa keluar. Coba lagi.");
+            }
+          }}>Keluar</button>
+          {keluarError && <p className={styles.error} role="alert">{keluarError}</p>}
         </aside>
       </div>
     </>

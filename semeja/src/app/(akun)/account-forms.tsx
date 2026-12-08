@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { z } from "zod";
-import { BuatProfilBody, type Minat } from "@/contracts/akun";
-import { minatContoh } from "../(tabs)/_study/preview-data";
+import { BuatProfilBody, type Minat, ProfilSaya } from "@/contracts/akun";
+import { AkunApiError, pesanKonfigurasiAkun, requestAkun, tujuanSetelahMasuk, useDaftarMinat } from "@/lib/akun-client";
+import { supabase } from "@/lib/supabase";
+import { cukupUsia } from "@/lib/tanggal-lahir";
+import { useSesiAkun } from "../akun-session";
 import styles from "./account.module.css";
 
 type Credentials = { email: string; password: string };
@@ -18,18 +21,6 @@ function getCredentials(values: FormData): Credentials {
     email: String(values.get("email") ?? "").trim(),
     password: String(values.get("password") ?? ""),
   };
-}
-
-function isAdult(date: string) {
-  const [year, month, day] = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date()).split("-").map(Number);
-  const [birthYear, birthMonth, birthDay] = date.split("-").map(Number);
-  const birthdayHasPassed = month > birthMonth || (month === birthMonth && day >= birthDay);
-  return year - birthYear - Number(!birthdayHasPassed) >= 18;
 }
 
 function CredentialsFields({ registration = false }: { registration?: boolean }) {
@@ -47,7 +38,7 @@ function CredentialsFields({ registration = false }: { registration?: boolean })
   );
 }
 
-export function MasukForm({ onSubmit }: { onSubmit: (data: Credentials) => void }) {
+function MasukForm({ onSubmit, sibuk, gagal }: { onSubmit: (data: Credentials) => void; sibuk: boolean; gagal: string }) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit(getCredentials(new FormData(event.currentTarget)));
@@ -56,15 +47,22 @@ export function MasukForm({ onSubmit }: { onSubmit: (data: Credentials) => void 
   return (
     <form className={styles.form} method="post" onSubmit={handleSubmit}>
       <CredentialsFields />
+      {gagal && <p className={styles.error} role="alert">{gagal}</p>}
       <div className={styles.actions}>
-        <button type="submit" className={styles.submit}>Masuk</button>
+        <button type="submit" className={styles.submit} disabled={sibuk}>{sibuk ? "Sedang masuk…" : "Masuk"}</button>
         <Link href="/daftar" className={styles.textLink}>Buat akun baru</Link>
       </div>
     </form>
   );
 }
 
-export function DaftarForm({ minat, onSubmit }: { minat: Interest[]; onSubmit: (data: Registration) => void }) {
+function DaftarForm({ minat, onSubmit, lengkapi, sibuk, gagal }: {
+  minat: Interest[];
+  onSubmit: (data: Registration) => void;
+  lengkapi: boolean;
+  sibuk: boolean;
+  gagal: string;
+}) {
   const [errors, setErrors] = useState<RegisterErrors>({});
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -75,7 +73,7 @@ export function DaftarForm({ minat, onSubmit }: { minat: Interest[]; onSubmit: (
     const minatIds = values.getAll("minatIds");
     const nextErrors: RegisterErrors = {};
 
-    if (!isAdult(tanggalLahir)) nextErrors.tanggalLahir = "Pendaftaran tersedia untuk usia 18 tahun ke atas.";
+    if (!cukupUsia(tanggalLahir)) nextErrors.tanggalLahir = "Pendaftaran tersedia untuk usia 18 tahun ke atas.";
     if (minatIds.length === 0) nextErrors.minat = "Pilih minimal satu minat untuk melanjutkan.";
 
     const profil = BuatProfilBody.safeParse({
@@ -127,7 +125,7 @@ export function DaftarForm({ minat, onSubmit }: { minat: Interest[]; onSubmit: (
             required
           />
         </label>
-        <CredentialsFields registration />
+        {!lengkapi && <CredentialsFields registration />}
         <div className={styles.field}>
           <label htmlFor="account-birth-date">Tanggal lahir (18+)</label>
           <input
@@ -170,20 +168,96 @@ export function DaftarForm({ minat, onSubmit }: { minat: Interest[]; onSubmit: (
         <textarea name="bio" rows={3} maxLength={160} placeholder="Ceritakan apa yang sedang kamu pelajari." />
       </label>
       {errors.form && <p className={styles.error} role="alert">{errors.form}</p>}
+      {gagal && <p className={styles.error} role="alert">{gagal}</p>}
       <div className={styles.actions}>
-        <button type="submit" className={styles.submit}>Daftar</button>
-        <Link href="/masuk" className={styles.textLink}>Sudah punya akun? Masuk</Link>
+        <button type="submit" className={styles.submit} disabled={sibuk}>
+          {sibuk ? "Menyimpan…" : lengkapi ? "Simpan profil" : "Daftar"}
+        </button>
+        {!lengkapi && <Link href="/masuk" className={styles.textLink}>Sudah punya akun? Masuk</Link>}
       </div>
     </form>
   );
 }
 
-export function PratinjauMasukForm() {
+export function AkunMasuk() {
   const router = useRouter();
-  return <MasukForm onSubmit={() => router.push("/")} />;
+  const [sibuk, setSibuk] = useState(false);
+  const [gagal, setGagal] = useState("");
+  if (!supabase) return <p className={styles.error} role="alert">{pesanKonfigurasiAkun}</p>;
+
+  async function masuk(credentials: Credentials) {
+    if (!supabase || sibuk) return;
+    setSibuk(true);
+    setGagal("");
+    try {
+      const { error } = await supabase.auth.signInWithPassword(credentials);
+      if (error) {
+        setGagal(error.code === "email_not_confirmed"
+          ? "Konfirmasi email terlebih dahulu, lalu coba masuk lagi."
+          : error.code === "invalid_credentials" ? "Email atau kata sandi tidak sesuai." : "Belum bisa masuk. Coba lagi.");
+        return;
+      }
+      router.replace(tujuanSetelahMasuk());
+    } catch {
+      setGagal("Belum bisa masuk. Coba lagi.");
+    } finally {
+      setSibuk(false);
+    }
+  }
+  return <MasukForm onSubmit={masuk} sibuk={sibuk} gagal={gagal} />;
 }
 
-export function PratinjauDaftarForm() {
+export function AkunDaftar() {
   const router = useRouter();
-  return <DaftarForm minat={minatContoh} onSubmit={() => router.push("/")} />;
+  const session = useSesiAkun();
+  const { minat, error, muatUlang } = useDaftarMinat();
+  const [sibuk, setSibuk] = useState(false);
+  const [gagal, setGagal] = useState("");
+  const [tungguEmail, setTungguEmail] = useState(false);
+
+  async function daftar({ profil, email, password }: Registration) {
+    if (!supabase || sibuk) return;
+    setSibuk(true);
+    setGagal("");
+    try {
+      let token = session?.access_token;
+      if (!token) {
+        const result = await supabase.auth.signUp({
+          email, password,
+          options: { emailRedirectTo: new URL("/daftar", window.location.origin).href },
+        });
+        if (result.error) {
+          setGagal(result.error.code === "weak_password" ? "Kata sandi belum memenuhi ketentuan keamanan." : "Pendaftaran akun belum berhasil. Periksa email dan kata sandi.");
+          return;
+        }
+        token = result.data.session?.access_token;
+      }
+      if (!token) {
+        setTungguEmail(true);
+        return;
+      }
+      await requestAkun("/api/profile", ProfilSaya, { token, method: "POST", body: profil });
+      router.replace(tujuanSetelahMasuk());
+    } catch (error) {
+      setGagal(error instanceof AkunApiError ? error.message : "Profil belum tersimpan. Coba lagi.");
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  if (!supabase) return <p className={styles.error} role="alert">{pesanKonfigurasiAkun}</p>;
+  if (tungguEmail && !session) return (
+    <div className={styles.form}>
+      <p role="status">Periksa email untuk mengonfirmasi akun. Setelah itu, lengkapi profil untuk memakai Semeja.</p>
+      <Link href="/masuk" className={styles.textLink}>Ke halaman masuk</Link>
+    </div>
+  );
+  if (error) return (
+    <div className={styles.form}>
+      <p className={styles.error} role="alert">{error}</p>
+      <button type="button" className={styles.submit} onClick={muatUlang}>Muat ulang minat</button>
+    </div>
+  );
+  if (!minat || session === undefined) return <p role="status">Memuat formulir…</p>;
+  return <DaftarForm minat={minat} onSubmit={daftar} lengkapi={Boolean(session)} sibuk={sibuk} gagal={gagal} />;
 }

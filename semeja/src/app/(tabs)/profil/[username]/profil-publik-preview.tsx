@@ -1,14 +1,48 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { z } from "zod";
-import type { ProfilPublik } from "@/contracts/akun";
+import { ProfilPublik } from "@/contracts/akun";
+import { AkunApiError, requestAkun } from "@/lib/akun-client";
 import { BlokirAkun } from "../../grup/_ui/moderasi-actions";
 import { useGrupPreview } from "../../grup/_ui/grup-preview-store";
+import { useStudyPreview } from "../../_study/study-preview";
 import styles from "../../_study/study.module.css";
 
-export function ProfilPublikPreview({ profil }: { profil: z.infer<typeof ProfilPublik> }) {
+export function ProfilPublikPreview({ username }: { username: string }) {
   const { diblokir } = useGrupPreview();
+  const { profil: saya, accessToken } = useStudyPreview();
+  const [state, setState] = useState<{ profil?: z.infer<typeof ProfilPublik>; tidakTersedia?: boolean; gagal?: boolean }>({});
+  const [ulangan, setUlangan] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    requestAkun(`/api/users/${encodeURIComponent(username)}`, ProfilPublik, { token: accessToken, signal: controller.signal })
+      .then((profil) => { if (!controller.signal.aborted) setState({ profil }); })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        const tidakTersedia = error instanceof AkunApiError && ["NOT_FOUND", "BLOCKED"].includes(error.code);
+        setState(tidakTersedia ? { tidakTersedia } : { gagal: true });
+      });
+    return () => controller.abort();
+  }, [accessToken, username, ulangan]);
+
+  const { profil, tidakTersedia, gagal } = state;
+  if (!profil) return (
+    <div className={styles.narrow}>
+      {tidakTersedia ? <h1 className="page-title">Profil tidak tersedia</h1> : (
+        gagal ? (
+          <>
+            <p role="alert">Profil gagal dimuat.</p>
+            <button type="button" className={styles.secondary} onClick={() => {
+              setState({});
+              setUlangan((value) => value + 1);
+            }}>Coba lagi</button>
+          </>
+        ) : <p role="status">Memuat profil…</p>
+      )}
+    </div>
+  );
   if (diblokir.includes(profil.id)) {
     return (
       <div className={styles.narrow}>
@@ -38,7 +72,7 @@ export function ProfilPublikPreview({ profil }: { profil: z.infer<typeof ProfilP
               {profil.minat.map(item => <li key={item.id}>{item.nama}</li>)}
             </ul>
           )}
-          <div><BlokirAkun profil={profil} /></div>
+          {saya.id !== profil.id && <div><BlokirAkun profil={profil} /></div>}
         </div>
       </section>
       <div className={styles.actions}>

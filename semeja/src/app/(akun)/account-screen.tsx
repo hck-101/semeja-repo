@@ -49,7 +49,6 @@ export function AccountScreen({ page, children }: AccountScreenProps) {
           <h1 className={styles.title} id={titleId}>
             {isRegistration ? "Buat akun Semeja" : "Masuk ke Semeja"}
           </h1>
-          <p className={styles.previewNote}>Pratinjau UI. Gunakan data contoh.</p>
           {children}
         </section>
       </main>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MejaDetail, ReviewBody, ReviewMeja } from "@/contracts/meja";
+import { AiRingkasanRespons } from "@/contracts/moderasi";
 import { MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
 import { durasiBelajar } from "../_study/preview-data";
 import { useStudyPreview } from "../_study/study-preview";
@@ -46,6 +47,39 @@ function GrafikSegmen({ segmen }: { segmen: ReviewMeja["perSegmen"] }) {
           </>
         ) : <p>Sesi ini tidak memiliki segmen belajar.</p>}
         <p className={styles.hint}>Durasi belajar dihitung di luar jeda dan istirahat.</p>
+      </div>
+    </section>
+  );
+}
+
+/** Dev 5 · Ringkasan materi AI (P2). Tombol hanya muncul kalau `buat` diisi (Host/co-host di Meja asli). */
+function RingkasanAi({ ringkasan, buat }: { ringkasan: string | null; buat?: () => Promise<void> }) {
+  const [sibuk, setSibuk] = useState(false);
+  const [gagal, setGagal] = useState("");
+  if (!ringkasan && !buat) return null;
+
+  async function klik() {
+    if (!buat) return;
+    setSibuk(true);
+    setGagal("");
+    try {
+      await buat();
+    } catch (e) {
+      setGagal(pesanGagal(e));
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  return (
+    <section className="retro-panel" aria-labelledby="review-ai-title">
+      <h2 id="review-ai-title" className="panel-title">Ringkasan materi (AI)</h2>
+      <div className={styles.body}>
+        <p className={styles.noteText}>{ringkasan || "Belum ada ringkasan. Host bisa membuatnya dari catatan, refleksi, dan konten Challenge."}</p>
+        {gagal && <p role="alert">{gagal}</p>}
+        {buat && <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => void klik()}>
+          {sibuk ? "Membuat ringkasan…" : ringkasan ? "Buat ulang ringkasan" : "Buat ringkasan dengan AI"}
+        </button>}
       </div>
     </section>
   );
@@ -220,11 +254,15 @@ function MejaReviewLive({ id }: { id: string }) {
         body: editor === "catatan" ? { catatanHost: isi } : { kalimat: isi },
       });
       setMuat({ meja, review: terbaru });
-    }} />;
+    }}
+    buatRingkasan={bisaKelolaMeja(meja) ? async () => {
+      const { ringkasan } = await requestMeja("/api/ai/summary", AiRingkasanRespons, { token: accessToken, method: "POST", body: { mejaId: id } });
+      setMuat({ meja, review: { ...review, ringkasanAi: ringkasan } });
+    } : undefined} />;
 }
 
 function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLihatHasilQuiz, alasanBatal, hrefKembali, labelKembali,
-  pilihanTampilan, tampilkanQuiz, simpan }: {
+  pilihanTampilan, tampilkanQuiz, simpan, buatRingkasan }: {
   meja: MejaDetail;
   review: ReviewMeja;
   idPenulis: string;
@@ -237,6 +275,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
   pilihanTampilan?: ReactNode;
   tampilkanQuiz?: (segmenId: string, onBack: () => void) => ReactNode;
   simpan: (editor: Editor, isi: string) => void | Promise<void>;
+  buatRingkasan?: () => Promise<void>;
 }) {
   const [editor, setEditor] = useState<Editor | null>(null);
   const [quizId, setQuizId] = useState<string | null>(null);
@@ -310,6 +349,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
               )}
             </div>
             <div className={styles.side}>
+              <RingkasanAi ringkasan={review.ringkasanAi} buat={buatRingkasan} />
               <section className="retro-panel" aria-labelledby="review-catatan-title">
                 <h2 id="review-catatan-title" className="panel-title">Catatan Host</h2>
                 <div className={styles.body}>

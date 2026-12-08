@@ -171,8 +171,50 @@
   gap: 0.6rem;
 }
 
+.pesertaList {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pesertaList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  border: 1px solid var(--line);
+  background: #fbefd1;
+  padding: 0.5rem 0.65rem;
+}
+
+.pesertaList li > div:first-child {
+  display: grid;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.pesertaList small {
+  font-size: 0.6875rem;
+}
+
+.inline {
+  min-block-size: 2.75rem;
+  border: 0;
+  padding-inline: 0.25rem;
+  background: transparent;
+  color: #483568;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .primary,
-.secondary {
+.secondary,
+.danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -190,6 +232,10 @@
 
 .secondary {
   background: var(--foreground);
+}
+
+.danger {
+  background: #ffb4a9;
 }
 
 .primary:hover,

@@ -67,7 +67,7 @@ async function bacaReview({ meja, status, hadir }: KonteksReview, userId: string
     pesertaHadir: pesertaHadir.map((item) => keProfil(item.profil!)),
     catatanHost: selesai ? meja.catatan_host : null,
     kalimat: selesai ? pesertaHadir.flatMap((item) => item.kalimat ? [{ profil: keProfil(item.profil!), kalimat: item.kalimat }] : []) : [],
-    ringkasanAi: null,
+    ringkasanAi: selesai ? meja.ringkasan_ai : null,
   };
 }
 

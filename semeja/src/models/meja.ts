@@ -33,6 +33,7 @@ export class Meja extends Model<InferAttributes<Meja>, InferCreationAttributes<M
   declare selesai_at: CreationOptional<Date | null>;
   declare alasan_batal: CreationOptional<string | null>;
   declare catatan_host: CreationOptional<string | null>;
+  declare ringkasan_ai: CreationOptional<string | null>; // Dev 5 · ringkasan materi AI (P2)
   declare qr_secret: CreationOptional<string>;
   declare created_at: CreationOptional<Date>;
   declare host?: NonAttribute<Profile>;
@@ -93,6 +94,7 @@ Meja.init(
     selesai_at: DataTypes.DATE,
     alasan_batal: DataTypes.TEXT,
     catatan_host: DataTypes.TEXT,
+    ringkasan_ai: DataTypes.TEXT,
     qr_secret: { type: DataTypes.TEXT, allowNull: false, defaultValue: () => randomBytes(32).toString("hex") },
     created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
   },

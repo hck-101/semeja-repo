@@ -1,13 +1,14 @@
 "use client";
 
 type Props = {
-  view: "peta" | "daftar";
   fetchState: "idle" | "loading" | "success" | "error";
   totalMeja: number;
-  onViewChange: (view: "peta" | "daftar") => void;
+  // Tombol Peta/Daftar hanya dipasang pemanggil yang memang punya dua tampilan.
+  view?: "peta" | "daftar";
+  onViewChange?: (view: "peta" | "daftar") => void;
 };
 
-export function DiscoverHeader({ view, fetchState, totalMeja, onViewChange }: Props) {
+export function DiscoverHeader({ fetchState, totalMeja, view = "peta", onViewChange }: Props) {
   return (
     <header className="discover-map__header">
       <div className="discover-map__heading">
@@ -15,12 +16,14 @@ export function DiscoverHeader({ view, fetchState, totalMeja, onViewChange }: Pr
       </div>
       <p className="discover-map__count" aria-live="polite">
         <span className={`discover-map__status-dot discover-map__status-dot--${fetchState}`} />
-        {fetchState === "loading" ? "Memuat Meja…" : `${totalMeja} MEJA`}
+        {fetchState === "loading" ? "Memuat Meja…" : <span className="tabular-nums">{totalMeja} MEJA</span>}
       </p>
-      <div className="discover-map__view-tabs" role="group" aria-label="Tampilan penemuan Meja">
-        <button type="button" className="discover-map__view-tab" aria-pressed={view === "peta"} onClick={() => onViewChange("peta")}>Peta</button>
-        <button type="button" className="discover-map__view-tab" aria-pressed={view === "daftar"} onClick={() => onViewChange("daftar")}>Daftar</button>
-      </div>
+      {onViewChange && (
+        <div className="discover-map__view-tabs" role="group" aria-label="Tampilan penemuan Meja">
+          <button type="button" className="discover-map__view-tab" aria-pressed={view === "peta"} onClick={() => onViewChange("peta")}>Peta</button>
+          <button type="button" className="discover-map__view-tab" aria-pressed={view === "daftar"} onClick={() => onViewChange("daftar")}>Daftar</button>
+        </div>
+      )}
     </header>
   );
 }

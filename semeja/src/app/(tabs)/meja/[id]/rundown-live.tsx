@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import { detikMeja, detikPeserta, detikSegmen, formatTimer, segmenBerikutnya, segmenMolor } from "@/contracts/clock";
 import type { AksiJamMeja } from "@/contracts/enums";
-import { JamRespons, LewatiSegmenRespons, type MejaDetail, type Segmen } from "@/contracts/meja";
+import { JamRespons, LewatiSegmenRespons, MejaDetail, PulangRespons, type Segmen } from "@/contracts/meja";
 import { pesanGagal, requestMeja } from "@/lib/meja-client";
 import { formatJamMeja, labelAktivitas } from "../../_meja/jadwal-meja";
 import { useWaktuMeja } from "../../_meja/use-waktu-meja";
 import { EditSegmen } from "../../grup/_ui/buka-meja-pilihan";
 import styles from "../../_meja/rundown-meja.module.css";
 
-type Layar = "utama" | "tambah" | "lewati" | "selesai";
-const judulLayar = { tambah: "Tambah segmen di akhir", lewati: "Lewati segmen", selesai: "Selesaikan Meja" };
+type Layar = "utama" | "tambah" | "lewati" | "selesai" | "batal" | "pulang";
+const judulLayar = { tambah: "Tambah segmen di akhir", lewati: "Lewati segmen", selesai: "Selesaikan Meja", batal: "Batalkan Meja?", pulang: "Pulang duluan?" };
 const labelStatusSegmen: Record<Segmen["status"], string> = { menunggu: "Menunggu", berjalan: "Sedang berjalan", selesai: "Selesai", dilewati: "Dilewati" };
 
 type Props = {
@@ -23,6 +23,8 @@ type Props = {
   onQr: () => void;
   onJam: (hasil: JamRespons) => void;
   onSegmen: (segmen: Segmen[]) => void;
+  onPulang: (hasil: PulangRespons) => void;
+  onBatal: (meja: MejaDetail) => void;
 };
 
 function RingkasanSegmen({ label, segmen, realita }: { label: string; segmen?: Segmen; realita?: number | null }) {
@@ -36,7 +38,7 @@ function RingkasanSegmen({ label, segmen, realita }: { label: string; segmen?: S
 }
 
 // Rundown Meja sungguhan: Host menjalankan jam & segmen lewat API, peserta melihat jam dan waktunya (dihitung clock.ts)
-export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, onSegmen }: Props) {
+export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, onSegmen, onPulang, onBatal }: Props) {
   const [layar, setLayar] = useState<Layar>("utama");
   const [mengirim, setMengirim] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,18 +86,28 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
   }
   const jamAksi = (aksi: AksiJamMeja) => kirim(`/api/meja/${meja.id}/clock`, JamRespons, { aksi }, onJam);
   const ubahSegmen = (path: string, body: object) => kirim(path, LewatiSegmenRespons, body, (h) => onSegmen(h.segmen));
+  const pulang = () => kirim(`/api/meja/${meja.id}/leave`, PulangRespons, {}, onPulang);
 
-  if (berakhir) {
+  // Alasan kosong tidak dikirim, server menyimpannya sebagai null
+  function batal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (mengirim) return;
+    const alasan = String(new FormData(event.currentTarget).get("alasan") ?? "").trim();
+    void kirim(`/api/meja/${meja.id}/cancel`, MejaDetail, alasan ? { alasan } : {}, onBatal);
+  }
+
+  const sudahPulang = !host && Boolean(meja.saya.pulangAt);
+  if (berakhir || sudahPulang) {
     const dibatalkan = status === "dibatalkan";
     return (
       <div className={styles.page}>
         <button type="button" className={styles.back} onClick={onBack}>← Kembali ke Meja</button>
-        <h1 className="page-title" ref={judul} tabIndex={-1}>{dibatalkan ? "Meja dibatalkan" : "Meja selesai"}</h1>
+        <h1 className="page-title" ref={judul} tabIndex={-1}>{dibatalkan ? "Meja dibatalkan" : berakhir ? "Meja selesai" : "Kamu sudah pulang duluan"}</h1>
         <p className={styles.subtitle}>{meja.topik} · {lokasi}</p>
         <section className={`retro-panel ${dibatalkan ? styles.cancelCard : styles.doneCard}`}>
-          <h2 className="panel-title">{dibatalkan ? "Status Meja" : "Ringkasan sesi"}</h2>
+          <h2 className="panel-title">{dibatalkan ? "Status Meja" : berakhir ? "Ringkasan sesi" : "Check-out peserta"}</h2>
           <div className={styles.body}>
-            {dibatalkan ? <p>Sesi belajar ini dibatalkan.</p> : host ? (
+            {dibatalkan ? <p>{meja.alasanBatal ?? "Sesi belajar ini dibatalkan."}</p> : host ? (
               <>
                 <p className={styles.bigNumber}>{formatTimer(detikMeja(jam, now))}</p>
                 <p>Waktu belajar Meja</p>
@@ -103,8 +115,9 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
               </>
             ) : meja.saya.checkinAt ? (
               <>
-                <p className={styles.bigNumber}>{formatTimer(waktuku)}</p>
+                <p className={styles.bigNumber}>{formatTimer(meja.saya.durasiDetik ?? waktuku)}</p>
                 <p>Waktu belajarmu tersimpan di statistik.</p>
+                {!berakhir && <p>Meja masih berjalan untuk peserta lain.</p>}
               </>
             ) : <p>Kamu tidak check-in di Meja ini.</p>}
           </div>
@@ -123,14 +136,14 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
     );
   }
 
-  if (layar !== "utama" && host) {
+  if (layar !== "utama" && (host || layar === "pulang")) {
     return (
       <div className={styles.page}>
         <button type="button" className={styles.back} onClick={() => tampilkan("utama")}>← Kembali ke rundown</button>
         <h1 className="page-title" ref={judul} tabIndex={-1}>{judulLayar[layar]}</h1>
         <p className={styles.subtitle}>{meja.topik} · {lokasi}</p>
         <section className={`retro-panel ${styles.actionPanel}`} aria-label={judulLayar[layar]}>
-          <h2 className="panel-title">Kontrol {labelPengelola}</h2>
+          <h2 className="panel-title">{host ? `Kontrol ${labelPengelola}` : "Kehadiran peserta"}</h2>
           {error && <p className={styles.body} role="alert">{error}</p>}
           {layar === "tambah" && (
             <EditSegmen kontenTerkunci={sedangJalan || now.getTime() >= Date.parse(meja.mulaiRencana)} onSimpan={(input) => {
@@ -156,6 +169,24 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
               <p>Jam Meja berhenti dan waktu belajar semua peserta yang check-in disimpan ke statistik.</p>
               <button type="button" className={styles.primary} disabled={mengirim} onClick={() => void jamAksi("selesai")}>
                 {mengirim ? "Menyimpan…" : "Selesaikan Meja sekarang"}
+              </button>
+            </div>
+          )}
+          {layar === "batal" && meja.saya.isHost && (
+            <form className={styles.body} onSubmit={batal}>
+              <p>Meja akan berpindah ke riwayat dengan status Dibatalkan. Semua yang sudah gabung mendapat notifikasi.</p>
+              <label className={styles.field}>Alasan pembatalan (opsional)
+                <textarea name="alasan" rows={3} maxLength={200} />
+              </label>
+              <button type="submit" className={styles.primary} disabled={mengirim}>{mengirim ? "Membatalkan…" : "Batalkan Meja"}</button>
+            </form>
+          )}
+          {layar === "pulang" && !host && (
+            <div className={styles.body}>
+              <p className={styles.bigNumber}>{formatTimer(waktuku)}</p>
+              <p>Waktu belajarmu berhenti saat kamu keluar dari Meja dan langsung tersimpan di statistik.</p>
+              <button type="button" className={styles.primary} disabled={mengirim} onClick={() => void pulang()}>
+                {mengirim ? "Menyimpan…" : "Pulang dan simpan waktuku"}
               </button>
             </div>
           )}
@@ -217,6 +248,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
                 <div className={styles.controls}>
                   {status === "berlangsung" && <button type="button" className={styles.secondary} disabled={mengirim} onClick={() => void jamAksi("jeda")}>Jeda segmen</button>}
                   {sedangJalan && (berikutnya || status === "jeda") && <button type="button" className={styles.secondary} onClick={() => tampilkan("selesai")}>Selesaikan Meja</button>}
+                  {status === "terjadwal" && meja.saya.isHost && <button type="button" className={styles.secondary} onClick={() => tampilkan("batal")}>Batalkan Meja</button>}
                 </div>
                 <button type="button" className={styles.secondary} onClick={() => tampilkan("tambah")}>+ Segmen di akhir</button>
                 {menunggu.length > (status === "terjadwal" ? 1 : 0) && (
@@ -236,7 +268,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
                   {meja.saya.checkinAt && <p>Check-in {formatJamMeja.format(new Date(meja.saya.checkinAt))} WIB</p>}
                 </div>
                 <p>{meja.jumlahHadir} orang check-in</p>
-                {!sedangJalan && <p>Menunggu Host memulai Meja.</p>}
+                {sedangJalan ? <button type="button" className={styles.secondary} onClick={() => tampilkan("pulang")}>Pulang duluan</button> : <p>Menunggu Host memulai Meja.</p>}
               </div>
             </section>
           )}

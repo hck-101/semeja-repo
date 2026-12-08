@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
+import { memakaiPenampil } from "@/contracts/challenge";
 import { detikMeja, detikPeserta, detikSegmen, formatTimer, segmenBerikutnya, segmenMolor } from "@/contracts/clock";
 import type { AksiJamMeja } from "@/contracts/enums";
 import { JamRespons, LewatiSegmenRespons, MejaDetail, PulangRespons, type Segmen } from "@/contracts/meja";
@@ -21,6 +22,7 @@ type Props = {
   selisih: number;
   onBack: () => void;
   onQr: () => void;
+  onPenampil: (segmenId: string) => void;
   onJam: (hasil: JamRespons) => void;
   onSegmen: (segmen: Segmen[]) => void;
   onPulang: (hasil: PulangRespons) => void;
@@ -226,6 +228,12 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
               {status === "terjadwal" && <p>Jadwal mulai {formatJamMeja.format(new Date(meja.mulaiRencana))} WIB.</p>}
               {aktif?.topik && <p><strong>{aktif.topik}</strong></p>}
               {aktif?.catatan && <p>{aktif.catatan}</p>}
+              {aktif?.status === "berjalan" && aktif.jumlahKonten > 0 && memakaiPenampil(aktif.aktivitas)
+                && (host || meja.saya.checkinAt) && (
+                  <button type="button" className={styles.primary} onClick={() => onPenampil(aktif.id)}>
+                    Buka penampil {labelAktivitas[aktif.aktivitas]}
+                  </button>
+              )}
             </div>
           </section>
         </section>

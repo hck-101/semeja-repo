@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
+import { memakaiPenampil } from "@/contracts/challenge";
 import { formatDurasi } from "@/contracts/clock";
 import { Anggota } from "@/contracts/grup";
 import { type JamRespons, MejaDetail, type Segmen, type UbahMejaBody } from "@/contracts/meja";
 import { dengarMeja, MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
 import type { RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
+import { EditorPresentasiLive, PenampilSegmenLive } from "../../_meja/challenge-live";
 import { namaItemChallenge } from "../../_meja/challenge-preview-data";
 import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja as jam, formatTanggalMeja, jadwalFormMeja, labelAktivitas } from "../../_meja/jadwal-meja";
 import { useWaktuMeja } from "../../_meja/use-waktu-meja";
@@ -32,6 +34,7 @@ const labelStatus: Record<MejaDetail["status"], string> = {
 const tanggal = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
 
 type Muat = { meja: MejaDetail } | { gagal: string; tidakAda: boolean } | null;
+type LayarKonten = { segmenId: string; mode: "editor" | "penampil" };
 
 const sudahBerakhir = (status: MejaDetail["status"]) => status === "selesai" || status === "dibatalkan";
 const MENIT = 60_000;
@@ -65,6 +68,7 @@ export function MejaLive({ id }: { id: string }) {
   const [muat, setMuat] = useState<Muat>(null);
   const [ulangan, setUlangan] = useState(0);
   const [layar, setLayar] = useState<"detail" | "edit" | "scan" | "qr-host" | "rundown">("detail");
+  const [layarKonten, setLayarKonten] = useState<LayarKonten | null>(null);
   const [qrDariRundown, setQrDariRundown] = useState(false);
   const [selisih, setSelisih] = useState(0);
   const [disimpan, setDisimpan] = useState(false);
@@ -148,6 +152,21 @@ export function MejaLive({ id }: { id: string }) {
   }
 
   const { meja } = muat;
+  if (layarKonten) {
+    const segmen = meja.segmen.find(item => item.id === layarKonten.segmenId);
+    const kembali = () => {
+      setLayarKonten(null);
+      setUlangan(n => n + 1);
+    };
+    if (segmen && layarKonten.mode === "editor") {
+      return <EditorPresentasiLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
+        onBack={kembali} onSimpan={() => {
+          setAksi({ mengirim: false, gagal: null, pesan: "Slide Presentasi disimpan." });
+          kembali();
+        }} />;
+    }
+    if (segmen) return <PenampilSegmenLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
+  }
   if (layar === "edit") {
     return <EditMejaLive meja={meja} accessToken={accessToken} onBack={() => setLayar("detail")} onSimpan={(baru) => {
       setMuat({ meja: baru });
@@ -162,6 +181,7 @@ export function MejaLive({ id }: { id: string }) {
   if (layar === "rundown") {
     return <RundownLive meja={meja} accessToken={accessToken} selisih={selisih} onBack={() => keDetail()}
       onQr={() => { setQrDariRundown(true); setLayar("qr-host"); }}
+      onPenampil={(segmenId) => setLayarKonten({ segmenId, mode: "penampil" })}
       onJam={terimaJam}
       onSegmen={(segmen) => perbarui((m) => denganSegmen(m, segmen))}
       onPulang={(hasil) => {
@@ -177,6 +197,7 @@ export function MejaLive({ id }: { id: string }) {
     <TampilanMeja meja={meja} disimpan={disimpan} aksi={aksi}
       onEdit={() => { setDisimpan(false); setLayar("edit"); }}
       onLayar={(next) => { setQrDariRundown(false); setLayar(next); }}
+      onKonten={setLayarKonten}
       onGabung={() => void ubahGabung("POST")}
       onBatalGabung={() => void ubahGabung("DELETE")} />
   );
@@ -191,7 +212,12 @@ type AksiKehadiran = {
 
 const tanggalWib = (d: Date) => jadwalFormMeja(d.toISOString()).tanggal;
 
-function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatalGabung }: { meja: MejaDetail; disimpan: boolean; onEdit: () => void } & AksiKehadiran) {
+function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatalGabung, onKonten }: {
+  meja: MejaDetail;
+  disimpan: boolean;
+  onEdit: () => void;
+  onKonten: (layar: LayarKonten) => void;
+} & AksiKehadiran) {
   const waktu = useWaktuMeja();
   const privat = meja.grup.visibilitas === "privat";
   const lokasi = meja.lokasi.tingkat === "persis" ? meja.lokasi.tempat : null;
@@ -248,6 +274,7 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
           {lokasi && meja.segmen.length > 0 && (
             <section className="retro-panel" aria-labelledby="judul-rundown">
               <h2 id="judul-rundown" className="panel-title">Rundown</h2>
+              {kelola && aksi.pesan && <p className={styles.feedback} role="status">{aksi.pesan}</p>}
               <ol className={styles.rundown}>
                 {meja.segmen.map((segmen) => (
                   <li key={segmen.id} data-istirahat={segmen.aktivitas === "istirahat"}>
@@ -256,7 +283,15 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                       <strong>{labelAktivitas[segmen.aktivitas]}</strong>
                       {segmen.topik && <p>{segmen.topik}</p>}
                       {segmen.catatan && <p>{segmen.catatan}</p>}
-                      {kelola && butuhTopikChallenge(segmen.aktivitas) && <StatusKonten meja={meja} segmen={segmen} waktu={waktu} />}
+                      {kelola && butuhTopikChallenge(segmen.aktivitas) && (
+                        <StatusKonten meja={meja} segmen={segmen} waktu={waktu} onKonten={onKonten} />
+                      )}
+                      {(kelola || meja.saya.checkinAt) && meja.status !== "dibatalkan" && segmen.jumlahKonten > 0 && memakaiPenampil(segmen.aktivitas)
+                        && (segmen.status === "berjalan" || segmen.status === "selesai") && (
+                          <button type="button" className={styles.primary} onClick={() => onKonten({ segmenId: segmen.id, mode: "penampil" })}>
+                            Buka penampil {labelAktivitas[segmen.aktivitas]}
+                          </button>
+                      )}
                     </div>
                     <span>{segmen.durasiRencanaMenit} mnt</span>
                   </li>
@@ -349,8 +384,12 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
   );
 }
 
-// Status konten Challenge untuk Host (tampilan sama dengan StatusKontenChallenge, tanpa tombol editor yang belum tersambung)
-function StatusKonten({ meja, segmen, waktu }: { meja: MejaDetail; segmen: MejaDetail["segmen"][number]; waktu: number }) {
+function StatusKonten({ meja, segmen, waktu, onKonten }: {
+  meja: MejaDetail;
+  segmen: MejaDetail["segmen"][number];
+  waktu: number;
+  onKonten: (layar: LayarKonten) => void;
+}) {
   const terkunci = alasanKontenTerkunci(meja, segmen.status, waktu);
   const siap = segmen.jumlahKonten > 0;
   return (
@@ -360,6 +399,11 @@ function StatusKonten({ meja, segmen, waktu }: { meja: MejaDetail; segmen: MejaD
       </strong>
       {siap ? <small>{segmen.jumlahKonten} {namaItemChallenge[segmen.aktivitas as keyof typeof namaItemChallenge]}</small>
         : <small>Segmen bisa berjalan sebagai timer biasa.</small>}
+      {segmen.aktivitas === "presentasi" && (siap || !terkunci) && (
+        <button type="button" className={styles.secondary} onClick={() => onKonten({ segmenId: segmen.id, mode: "editor" })}>
+          {terkunci ? "Lihat slide" : siap ? "Edit slide" : "Siapkan slide"}
+        </button>
+      )}
     </div>
   );
 }

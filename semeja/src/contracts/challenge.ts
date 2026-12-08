@@ -73,16 +73,19 @@ export type SoalPeserta = z.infer<typeof SoalPeserta>;
 
 // ---------- Presentasi (Dev 1) ----------
 
+export const BATAS_SLIDE = 30;
+
 export const SlideInput = z.object({
   judul: z.string().trim().min(1).max(200),
   poin: z.array(z.string().trim().min(1).max(300)).min(1).max(6),
   catatanPembicara: z.string().trim().max(1000).nullable().default(null), // hanya untuk Host
 });
+export type SlideInput = z.output<typeof SlideInput>;
 
 export const SimpanPresentasiBody = z.object({
   aktivitas: z.literal("presentasi"),
   sumber: SumberKonten.default("manual"),
-  slide: z.array(SlideInput).min(1).max(30),
+  slide: z.array(SlideInput).min(1).max(BATAS_SLIDE),
 });
 
 export const Slide = z.object({
@@ -92,6 +95,14 @@ export const Slide = z.object({
   poin: z.array(z.string()),
   catatanPembicara: z.string().nullable(), // null untuk peserta
 });
+export type Slide = z.output<typeof Slide>;
+
+export const TampilanBody = z.object({ indeks: z.number().int().min(0) });
+export const TampilanRespons = TampilanBody.extend({ segmenId: Id });
+
+export function memakaiPenampil(aktivitas: string): aktivitas is "presentasi" | "bedah_soal" | "diskusi" {
+  return aktivitas === "presentasi" || aktivitas === "bedah_soal" || aktivitas === "diskusi";
+}
 
 // ---------- Simpan & baca konten ----------
 

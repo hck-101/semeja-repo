@@ -7,11 +7,12 @@ import { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
 import { memakaiPenampil } from "@/contracts/challenge";
 import { formatDurasi } from "@/contracts/clock";
-import { Anggota } from "@/contracts/grup";
+import { Anggota, RakItemRingkas } from "@/contracts/grup";
 import { type JamRespons, MejaDetail, type Segmen, type UbahMejaBody } from "@/contracts/meja";
 import { dengarMeja, MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
 import type { RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
 import { EditorPresentasiLive, PenampilSegmenLive } from "../../_meja/challenge-live";
+import { EditorBedahDiskusiLive } from "../../_meja/editor-bedah-diskusi-live";
 import { namaItemChallenge } from "../../_meja/challenge-preview-data";
 import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja as jam, formatTanggalMeja, jadwalFormMeja, labelAktivitas } from "../../_meja/jadwal-meja";
 import { useWaktuMeja } from "../../_meja/use-waktu-meja";
@@ -179,11 +180,17 @@ export function MejaLive({ id }: { id: string }) {
       setUlangan(n => n + 1);
     };
     if (segmen && layarKonten.mode === "editor") {
+      const tersimpan = (pesan: string) => () => {
+        setAksi({ mengirim: false, gagal: null, pesan });
+        kembali();
+      };
+      const { aktivitas } = segmen;
+      if (aktivitas === "bedah_soal" || aktivitas === "diskusi") {
+        return <EditorBedahDiskusiLive key={segmen.id} meja={meja} segmen={{ ...segmen, aktivitas }} accessToken={accessToken}
+          onBack={kembali} onSimpan={tersimpan(aktivitas === "bedah_soal" ? "Soal Bedah soal disimpan." : "Pemantik Diskusi disimpan.")} />;
+      }
       return <EditorPresentasiLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
-        onBack={kembali} onSimpan={() => {
-          setAksi({ mengirim: false, gagal: null, pesan: "Slide Presentasi disimpan." });
-          kembali();
-        }} />;
+        onBack={kembali} onSimpan={tersimpan("Slide Presentasi disimpan.")} />;
     }
     if (segmen) return <PenampilSegmenLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
   }
@@ -409,6 +416,9 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
   );
 }
 
+// Aktivitas yang sudah punya editor dengan data sungguhan; Flashcard & Quiz belum, jadi tombolnya belum muncul
+const labelTombolEditor: Partial<Record<Segmen["aktivitas"], string>> = { presentasi: "slide", bedah_soal: "soal", diskusi: "pemantik" };
+
 function StatusKonten({ meja, segmen, waktu, onKonten }: {
   meja: MejaDetail;
   segmen: MejaDetail["segmen"][number];
@@ -417,6 +427,7 @@ function StatusKonten({ meja, segmen, waktu, onKonten }: {
 }) {
   const terkunci = alasanKontenTerkunci(meja, segmen.status, waktu);
   const siap = segmen.jumlahKonten > 0;
+  const label = labelTombolEditor[segmen.aktivitas];
   return (
     <div className={konten.tahap}>
       <strong className={konten.status} data-state={terkunci ? "terkunci" : siap ? "siap" : "kosong"}>
@@ -424,9 +435,9 @@ function StatusKonten({ meja, segmen, waktu, onKonten }: {
       </strong>
       {siap ? <small>{segmen.jumlahKonten} {namaItemChallenge[segmen.aktivitas as keyof typeof namaItemChallenge]}</small>
         : <small>Segmen bisa berjalan sebagai timer biasa.</small>}
-      {segmen.aktivitas === "presentasi" && (siap || !terkunci) && (
+      {label && (siap || !terkunci) && (
         <button type="button" className={styles.secondary} onClick={() => onKonten({ segmenId: segmen.id, mode: "editor" })}>
-          {terkunci ? "Lihat slide" : siap ? "Edit slide" : "Siapkan slide"}
+          {terkunci ? `Lihat ${label}` : siap ? `Edit ${label}` : `Siapkan ${label}`}
         </button>
       )}
     </div>
@@ -445,6 +456,8 @@ function keBodyUbah(r: RencanaMejaPreview, awal: MejaDetail): UbahMejaBody {
     suasana: r.suasana ?? null,
     cohostId: r.cohost?.id ?? null,
     segmen: r.segmen.map(({ aktivitas, durasiRencanaMenit, catatan, topik }) => ({ aktivitas, durasiRencanaMenit, catatan, topik: topik ?? null })),
+    // Mengganti seluruh Materi Meja sesuai pilihan di form (urutan = urutan tampil)
+    materiRakIds: r.materi.map((m) => m.id),
   };
 }
 
@@ -455,6 +468,7 @@ function EditMejaLive({ meja, accessToken, onBack, onSimpan }: {
   onSimpan: (meja: MejaDetail) => void;
 }) {
   const [anggota, setAnggota] = useState<ProfilRingkas[] | null>(null);
+  const [rak, setRak] = useState<RakItemRingkas[] | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -463,12 +477,19 @@ function EditMejaLive({ meja, accessToken, onBack, onSimpan }: {
       .catch(() => {
         if (!controller.signal.aborted) setAnggota(meja.cohost ? [meja.cohost] : []);
       });
+    // Pilihan Materi Meja dari Rak Grup. Jika gagal, pakai materi yang sudah terpasang
+    // supaya simpan tidak menghapus materi lama (materiRakIds mengganti seluruh daftar).
+    requestMeja(`/api/groups/${meja.grup.id}/rak`, z.array(RakItemRingkas), { token: accessToken, signal: controller.signal })
+      .then(setRak)
+      .catch(() => {
+        if (!controller.signal.aborted) setRak(meja.materi);
+      });
     return () => controller.abort();
-  }, [meja.grup.id, meja.host.id, meja.cohost, accessToken]);
+  }, [meja.grup.id, meja.host.id, meja.cohost, meja.materi, accessToken]);
 
-  if (!anggota) return <p role="status">Memuat anggota Grup…</p>;
+  if (!anggota || !rak) return <p role="status">Memuat anggota Grup…</p>;
   return (
-    <FormRencanaMeja grup={meja.grup} awal={meja} anggota={anggota} rak={[]} accessToken={accessToken} onBack={onBack}
+    <FormRencanaMeja grup={meja.grup} awal={meja} anggota={anggota} rak={rak} accessToken={accessToken} onBack={onBack}
       onSimpan={async (rencana) => {
         try {
           onSimpan(await requestMeja(`/api/meja/${meja.id}`, MejaDetail, { token: accessToken, method: "PATCH", body: keBodyUbah(rencana, meja) }));

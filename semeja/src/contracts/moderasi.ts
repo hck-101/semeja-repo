@@ -105,6 +105,12 @@ export const LaporanUntukOwner = z.object({
 });
 export type LaporanUntukOwner = z.infer<typeof LaporanUntukOwner>;
 
+/** Query GET /api/groups/:id/reports. Tanpa `status` = semua status. Respons: `page(LaporanUntukOwner)`. */
+export const LaporanOwnerQuery = z.object({
+  status: StatusLaporan.optional(),
+  cursor: z.string().max(200).optional(),
+});
+
 /**
  * POST /api/groups/:id/reports/:reportId/action (hanya Owner)
  * - abaikan: tutup laporan

@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
 import { Id } from "@/contracts/common";
-import { Anggota, GrupDetail } from "@/contracts/grup";
+import { Anggota, GrupDetail, RakItemRingkas } from "@/contracts/grup";
 import type { BuatMejaBody } from "@/contracts/meja";
 import { pesanGagal, requestMeja } from "@/lib/meja-client";
 import type { RencanaMejaPreview } from "../../../../_meja/buka-meja-contoh";
@@ -15,9 +15,9 @@ import { useStudyPreview } from "../../../../_study/study-preview";
 import { FormRencanaMeja } from "../../../_ui/buka-meja-form";
 import styles from "../../../_ui/buka-meja.module.css";
 
-type Muat = { grup: GrupDetail; anggota: ProfilRingkas[] } | { gagal: string } | null;
+type Muat = { grup: GrupDetail; anggota: ProfilRingkas[]; rak: RakItemRingkas[] } | { gagal: string } | null;
 
-// Body POST dari isian form; materi Rak belum didukung server
+// Body POST dari isian form
 const keBody = (r: RencanaMejaPreview): BuatMejaBody => ({
   mapel: r.mapel,
   topik: r.topik,
@@ -28,7 +28,7 @@ const keBody = (r: RencanaMejaPreview): BuatMejaBody => ({
   suasana: r.suasana,
   cohostId: r.cohost?.id,
   segmen: r.segmen.map(({ aktivitas, durasiRencanaMenit, catatan, topik }) => ({ aktivitas, durasiRencanaMenit, catatan, topik: topik ?? null })),
-  materiRakIds: [],
+  materiRakIds: r.materi.map((m) => m.id), // urutan = urutan tampil di halaman Meja
 });
 
 // Form Buka Meja dengan data sungguhan: Grup + anggota dari API Dev 2, simpan ke POST /api/groups/:id/meja
@@ -44,8 +44,10 @@ export function BukaMejaClient({ grupId }: { grupId: string }) {
     Promise.all([
       requestMeja(`/api/groups/${grupId}`, GrupDetail, opsi),
       requestMeja(`/api/groups/${grupId}/members`, z.array(Anggota), opsi),
+      // Pilihan Materi Meja dari Rak Grup; materi opsional, jadi Rak yang gagal dimuat tidak menggagalkan form
+      requestMeja(`/api/groups/${grupId}/rak`, z.array(RakItemRingkas), opsi).catch(() => []),
     ])
-      .then(([grup, anggota]) => setMuat({ grup, anggota: anggota.map((a) => a.profil).filter((p) => p.id !== profil.id) }))
+      .then(([grup, anggota, rak]) => setMuat({ grup, anggota: anggota.map((a) => a.profil).filter((p) => p.id !== profil.id), rak }))
       .catch((e) => {
         if (!controller.signal.aborted) setMuat({ gagal: pesanGagal(e) });
       });
@@ -61,7 +63,7 @@ export function BukaMejaClient({ grupId }: { grupId: string }) {
     );
   }
 
-  const { grup, anggota } = muat;
+  const { grup, anggota, rak } = muat;
   if (grup.saya.dibekukanSampai) {
     const sampai = new Date(grup.saya.dibekukanSampai);
     return <Pesan judul="Belum bisa membuka Meja" teks={`Kamu dibekukan di ${grup.nama} sampai ${formatTanggalMeja.format(sampai)} · ${formatJamMeja.format(sampai)} WIB.`} />;
@@ -74,7 +76,7 @@ export function BukaMejaClient({ grupId }: { grupId: string }) {
     <FormRencanaMeja
       grup={{ id: grup.id, nama: grup.nama, visibilitas: grup.visibilitas }}
       anggota={anggota}
-      rak={[]}
+      rak={rak}
       accessToken={accessToken}
       onBack={() => router.push("/grup")}
       onSimpan={async (rencana) => {

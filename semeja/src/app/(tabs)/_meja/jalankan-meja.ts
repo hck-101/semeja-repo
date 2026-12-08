@@ -95,7 +95,7 @@ export function tambahSegmenContoh(meja: MejaContoh, input: Omit<SegmenDraft, "i
     segmen: [...detail.segmen, {
       ...input, id, urutan: (detail.segmen.at(-1)?.urutan ?? 0) + 1,
       mulaiRencana: detail.selesaiRencana, status: "menunggu", mulaiAt: null,
-      selesaiAt: null, jedaDetik: 0, jumlahKonten: 0,
+      selesaiAt: null, jedaDetik: 0, jumlahKonten: 0, sumberKonten: null, indeksTampil: 0,
     }],
   });
 }

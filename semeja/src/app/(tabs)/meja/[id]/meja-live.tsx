@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
+import { formatDurasi } from "@/contracts/clock";
 import { Anggota } from "@/contracts/grup";
 import { type JamRespons, MejaDetail, type Segmen, type UbahMejaBody } from "@/contracts/meja";
 import { dengarMeja, MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
@@ -33,6 +34,14 @@ const tanggal = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeri
 type Muat = { meja: MejaDetail } | { gagal: string; tidakAda: boolean } | null;
 
 const sudahBerakhir = (status: MejaDetail["status"]) => status === "selesai" || status === "dibatalkan";
+const MENIT = 60_000;
+
+// Saat pg_cron bisa menutup Meja (batal 30 menit setelah mulai, selesai 60 menit setelah selesai rencana) + jeda satu menit jadwal cron
+function batasOtomatis(meja: MejaDetail): number | null {
+  if (sudahBerakhir(meja.status)) return null;
+  if (meja.status === "terjadwal") return Date.parse(meja.mulaiRencana) + 31 * MENIT;
+  return Date.parse(meja.selesaiRencana) + 61 * MENIT;
+}
 
 // Jam + segmen baru dari POST /clock atau event `jam`
 const denganJam = (meja: MejaDetail, { jam, segmen }: JamRespons): MejaDetail => ({
@@ -80,9 +89,20 @@ export function MejaLive({ id }: { id: string }) {
     jam: (e) => terimaJamRef.current(e),
     segmen: (e) => setMuat((m) => (m && "meja" in m ? { meja: denganSegmen(m.meja, e.segmen) } : m)),
     checkin: (e) => setMuat((m) => (m && "meja" in m ? { meja: { ...m.meja, jumlahHadir: e.jumlahHadir } } : m)),
+    pulang: () => setUlangan((n) => n + 1),
     dibatalkan: () => setUlangan((n) => n + 1),
     tersambung: () => setUlangan((n) => n + 1),
   }), [id]);
+
+  // Selesai otomatis oleh pg_cron tidak disiarkan, jadi data dimuat ulang sendiri setelah batasnya lewat
+  const batas = muat && "meja" in muat ? batasOtomatis(muat.meja) : null;
+  useEffect(() => {
+    if (batas === null) return;
+    const tunggu = Math.max(batas - Date.now(), 0) + 5_000;
+    if (tunggu > 2 ** 31 - 1) return;
+    const timer = setTimeout(() => setUlangan((n) => n + 1), tunggu);
+    return () => clearTimeout(timer);
+  }, [batas]);
 
   // Kembali ke detail sambil memuat ulang diam-diam (jumlah hadir dan status saya bisa berubah)
   const keDetail = (pesan: string | null = null) => {
@@ -143,7 +163,12 @@ export function MejaLive({ id }: { id: string }) {
     return <RundownLive meja={meja} accessToken={accessToken} selisih={selisih} onBack={() => keDetail()}
       onQr={() => { setQrDariRundown(true); setLayar("qr-host"); }}
       onJam={terimaJam}
-      onSegmen={(segmen) => perbarui((m) => denganSegmen(m, segmen))} />;
+      onSegmen={(segmen) => perbarui((m) => denganSegmen(m, segmen))}
+      onPulang={(hasil) => {
+        perbarui((m) => ({ ...m, saya: { ...m.saya, pulangAt: new Date(Date.now() + selisih).toISOString(), durasiDetik: hasil.durasiDetik } }));
+        setUlangan((n) => n + 1);
+      }}
+      onBatal={terima} />;
   }
   if (layar === "scan") {
     return <ScannerQrLive mejaId={meja.id} topik={meja.topik} accessToken={accessToken} onBack={() => keDetail()} onBerhasil={() => keDetail()} />;
@@ -261,7 +286,11 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
           <h2 id="judul-kehadiran" className="panel-title">Kehadiran</h2>
           <div className={styles.panelBody}>
             {berakhir ? (
-              <p className={styles.feedback}>{meja.status === "dibatalkan" ? "Meja ini dibatalkan." : "Sesi Meja sudah selesai."}</p>
+              <>
+                <p className={styles.feedback}>{meja.status === "dibatalkan" ? "Meja ini dibatalkan." : "Sesi Meja sudah selesai."}</p>
+                {meja.status === "dibatalkan" && <p>{meja.alasanBatal ? `Alasan: ${meja.alasanBatal}` : "Dibatalkan tanpa alasan atau otomatis karena tidak ada check-in."}</p>}
+                {meja.saya.durasiDetik !== null && <p>Kamu belajar {formatDurasi(meja.saya.durasiDetik)} di Meja ini.</p>}
+              </>
             ) : dibekukan ? (
               <p className={styles.feedback} role="status">
                 Kamu dibekukan di Grup ini sampai {formatTanggalMeja.format(new Date(dibekukan))} · {jam.format(new Date(dibekukan))} WIB. Gabung dan check-in tersedia setelah pembekuan berakhir.
@@ -277,7 +306,9 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
             ) : meja.saya.checkinAt ? (
               <>
                 <p className={styles.feedback} role="status">
-                  {meja.saya.pulangAt ? "Kamu sudah pulang duluan." : <><strong>Check-in berhasil.</strong> Kehadiranmu tercatat di Meja ini.</>}
+                  {meja.saya.pulangAt
+                    ? `Kamu sudah pulang duluan. Waktu belajarmu ${formatDurasi(meja.saya.durasiDetik ?? 0)} tersimpan di statistik.`
+                    : <><strong>Check-in berhasil.</strong> Kehadiranmu tercatat di Meja ini.</>}
                 </p>
                 {!meja.saya.pulangAt && (sedangJalan
                   ? <button type="button" className={styles.primary} onClick={() => onLayar("rundown")}>Masuk Meja Berlangsung</button>

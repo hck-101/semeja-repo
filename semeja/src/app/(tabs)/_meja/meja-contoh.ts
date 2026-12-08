@@ -140,14 +140,14 @@ export function buatContoh({ id, grup, host, minat, topik, mulai, lokasi, rundow
   const bolehLihatDetail = lokasi.tingkat === "persis";
   const detail: MejaDetailPreview = {
     ...ringkas, host, cohost: null, patokanTeks: bolehLihatDetail ? patokan ?? null : null,
-    patokanFotoUrl: null, suasana: bolehLihatDetail ? suasana ?? null : null,
+    patokanFotoUrl: null, suasana: bolehLihatDetail ? suasana ?? null : null, alasanBatal: null,
     segmen: bolehLihatDetail ? segmen : [], materi: [], peserta: bolehLihatDetail ? peserta : null,
     jam: {
       status, jamMulaiAt: aktif ? mulaiRencana : null, istirahatSejak: null,
       totalIstirahatDetik: 0, selesaiAt: null, segmenAktifId: aktif ? segmen[0]?.id ?? null : null,
       serverNow: sekarangContoh,
     },
-    saya: { isHost: false, isCohost: false, sudahGabung: false, checkinAt: null, pulangAt: null, mejaDetikSaatCheckin: null },
+    saya: { isHost: false, isCohost: false, sudahGabung: false, checkinAt: null, pulangAt: null, mejaDetikSaatCheckin: null, durasiDetik: null },
     keanggotaan: { isAnggota: peran !== null, peran, bolehBukaMeja: peran === "owner", permintaanPending: false, dibekukanSampai: null },
   };
   const konten: Record<string, KontenChallengeDisimpan> = {};

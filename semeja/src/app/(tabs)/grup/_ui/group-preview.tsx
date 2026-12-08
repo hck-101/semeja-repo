@@ -2,27 +2,30 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState, type FormEvent } from "react";
-import type { z } from "zod";
-import { BuatGrupBody, GabungKodeBody, PermintaanBody, type GrupDetail } from "@/contracts/grup";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { z } from "zod";
+import { Id } from "@/contracts/common";
+import { GabungKodeBody, GrupDetail, GrupRingkas, PermintaanBody } from "@/contracts/grup";
+import { pesanGagal, requestMeja } from "@/lib/meja-client";
 import { formatJamMeja, formatTanggalMeja } from "../../_meja/jadwal-meja";
 import { useMejaPreview } from "../../_meja/meja-preview-store";
 import { mejaBerakhir } from "../../_meja/jalankan-meja";
 import { useWaktuMeja } from "../../_meja/use-waktu-meja";
+import { useStudyPreview } from "../../_study/study-preview";
 import { BukaMejaForm, MejaTerbit } from "./buka-meja-form";
+import { FormGrup } from "./form-grup";
 import { LeaderboardPanel, RakPanel } from "./group-content-panels";
 import {
-  akunContoh, anggotaContoh, buatPreviewGrup, keanggotaanPengunjung, visibilitasLabel,
+  akunContoh, keanggotaanPengunjung, visibilitasLabel,
   type GrupPreviewData,
 } from "./group-data";
 import { AnggotaPanel, ModerasiPanel, PermintaanPanel, UndanganPanel, type UpdateGrup } from "./group-owner-panels";
 import { formatPembekuan, mejaDiblokir, pembekuanSaya, useGrupPreview } from "./grup-preview-store";
 import styles from "./group.module.css";
 
-type InputGrup = z.infer<typeof BuatGrupBody>;
 type Panel = "meja" | "rak" | "leaderboard" | "anggota" | "permintaan" | "moderasi" | "undangan";
 type View =
-  | { layar: "daftar" | "buat" }
+  | { layar: "daftar" }
   | { layar: "detail"; id: string; panel: Panel }
   | { layar: "minta" | "edit" | "buka-meja"; id: string }
   | { layar: "meja-terbit"; id: string; mejaId: string };
@@ -34,21 +37,27 @@ const memberPanels: { id: Panel; label: string }[] = [
   { id: "anggota", label: "Anggota" },
 ];
 
-function KartuGrup({ detail, onOpen }: { detail: GrupDetail; onOpen: () => void }) {
-  const owned = detail.saya.peran === "owner";
+function RingkasanKartuGrup({ detail, keterangan, pending }: { detail: GrupRingkas; keterangan?: string; pending?: boolean }) {
   return (
-    <button type="button" className={styles.groupRow} onClick={onOpen}>
+    <>
       <span className={`${styles.groupIcon} ${detail.visibilitas === "privat" ? styles.privateIcon : ""}`} aria-hidden="true">
         {detail.nama.charAt(0)}
       </span>
       <span>
         <strong>{detail.nama}</strong>
-        <small>{visibilitasLabel(detail.visibilitas)} · {detail.jumlahAnggota} anggota · {owned ? "Kamu Owner" : `Owner @${detail.owner.username}`}</small>
-        {detail.saya.permintaanPending && <small className={styles.pendingText}>Permintaan menunggu</small>}
+        <small>{visibilitasLabel(detail.visibilitas)} · {detail.jumlahAnggota} anggota{keterangan && ` · ${keterangan}`}</small>
+        {pending && <small className={styles.pendingText}>Permintaan menunggu</small>}
       </span>
       <span aria-hidden="true">›</span>
-    </button>
+    </>
   );
+}
+
+function KartuGrup({ detail, onOpen }: { detail: GrupDetail; onOpen: () => void }) {
+  return <button type="button" className={styles.groupRow} onClick={onOpen}>
+    <RingkasanKartuGrup detail={detail} pending={detail.saya.permintaanPending}
+      keterangan={detail.saya.peran === "owner" ? "Kamu Owner" : `Owner @${detail.owner.username}`} />
+  </button>;
 }
 
 function FormKode({ onJoin }: { onJoin: (kode: string) => boolean }) {
@@ -98,15 +107,26 @@ function UndanganMasuk({ groups, onJoin }: { groups: GrupPreviewData[]; onJoin: 
   );
 }
 
-function DaftarGrup({ groups, onOpen, onCreate, onJoinCode }: {
+function DaftarGrup({ groups, onOpen, onJoinCode }: {
   groups: GrupPreviewData[];
   onOpen: (id: string, panel?: Panel) => void;
-  onCreate: () => void;
   onJoinCode: (kode: string) => boolean;
 }) {
+  const { accessToken } = useStudyPreview();
+  const [tersimpan, setTersimpan] = useState<{ data: GrupRingkas[] } | { gagal: string }>();
+  const [ulangan, setUlangan] = useState(0);
   const mine = groups.filter(group => group.detail.saya.isAnggota);
   const discover = groups.filter(group => !group.detail.saya.isAnggota);
   const owned = mine.filter(group => group.detail.saya.peran === "owner");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    requestMeja("/api/groups?mine=1", z.array(GrupRingkas), { token: accessToken, signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setTersimpan({ data }); })
+      .catch(err => { if (!controller.signal.aborted) setTersimpan({ gagal: pesanGagal(err) }); });
+    return () => controller.abort();
+  }, [accessToken, ulangan]);
+
   return (
     <>
       <header className={styles.heading}>
@@ -114,14 +134,24 @@ function DaftarGrup({ groups, onOpen, onCreate, onJoinCode }: {
           <h1 className="page-title">Grup belajar</h1>
           <p>Temukan grup belajar dan atur sesi bareng.</p>
         </div>
-        <button type="button" className={styles.primary} onClick={onCreate}>+ Buat grup</button>
+        <Link className={styles.primary} href="/grup/buat-grup">+ Buat grup</Link>
       </header>
-      <Suspense><UndanganMasuk groups={groups} onJoin={onJoinCode} /></Suspense>
+      <UndanganMasuk groups={groups} onJoin={onJoinCode} />
       <div className={styles.columns}>
         <div className={styles.stack}>
           <section aria-labelledby="grup-saya-title" className={styles.sectionStack}>
             <h2 id="grup-saya-title" className={styles.sectionTitle}>Grupmu</h2>
-            {!mine.length && <p className={styles.notice}>Kamu belum bergabung dengan grup.</p>}
+            {!tersimpan && <p role="status">Memuat grupmu…</p>}
+            {tersimpan && "gagal" in tersimpan && <GagalMuatGrup pesan={tersimpan.gagal} ulang={() => {
+              setTersimpan(undefined);
+              setUlangan(n => n + 1);
+            }} />}
+            {tersimpan && "data" in tersimpan && <>
+              {!tersimpan.data.length && !mine.length && <p className={styles.notice}>Kamu belum bergabung dengan grup.</p>}
+              {tersimpan.data.map(detail => <Link key={detail.id} className={styles.groupRow} href={`/grup?grup=${detail.id}`}>
+                <RingkasanKartuGrup detail={detail} />
+              </Link>)}
+            </>}
             {mine.map(({ detail }) => <KartuGrup key={detail.id} detail={detail} onOpen={() => onOpen(detail.id)} />)}
           </section>
           <section aria-labelledby="grup-temukan-title" className={styles.sectionStack}>
@@ -159,61 +189,6 @@ function DaftarGrup({ groups, onOpen, onCreate, onJoinCode }: {
         </aside>
       </div>
     </>
-  );
-}
-
-function FormGrup({ detail, onSave, onBack }: { detail?: GrupDetail; onSave: (input: InputGrup) => void; onBack: () => void }) {
-  const [visibilitas, setVisibilitas] = useState<GrupDetail["visibilitas"]>(detail?.visibilitas ?? "publik");
-  const [error, setError] = useState("");
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const hasil = BuatGrupBody.safeParse({
-      nama: String(fields.get("nama") ?? "").trim(),
-      deskripsi: String(fields.get("deskripsi") ?? "").trim() || undefined,
-      visibilitas,
-    });
-    if (!hasil.success) {
-      setError("Isi nama grup dengan 3–60 karakter dan deskripsi maksimal 300 karakter.");
-      return;
-    }
-    onSave(hasil.data);
-  }
-
-  return (
-    <div className={styles.narrow}>
-      <button type="button" className={styles.back} onClick={onBack}>← Kembali</button>
-      <h1 className="page-title">{detail ? "Pengaturan grup" : "Buat grup"}</h1>
-      <section className="retro-panel" aria-labelledby="grup-form-title">
-        <h2 id="grup-form-title" className="panel-title">{detail ? "Edit info grup" : "Info grup baru"}</h2>
-        <form className={styles.panelBody} method="post" onSubmit={submit}>
-          <label className={styles.field}>Nama grup
-            <input name="nama" defaultValue={detail?.nama} placeholder="Klub Belajar UI" required minLength={3} maxLength={60} />
-          </label>
-          <label className={styles.field}>Deskripsi (opsional)
-            <textarea name="deskripsi" defaultValue={detail?.deskripsi ?? ""} placeholder="Ceritakan kegiatan grup ini." rows={4} maxLength={300} />
-          </label>
-          <fieldset className={styles.field}>
-            <legend>Visibilitas grup</legend>
-            <div className={styles.segmented}>
-              {(["publik", "privat"] as const).map(value => (
-                <label key={value} className={styles.radioOption}>
-                  <input type="radio" name="visibilitas" value={value} checked={visibilitas === value} onChange={() => setVisibilitas(value)} />
-                  <span>{visibilitasLabel(value)}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <p className={styles.tip}>{visibilitas === "publik" ? "Pengunjung bisa langsung bergabung." : "Pengunjung perlu mengirim permintaan atau memakai kode undangan."}</p>
-          {error && <p className={styles.error} role="alert">{error}</p>}
-          <div className={styles.actions}>
-            <button type="submit" className={styles.primary}>{detail ? "Simpan perubahan" : "Buat grup"}</button>
-            <button type="button" className={styles.secondary} onClick={onBack}>Batal</button>
-          </div>
-        </form>
-      </section>
-    </div>
   );
 }
 
@@ -309,6 +284,38 @@ function HeroGrup({ detail }: { detail: GrupDetail }) {
       </div>
     </header>
   );
+}
+
+function GagalMuatGrup({ pesan, ulang }: { pesan: string; ulang: () => void }) {
+  return <div className={styles.actions}>
+    <p className={styles.error} role="alert">{pesan}</p>
+    <button type="button" className={styles.secondary} onClick={ulang}>Coba lagi</button>
+  </div>;
+}
+
+function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
+  const { accessToken } = useStudyPreview();
+  const [hasil, setHasil] = useState<{ detail: GrupDetail } | { gagal: string }>();
+  const [ulangan, setUlangan] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    requestMeja(`/api/groups/${id}`, GrupDetail, { token: accessToken, signal: controller.signal })
+      .then(detail => { if (!controller.signal.aborted) setHasil({ detail }); })
+      .catch(err => { if (!controller.signal.aborted) setHasil({ gagal: pesanGagal(err) }); });
+    return () => controller.abort();
+  }, [id, accessToken, ulangan]);
+
+  return <>
+    <Link className={styles.back} href="/grup">← Daftar grup</Link>
+    {!hasil ? <p role="status">Memuat detail grup…</p> : "gagal" in hasil ? (
+      <GagalMuatGrup pesan={hasil.gagal} ulang={() => { setHasil(undefined); setUlangan(n => n + 1); }} />
+    ) : <>
+      <HeroGrup detail={hasil.detail} />
+      {baru && <p className={styles.notice} role="status">Grup berhasil dibuat.</p>}
+      {hasil.detail.saya.bolehBukaMeja && <Link className={styles.primary} href={`/grup/${id}/meja/baru`}>+ Buka Meja</Link>}
+    </>}
+  </>;
 }
 
 function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, onEdit, onLeave, onBukaMeja, onUpdate }: {
@@ -409,6 +416,17 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
 }
 
 export function GrupPreview() {
+  return <Suspense fallback={<p role="status">Memuat grup…</p>}><GrupDariUrl /></Suspense>;
+}
+
+function GrupDariUrl() {
+  const params = useSearchParams();
+  const id = Id.safeParse(params.get("grup"));
+  if (id.success) return <DetailGrupTersimpan key={id.data} id={id.data} baru={params.get("dibuat") === "1"} />;
+  return <IsiGrup />;
+}
+
+function IsiGrup() {
   const { mejaTerbit, terbitkanMeja } = useMejaPreview();
   const { groups, setGroups, gabungGrup } = useGrupPreview();
   const waktu = useWaktuMeja();
@@ -439,19 +457,9 @@ export function GrupPreview() {
     return true;
   }
 
-  if (view.layar === "buat") {
-    return <FormGrup onBack={() => show({ layar: "daftar" })} onSave={input => {
-      const id = crypto.randomUUID();
-      const group = buatPreviewGrup({ ...input, id, deskripsi: input.deskripsi ?? null }, akunContoh, "owner", `SEMEJA-${id.slice(0, 8).toUpperCase()}`, [anggotaContoh(akunContoh, "owner")]);
-      setGroups(current => [...current, group]);
-      open(id);
-      setStatus("Grup contoh berhasil dibuat.");
-    }} />;
-  }
-
   const group = "id" in view ? groups.find(item => item.detail.id === view.id) : undefined;
   if (!group) {
-    return <DaftarGrup groups={groups} onOpen={open} onCreate={() => show({ layar: "buat" })} onJoinCode={joinCode} />;
+    return <DaftarGrup groups={groups} onOpen={open} onJoinCode={joinCode} />;
   }
 
   const id = group.detail.id;

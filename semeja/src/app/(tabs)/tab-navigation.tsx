@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const parentTab = (pathname: string) => {
   if (pathname === "/topik") return "/";
+  if (pathname.startsWith("/grup/")) return "/grup";
   if (pathname.startsWith("/profil/") || (pathname.startsWith("/meja/") && pathname.endsWith("/review"))) return "/profil";
   if (pathname.startsWith("/meja/")) return "/peta";
 };

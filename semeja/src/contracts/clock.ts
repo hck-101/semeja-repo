@@ -161,8 +161,9 @@ export function terapkanAksi(jam: StatusJam, segmen: SegmenJam[], aksi: AksiJamM
   }
 }
 
-/** Format "1 j 40 m" untuk tampilan. */
+/** Format "1 j 40 m" untuk tampilan; di bawah semenit "< 1 m", bukan "0 m". */
 export function formatDurasi(totalDetik: number): string {
+  if (totalDetik > 0 && totalDetik < 60) return "< 1 m";
   const j = Math.floor(totalDetik / 3600);
   const m = Math.floor((totalDetik % 3600) / 60);
   return j > 0 ? `${j} j ${m} m` : `${m} m`;

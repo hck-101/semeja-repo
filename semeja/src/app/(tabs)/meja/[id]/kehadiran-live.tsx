@@ -85,7 +85,8 @@ export function ScannerQrLive({ mejaId, topik, accessToken, onBack, onBerhasil }
 
   useEffect(() => { judul.current?.focus(); }, [tahap]);
 
-  const kirim = async (token: string) => {
+  // Pesan gagal dibedakan: kode dari kamera vs kode yang ditempel manual
+  const kirim = async (token: string, manual = false) => {
     setTahap("mengirim");
     try {
       await requestMeja(`/api/meja/${mejaId}/checkin`, CheckinRespons, { token: accessToken, method: "POST", body: { token } });
@@ -94,7 +95,7 @@ export function ScannerQrLive({ mejaId, topik, accessToken, onBack, onBerhasil }
       if (e instanceof MejaApiError && e.code === "ALREADY_CHECKED_IN") return onBerhasil();
       setTahap({
         gagal: e instanceof MejaApiError && e.code === "INVALID_QR_TOKEN"
-          ? "Pastikan QR masih berlaku dan seluruh kode berada di dalam bingkai."
+          ? manual ? "Kode tidak dikenali atau sudah kedaluwarsa. Minta kode terbaru dari Host." : "Pastikan QR masih berlaku dan seluruh kode berada di dalam bingkai."
           : pesanGagal(e),
       });
     }
@@ -153,7 +154,7 @@ export function ScannerQrLive({ mejaId, topik, accessToken, onBack, onBerhasil }
 
   const kirimManual = (e: FormEvent) => {
     e.preventDefault();
-    if (kode.trim()) void kirim(kode.trim());
+    if (kode.trim()) void kirim(kode.trim(), true);
   };
 
   const gagal = typeof tahap === "object" ? tahap.gagal : null;

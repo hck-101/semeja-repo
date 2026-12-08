@@ -441,6 +441,7 @@ function keBodyUbah(r: RencanaMejaPreview, awal: MejaDetail): UbahMejaBody {
     ...(r.mulaiRencana !== awal.mulaiRencana && { mulaiRencana: r.mulaiRencana }),
     tempatId: r.tempat.id,
     patokanTeks: r.patokanTeks ?? null,
+    ...(r.patokanFotoPath !== undefined && { patokanFotoPath: r.patokanFotoPath }),
     suasana: r.suasana ?? null,
     cohostId: r.cohost?.id ?? null,
     segmen: r.segmen.map(({ aktivitas, durasiRencanaMenit, catatan, topik }) => ({ aktivitas, durasiRencanaMenit, catatan, topik: topik ?? null })),

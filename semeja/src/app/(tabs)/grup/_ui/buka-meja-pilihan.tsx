@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import type { ProfilRingkas } from "@/contracts/akun";
 import { AktivitasRundown } from "@/contracts/enums";
 import type { GrupDetail } from "@/contracts/grup";
-import { SegmenRencana } from "@/contracts/meja";
+import { PATOKAN_MAKS_BYTE, PATOKAN_TIPE, SegmenRencana } from "@/contracts/meja";
 import type { Tempat } from "@/contracts/tempat";
 import { usePlacePicker } from "@/components/places/usePlacePicker";
 import { butuhTopikChallenge, labelAktivitas, type SegmenDraft } from "../../_meja/jadwal-meja";
@@ -90,27 +90,42 @@ export function CariTempat({ accessToken, visibilitas, terpilih, onPilih }: {
   );
 }
 
-export type PatokanDraft = { teks: string; fotoUrl: string | null };
+/** fotoPath: undefined = foto tidak diubah, null = foto dihapus, string = path foto baru di Storage */
+export type PatokanDraft = { teks: string; fotoUrl: string | null; fotoPath?: string | null };
 
-export function IsiPatokan({ patokan, onSimpan, bolehFoto = true }: {
+// unggah diisi = mode sungguhan: foto langsung diunggah ke Storage; tanpa unggah = pratinjau lokal (data URL)
+export function IsiPatokan({ patokan, onSimpan, unggah }: {
   patokan: PatokanDraft;
   onSimpan: (value: PatokanDraft) => void;
-  bolehFoto?: boolean;
+  unggah?: (file: File) => Promise<string>;
 }) {
   const [teks, setTeks] = useState(patokan.teks);
   const [foto, setFoto] = useState(patokan.fotoUrl);
+  const [fotoPath, setFotoPath] = useState(patokan.fotoPath);
   const [error, setError] = useState("");
   const [membaca, setMembaca] = useState(false);
 
-  function pilihFoto(file: File | undefined) {
+  async function pilihFoto(file: File | undefined) {
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+    if (!(PATOKAN_TIPE as readonly string[]).includes(file.type) || file.size > PATOKAN_MAKS_BYTE) {
       setError("Pilih gambar JPG, PNG, atau WebP dengan ukuran maksimal 2 MB.");
       return;
     }
 
     setMembaca(true);
     setError("");
+    if (unggah) {
+      try {
+        const path = await unggah(file);
+        setFotoPath(path);
+        setFoto(URL.createObjectURL(file));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Foto belum berhasil diunggah. Coba lagi.");
+      } finally {
+        setMembaca(false);
+      }
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => setFoto(typeof reader.result === "string" ? reader.result : null);
     reader.onerror = () => setError("Foto belum bisa dibaca. Pilih ulang file.");
@@ -121,7 +136,7 @@ export function IsiPatokan({ patokan, onSimpan, bolehFoto = true }: {
   return (
     <form className={styles.body} onSubmit={(event) => {
       event.preventDefault();
-      if (!membaca) onSimpan({ teks: teks.trim(), fotoUrl: foto });
+      if (!membaca) onSimpan({ teks: teks.trim(), fotoUrl: foto, fotoPath });
     }}>
       <label className={styles.field}>
         Petunjuk lokasi
@@ -129,20 +144,19 @@ export function IsiPatokan({ patokan, onSimpan, bolehFoto = true }: {
           maxLength={200} rows={4} placeholder="Meja panjang dekat jendela, lantai 2"
         />
       </label>
-      {bolehFoto ? (
-        <label className={styles.field}>
-          Foto patokan <span className={styles.hint}>Opsional</span>
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={membaca} onChange={(event) => {
-            pilihFoto(event.target.files?.[0]);
-            event.target.value = "";
-          }} />
-        </label>
-      ) : <p className={styles.hint}>Unggah foto patokan belum tersedia.</p>}
+      <label className={styles.field}>
+        Foto patokan <span className={styles.hint}>Opsional · JPG, PNG, atau WebP maks. 2 MB</span>
+        <input type="file" accept={PATOKAN_TIPE.join(",")} disabled={membaca} onChange={(event) => {
+          void pilihFoto(event.target.files?.[0]);
+          event.target.value = "";
+        }} />
+      </label>
+      {membaca && <p role="status" className={styles.hint}>{unggah ? "Mengunggah foto…" : "Membaca foto…"}</p>}
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {foto && (
         <div className={styles.photo}>
           <Image unoptimized width={640} height={400} src={foto} alt="Pratinjau foto patokan" />
-          <button type="button" className={styles.secondary} onClick={() => { setFoto(null); setError(""); }}>Hapus foto</button>
+          <button type="button" className={styles.secondary} disabled={membaca} onClick={() => { setFoto(null); setFotoPath(null); setError(""); }}>Hapus foto</button>
         </div>
       )}
       <button type="submit" className={styles.primary} disabled={membaca}>Simpan patokan</button>

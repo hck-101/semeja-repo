@@ -17,13 +17,14 @@ import styles from "../../../_ui/buka-meja.module.css";
 
 type Muat = { grup: GrupDetail; anggota: ProfilRingkas[] } | { gagal: string } | null;
 
-// Body POST dari isian form; foto patokan dan materi Rak belum didukung server
+// Body POST dari isian form; materi Rak belum didukung server
 const keBody = (r: RencanaMejaPreview): BuatMejaBody => ({
   mapel: r.mapel,
   topik: r.topik,
   mulaiRencana: r.mulaiRencana,
   tempatId: r.tempat.id,
   patokanTeks: r.patokanTeks,
+  patokanFotoPath: r.patokanFotoPath ?? undefined,
   suasana: r.suasana,
   cohostId: r.cohost?.id,
   segmen: r.segmen.map(({ aktivitas, durasiRencanaMenit, catatan, topik }) => ({ aktivitas, durasiRencanaMenit, catatan, topik: topik ?? null })),

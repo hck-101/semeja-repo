@@ -21,12 +21,7 @@ export const POST = handle(async (req) => {
 // error bisnis: throw new HttpError("BLOCKED")
 ```
 
-**Database (Sequelize → Postgres Supabase):** isi `DATABASE_URL` di `.env`. Login, upload, dan realtime tetap pakai Supabase.
-
-- Buat migrasi: `npm run db:new -- <fitur>` → file di `db/migrations/`
-- Jalankan: `npm run db:migrate` · batalkan terakhir: `npm run db:migrate:undo`
-- Enum bersama sudah ada di `db/migrations/20261206000000-fondasi.cjs`. Pakai nama enum itu di kolom, contoh `type: "peran_grup"`, bukan `DataTypes.ENUM` (itu membuat enum baru).
-- Query di endpoint: `import { sequelize } from "@/lib/db"`. Model taruh di `src/models/`.
+**Database (Sequelize → Postgres Supabase):** isi `DATABASE_URL` dan `DATABASE_URL_MIGRATE` di `.env`. Cara membuat tabel: lihat [`db/README.md`](db/README.md). Login, upload, dan realtime tetap pakai Supabase.
 
 ---
 

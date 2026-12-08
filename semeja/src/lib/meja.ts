@@ -17,7 +17,7 @@ import { Meja, type MejaPeserta, MejaSegmen } from "@/models/meja";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { ambilGrupDasar, ambilKeanggotaanSaya, pastikanId } from "./grup";
-import { ambilKeanggotaan } from "./izin-grup";
+import { ambilKeanggotaan, sedangDibekukan } from "./izin-grup";
 import { requireHost } from "./izin-meja";
 import { cekPathPatokan, hapusFotoPatokan, urlFotoPatokan } from "./patokan-meja";
 import { cekMateriRak, daftarMateriMeja, gantiMateriMeja } from "./rak";
@@ -157,10 +157,12 @@ async function cekTempat(grupId: string, tempatId: string) {
   }
 }
 
-// Co-host harus anggota Grup yang sama dan bukan Host sendiri
+// Co-host harus anggota Grup yang sama, bukan Host sendiri, dan tidak sedang dibekukan (ADR-0012)
 async function cekCohost(grupId: string, hostId: string, cohostId: string) {
   if (cohostId === hostId) throw gagalIsian("cohostId", "Co-host tidak boleh Host sendiri");
-  if (!(await ambilKeanggotaan(grupId, cohostId))) throw gagalIsian("cohostId", "Co-host harus anggota Grup ini");
+  const anggota = await ambilKeanggotaan(grupId, cohostId);
+  if (!anggota) throw gagalIsian("cohostId", "Co-host harus anggota Grup ini");
+  if (sedangDibekukan(anggota)) throw gagalIsian("cohostId", "Anggota ini sedang dibekukan di Grup ini");
 }
 
 // ---------- Detail Meja ----------

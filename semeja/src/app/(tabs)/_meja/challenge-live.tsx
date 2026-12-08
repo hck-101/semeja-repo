@@ -12,7 +12,7 @@ import { PenampilChallenge } from "./penampil-challenge";
 import { useWaktuMeja } from "./use-waktu-meja";
 import styles from "./review-meja.module.css";
 
-type PropsSegmen = {
+export type PropsSegmen = {
   meja: MejaDetail;
   segmen: MejaDetail["segmen"][number];
   accessToken: string;
@@ -21,7 +21,7 @@ type PropsSegmen = {
 
 type KontenPenampilSegmen = Extract<KontenSegmen, { aktivitas: "presentasi" | "bedah_soal" | "diskusi" }>;
 
-function useKontenSegmen(segmenId: string, accessToken: string) {
+export function useKontenSegmen(segmenId: string, accessToken: string) {
   const [hasil, setHasil] = useState<{ data: KontenPenampilSegmen } | { gagal: string } | null>(null);
   const [ulangan, muatUlang] = useState(0);
   const path = `/api/segmen/${segmenId}/konten`;
@@ -39,7 +39,7 @@ function useKontenSegmen(segmenId: string, accessToken: string) {
   return { hasil, path, muatUlang };
 }
 
-function HalamanKonten({ judul, topik, onBack, children }: { judul: string; topik: string; onBack: () => void; children: ReactNode }) {
+export function HalamanKonten({ judul, topik, onBack, children }: { judul: string; topik: string; onBack: () => void; children: ReactNode }) {
   return (
     <div className={styles.page}>
       <button type="button" className={styles.back} onClick={onBack}>← Kembali ke rundown</button>
@@ -52,7 +52,7 @@ function HalamanKonten({ judul, topik, onBack, children }: { judul: string; topi
   );
 }
 
-function GagalKonten({ pesan, cobaLagi }: { pesan: string; cobaLagi: () => void }) {
+export function GagalKonten({ pesan, cobaLagi }: { pesan: string; cobaLagi: () => void }) {
   return (
     <div className={styles.actions}>
       <p role="alert" className={styles.error}>{pesan}</p>

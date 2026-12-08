@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { ApiError, type ErrorCode } from "@/contracts/common";
-import { MejaRealtimeEvent } from "@/contracts/meja";
+import { MejaRealtimeEvent, PatokanUploadRespons } from "@/contracts/meja";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
@@ -45,6 +45,17 @@ export async function requestMeja<T>(
   const hasil = z.object({ data: schema }).safeParse(json);
   if (!hasil.success) throw new MejaApiError("INTERNAL", "Respons server tidak valid. Coba lagi.");
   return hasil.data.data;
+}
+
+// Minta signed upload URL ke server lalu unggah langsung ke Storage; path-nya dikirim sebagai patokanFotoPath
+export async function unggahFotoPatokan(grupId: string, file: File, token: string): Promise<string> {
+  const izin = await requestMeja(`/api/groups/${grupId}/meja/patokan-upload-url`, PatokanUploadRespons, {
+    token, method: "POST", body: { mime: file.type, ukuran: file.size },
+  });
+  if (!supabase) throw new MejaApiError("INTERNAL", "Upload foto belum tersedia.");
+  const { error } = await supabase.storage.from("patokan-meja").uploadToSignedUrl(izin.path, izin.token, file, { contentType: file.type });
+  if (error) throw new MejaApiError("INTERNAL", "Foto belum berhasil diunggah. Coba lagi.");
+  return izin.path;
 }
 
 type EventMeja<T extends MejaRealtimeEvent["tipe"]> = Extract<MejaRealtimeEvent, { tipe: T }>;

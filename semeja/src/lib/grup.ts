@@ -20,6 +20,7 @@ import {
 import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { ambilKeanggotaan, sedangDibekukan } from "./izin-grup";
+import { kirimNotifikasi } from "./notifikasi";
 
 /** Bentuk satu anggota sesuai kontrak `Anggota` (kontrak hanya mengekspor skemanya). */
 export type AnggotaData = z.infer<typeof Anggota>;
@@ -130,7 +131,7 @@ function keGrupRingkas(b: BarisGrup): GrupRingkas {
  * Non-anggota tetap mendapat detail (dengan `saya.isAnggota = false`) karena dibutuhkan
  * untuk alur minta gabung. `inviteCode` hanya diisi untuk Owner (kontrak).
  * TODO(keputusan tim): api.md meminta "Meja akan datang dan riwayat" di detail Grup, tapi
- * kontrak GrupDetail belum punya field-nya dan tabel meja (Dev 3) belum ada.
+ * kontrak GrupDetail belum punya field-nya dan belum ada endpoint daftar Meja per Grup (sepakati dengan Dev 3).
  * @throws HttpError 404 NOT_FOUND jika Grup tidak ada.
  */
 export async function ambilGrupDetail(grupId: string, userId: string): Promise<GrupDetail> {
@@ -301,4 +302,23 @@ export async function ambilPermintaan(permintaanId: string): Promise<PermintaanD
   });
   if (!baris[0]) throw new HttpError("NOT_FOUND", "Permintaan tidak ditemukan");
   return kePermintaan(baris[0]);
+}
+
+/**
+ * Kirim notifikasi dari route Grup tanpa membatalkan aksi utamanya.
+ * Notifikasi dijalankan di savepoint di dalam `transaction` route: jika gagal (misal data notifikasi
+ * tidak lolos validasi kontrak), hanya savepoint yang di-rollback dan aksi utama tetap tersimpan.
+ * Polanya sama dengan Dev 3 di `akhir-meja.ts`.
+ * @param input Argumen `kirimNotifikasi()`: penerima, aktor, serta jenis + data notifikasi.
+ * @param transaction Transaksi route pemicu.
+ */
+export async function kirimNotifikasiGrup(
+  input: Parameters<typeof kirimNotifikasi>[0],
+  transaction: Transaction,
+): Promise<void> {
+  try {
+    await sequelize.transaction({ transaction }, (savepoint) => kirimNotifikasi(input, savepoint));
+  } catch (e) {
+    console.error(`Notifikasi ${input.notifikasi.jenis} gagal dikirim`, e);
+  }
 }

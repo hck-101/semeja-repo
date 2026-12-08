@@ -127,6 +127,7 @@ export function buatContoh({ id, grup, host, minat, topik, mulai, lokasi, rundow
       mulaiRencana: waktu, status: berjalan ? "berjalan" : "menunggu",
       mulaiAt: berjalan ? waktu : null, selesaiAt: null, jedaDetik: 0,
       jumlahKonten: aktivitas === "flashcard" ? kartuDiskusiContoh.length : 0,
+      topik: null, sumberKonten: aktivitas === "flashcard" ? "manual" : null, indeksTampil: 0,
     };
   });
   const ringkas: MejaRingkas = {

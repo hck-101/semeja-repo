@@ -30,6 +30,7 @@ function susunRencana(input: RencanaMejaPreview, sebelumnya: SegmenMejaPreview[]
       urutan: index + 1, mulaiRencana,
       status: dipertahankan?.status ?? "menunggu",
       mulaiAt: null, selesaiAt: null, jedaDetik: 0, jumlahKonten: dipertahankan?.jumlahKonten ?? 0,
+      sumberKonten: dipertahankan?.sumberKonten ?? null, indeksTampil: 0,
     };
   });
   return {

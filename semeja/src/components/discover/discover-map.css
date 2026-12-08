@@ -774,3 +774,17 @@
     animation: none;
   }
 }
+
+/* Pencarian kecamatan di tampilan Daftar memakai gaya kontrol filter yang sama. */
+.discover-map__area-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.discover-map__area-input {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+}

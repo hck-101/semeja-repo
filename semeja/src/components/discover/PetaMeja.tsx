@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { useDaftarMinat } from "@/lib/akun-client";
+import type { useDaftarMinat } from "@/lib/akun-client";
 import { DiscoverHeader } from "./DiscoverHeader";
-import { DiscoverMapFilters } from "./DiscoverMapFilters";
 import { DiscoverMapSelectionSheet, type Selection } from "./DiscoverMapSelectionSheet";
+import { PenemuanToolbar } from "./PenemuanToolbar";
+import type { FilterPenemuan } from "./useFilterPenemuan";
 import { usePetaMeja } from "./usePetaMeja";
-import "./discover-map.css";
 
 // Leaflet menyentuh window saat dimuat, jadi kanvas tidak boleh dirender di server.
 const PetaKanvas = dynamic(() => import("./DiscoverMapCanvas"), {
@@ -22,9 +22,15 @@ const PetaKanvas = dynamic(() => import("./DiscoverMapCanvas"), {
 /** Kunci pilihan: id tempat untuk titik, nama kecamatan untuk area privat. */
 type KunciPilihan = { jenis: "tempat"; id: string } | { jenis: "area"; kecamatan: string };
 
-export function PetaMeja({ accessToken }: { accessToken: string }) {
-  const peta = usePetaMeja(accessToken);
-  const minat = useDaftarMinat();
+type Props = {
+  accessToken: string;
+  filter: FilterPenemuan;
+  minat: ReturnType<typeof useDaftarMinat>;
+  onViewChange: (view: "peta" | "daftar") => void;
+};
+
+export function PetaMeja({ accessToken, filter, minat, onViewChange }: Props) {
+  const peta = usePetaMeja(accessToken, filter.waktu, filter.minat);
   const [kunci, setKunci] = useState<KunciPilihan | null>(null);
 
   // Pilihan diturunkan dari data terbaru: kalau Meja-nya hilang setelah peta digeser, panelnya ikut tertutup.
@@ -54,38 +60,13 @@ export function PetaMeja({ accessToken }: { accessToken: string }) {
 
   return (
     <div className="discover-map-shell">
-      <DiscoverHeader fetchState={peta.status} totalMeja={peta.totalMeja} />
-
-      <div className="discover-map__toolbar">
-        <DiscoverMapFilters
-          waktu={peta.waktu}
-          minat={peta.minat}
-          minatOptions={minat.minat ?? []}
-          isLocating={peta.mencariLokasi}
-          onWaktuChange={peta.setWaktu}
-          onToggleMinat={peta.ubahMinat}
-          onLocate={peta.cariLokasiSaya}
-          locationActive={Boolean(peta.lokasiSaya)}
-        />
-        {minat.error && (
-          <p role="status" className="discover-map__filter-hint">
-            {minat.error}{" "}
-            <button type="button" onClick={minat.muatUlang}>
-              Muat ulang minat
-            </button>
-          </p>
-        )}
-        {peta.pesanLokasi && (
-          <p role="status" className="discover-map__location-message">
-            {peta.pesanLokasi}
-          </p>
-        )}
-      </div>
+      <DiscoverHeader fetchState={peta.status} totalMeja={peta.totalMeja} view="peta" onViewChange={onViewChange} />
+      <PenemuanToolbar filter={filter} minat={minat} />
 
       <div className="discover-map__stage">
         <PetaKanvas
           data={peta.data}
-          focusLocation={peta.lokasiSaya}
+          focusLocation={filter.lokasiSaya}
           onBoundsChange={peta.setBatas}
           onSelectPlace={(titik) => setKunci({ jenis: "tempat", id: titik.tempatId })}
           onSelectArea={(area) => setKunci({ jenis: "area", kecamatan: area.kecamatan })}

@@ -96,7 +96,7 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
 | GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng), waktu=sekarang\|hari_ini\|minggu_ini, minat?` | `titik[]` per tempat (lokasi persis) + `area[]` per kecamatan (Meja privat non-anggota: hanya pusat kecamatan dan jumlah Meja). Meja yang melibatkan pengguna yang saling memblokir disaring. Perlu login | P0 |
-| GET | `/api/discover/list` | `area? \| lat,lng, waktu, minat?, cursor` | Meja dikelompokkan per Grup, urut jarak; privat: area + jarak kira-kira dari pusat kecamatan | P0 |
+| GET | `/api/discover/list` | `area? \| lat,lng, waktu, minat?, cursor` | `{ data: KelompokGrup[], nextCursor }`, 10 Grup per halaman. `area` = nama kecamatan. Dengan lat,lng urut jarak; tanpa lokasi `jarakMeter: null`, urut waktu mulai. Privat: area + jarak kira-kira dari pusat kecamatan. Perlu login | P0 |
 | GET | `/api/notifications` | `cursor` | Notifikasi sendiri, terbaru dulu, 20 per halaman: `{ data: Notifikasi[], nextCursor }` | P1 |
 | GET | `/api/notifications/unread` | — | `{ jumlah }` notifikasi belum dibaca, untuk lonceng di header | P1 |
 | PATCH | `/api/notifications/read` | `ids[]` (1–100) | Tandai dibaca; id milik orang lain diabaikan. `{ diperbarui }` | P1 |

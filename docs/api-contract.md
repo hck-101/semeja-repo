@@ -365,6 +365,11 @@ GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini
 
 `jarakPerkiraan: true` → tampilkan "±2 km" (dihitung dari pusat kecamatan).
 
+- Wajib isi `area` (nama kecamatan, huruf besar/kecil bebas) atau `lat`+`lng`; boleh keduanya. Tabel `tempat` belum menyimpan kota, jadi "Jakarta Selatan" belum bisa dipakai sebagai `area`.
+- Dengan `lat`+`lng`: Grup diurutkan dari Meja terdekatnya, Meja di dalam Grup dari yang terdekat. Tanpa lokasi: `jarakMeter: null` dan urutan mengikuti `mulaiRencana`.
+- Satu halaman = 10 Grup utuh (Meja satu Grup tidak terbelah). `cursor` diambil apa adanya dari `nextCursor`.
+- `area` dicocokkan ke kecamatan saja, bukan alamat, supaya pencarian tidak membocorkan letak Meja privat (ADR-0005).
+
 ### 10. `GET /api/groups/:id/leaderboard?range=week` (Dev 2)
 
 ```jsonc

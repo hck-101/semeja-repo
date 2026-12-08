@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { MejaDetail, ReviewBody, ReviewMeja } from "@/contracts/meja";
+import { MejaDetail, ReviewBody, ReviewMeja, type Segmen } from "@/contracts/meja";
 import { AiRingkasanRespons } from "@/contracts/moderasi";
 import { MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
 import { durasiBelajar } from "../_study/preview-data";
 import { useStudyPreview } from "../_study/study-preview";
 import { mejaDiblokir, useGrupPreview } from "../grup/_ui/grup-preview-store";
+import { QuizLive } from "./flashcard-quiz-live";
 import { formatJamMeja, formatTanggalMeja, labelAktivitas } from "./jadwal-meja";
 import { bisaKelolaMeja } from "./jalankan-meja";
 import { useMejaPreview } from "./meja-preview-store";
@@ -195,7 +196,7 @@ export function MejaReviewPreview({ id }: { id: string }) {
           <button type="button" aria-pressed={demo} onClick={() => setDemo(true)}>Peserta demo</button>
         </div>
       )}
-      tampilkanQuiz={(segmenId, onBack) => <QuizMejaPreview key={segmenId} mejaId={id} segmenId={segmenId} demo={demo}
+      tampilkanQuiz={(segmen, onBack) => <QuizMejaPreview key={segmen.id} mejaId={id} segmenId={segmen.id} demo={demo}
         labelKembali="← Kembali ke Review Meja" onBack={onBack} />}
       simpan={(editor, isi) => {
         ubahMeja(id, (current) => {
@@ -247,6 +248,8 @@ function MejaReviewLive({ id }: { id: string }) {
   return <TampilanReview meja={meja} review={review} idPenulis={profil.id} host={meja.saya.isHost}
     bolehRefleksi={Boolean(meja.saya.checkinAt)} bolehLihatHasilQuiz={bisaKelolaMeja(meja) || Boolean(meja.saya.checkinAt)}
     alasanBatal={meja.alasanBatal} hrefKembali={detailPath} labelKembali="Detail Meja"
+    tampilkanQuiz={(segmen, onBack) => <QuizLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
+      onBack={onBack} labelKembali="Kembali ke Review Meja" />}
     simpan={async (editor, isi) => {
       const terbaru = await requestMeja(apiReview, ReviewMeja, {
         token: accessToken,
@@ -273,7 +276,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
   hrefKembali: string;
   labelKembali: string;
   pilihanTampilan?: ReactNode;
-  tampilkanQuiz?: (segmenId: string, onBack: () => void) => ReactNode;
+  tampilkanQuiz: (segmen: Segmen, onBack: () => void) => ReactNode;
   simpan: (editor: Editor, isi: string) => void | Promise<void>;
   buatRingkasan?: () => Promise<void>;
 }) {
@@ -283,9 +286,15 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
   const tanggal = new Date(meja.mulaiRencana);
   const selesai = review.status === "selesai";
   const refleksiSaya = review.kalimat.find((item) => item.profil.id === idPenulis)?.kalimat;
+  const hasilQuiz = selesai && bolehLihatHasilQuiz ? review.quiz.flatMap((item) => {
+    const segmen = meja.segmen.find((s) => s.id === item.segmenId && s.aktivitas === "quiz"
+      && (s.status === "selesai" || s.status === "dilewati"));
+    return segmen ? [{ item, segmen }] : [];
+  }) : [];
+  const quizTerpilih = hasilQuiz.find(({ segmen }) => segmen.id === quizId);
 
-  if (quizId && bolehLihatHasilQuiz && tampilkanQuiz) {
-    return tampilkanQuiz(quizId, () => setQuizId(null));
+  if (quizTerpilih) {
+    return tampilkanQuiz(quizTerpilih.segmen, () => setQuizId(null));
   }
 
   if (editor && selesai && (editor === "catatan" ? host : bolehRefleksi)) {
@@ -329,19 +338,17 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
           <div className={styles.columns}>
             <div className={styles.side}>
               <GrafikSegmen segmen={review.perSegmen} />
-              {bolehLihatHasilQuiz && review.quiz.length > 0 && (
+              {hasilQuiz.length > 0 && (
                 <section className="retro-panel" aria-labelledby="review-quiz-title">
                   <h2 id="review-quiz-title" className="panel-title">Hasil Quiz</h2>
                   <ul className={`${styles.body} ${styles.quizSegments}`}>
-                    {review.quiz.map((item) => {
-                      const segmen = meja.segmen.find(itemSegmen => itemSegmen.id === item.segmenId);
-                      if (!segmen) return null;
+                    {hasilQuiz.map(({ item, segmen }) => {
                       const ringkasan = segmen.status === "dilewati" ? "Dilewati" : item.skorSaya !== null
                         ? `${item.skorSaya} / ${item.totalSoal} benar` : `${item.totalSoal} soal`;
-                      const isi = <><strong>Quiz segmen {segmen.urutan}{segmen.topik && ` · ${segmen.topik}`}</strong><span>{ringkasan}</span></>;
-                      return <li key={item.segmenId}>{tampilkanQuiz
-                        ? <button type="button" className={styles.quizSegment} onClick={() => setQuizId(item.segmenId)}>{isi}</button>
-                        : <div className={styles.quizSegment}>{isi}</div>}
+                      return <li key={item.segmenId}>
+                        <button type="button" className={styles.quizSegment} onClick={() => setQuizId(item.segmenId)}>
+                          <strong>Quiz segmen {segmen.urutan}{segmen.topik && ` · ${segmen.topik}`}</strong><span>{ringkasan}</span>
+                        </button>
                       </li>;
                     })}
                   </ul>

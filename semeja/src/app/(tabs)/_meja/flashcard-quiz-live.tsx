@@ -100,13 +100,13 @@ export function FlashcardLive({ meja, segmen, accessToken, onBack }: PropsSegmen
 // ---------- Quiz ----------
 
 /** Peserta menjawab saat berjalan; Host melihat progres; semua melihat hasil setelah ditutup. */
-export function QuizLive(props: PropsSegmen) {
+export function QuizLive({ labelKembali, ...props }: PropsSegmen & { labelKembali?: string }) {
   const { meja, segmen, onBack } = props;
   const host = meja.saya.isHost || meja.saya.isCohost;
   const tertutup = segmen.status === "selesai" || segmen.status === "dilewati";
   const judul = tertutup ? "Hasil Quiz" : host ? "Progres Quiz" : "Quiz Meja";
   return (
-    <HalamanKonten judul={judul} topik={`${segmen.topik ?? meja.topik} · Segmen ${segmen.urutan}`} onBack={onBack}>
+    <HalamanKonten judul={judul} topik={`${segmen.topik ?? meja.topik} · Segmen ${segmen.urutan}`} onBack={onBack} labelKembali={labelKembali}>
       {tertutup ? <HasilQuizLive {...props} /> : host ? <ProgresQuizHost {...props} /> : <JawabQuizLive {...props} />}
     </HalamanKonten>
   );

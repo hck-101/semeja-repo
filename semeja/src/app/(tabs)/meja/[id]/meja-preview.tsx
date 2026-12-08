@@ -17,6 +17,7 @@ import { formatPembekuan, mejaDiblokir, pembekuanSaya, useGrupPreview } from "..
 import { BlokirAkun, LaporkanTarget } from "../../grup/_ui/moderasi-actions";
 import { MateriPreview, tipeMateri } from "../../grup/_ui/materi-preview";
 import { EditMejaForm } from "../../grup/_ui/buka-meja-form";
+import { MejaLive } from "./meja-live";
 import styles from "./meja.module.css";
 
 const labelStatus: Record<MejaDetail["status"], string> = {
@@ -35,13 +36,8 @@ export function MejaTerbitPreview({ id }: { id: string }) {
   const { mejaTerbit } = useMejaPreview();
   const meja = mejaTerbit.find((item) => item.detail.id === id);
   if (meja) return <MejaPreview key={id} meja={meja.detail} bisaCheckin={meja.hariIni} />;
-
-  return (
-    <div className={styles.page}>
-      <h1 className="page-title">Meja tidak ditemukan</h1>
-      <Link className={styles.back} href="/peta">← Kembali ke Peta</Link>
-    </div>
-  );
+  // Bukan Meja dari pratinjau: ambil data sungguhan dari API
+  return <MejaLive key={id} id={id} />;
 }
 
 export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailPreview; bisaCheckin: boolean }) {

@@ -57,8 +57,8 @@ export function DiscoverMapSelectionSheet({ selection, onClose }: { selection: S
             </div>
             <p className="discover-map__session-topic">{meja.mapel} · {meja.topik}</p>
             <p className="discover-map__session-meta">
-              {formatTime(meja.mulaiRencana)} · {meja.jumlahHadir} hadir · {meja.jumlahGabung} bergabung
-              {meja.aktifTerakhirAt && <> · <ActiveSince at={meja.aktifTerakhirAt} /></>}
+            {meja.lokasi.tingkat === "persis" && `${formatTime(meja.mulaiRencana)} · `}{meja.jumlahHadir} hadir · {meja.jumlahGabung} bergabung
+            {meja.aktifTerakhirAt && <> · <ActiveSince at={meja.aktifTerakhirAt} /></>}
             </p>
             <div className="discover-map__session-footer">
               <span className={`discover-map__session-status discover-map__session-status--${meja.status}`}>

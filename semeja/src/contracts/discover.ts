@@ -9,51 +9,33 @@ import { RentangWaktu } from "./enums";
 /** "id1,id2" → ["id1","id2"] */
 const DaftarId = z
   .string()
-  .max(800)
   .optional()
-  .transform((value) => value?.split(",").map((id) => id.trim()).filter(Boolean) ?? [])
-  .pipe(z.array(Id).max(20))
-  .transform((ids) => [...new Set(ids)]);
-
-const Lintang = z.coerce.number().finite().min(-90).max(90);
-const Bujur = z.coerce.number().finite().min(-180).max(180);
+  .transform((s) => (s ? s.split(",").filter(Boolean) : []))
+  .pipe(z.array(Id));
 
 /** GET /api/discover/map */
-export const PetaQuery = z
-  .object({
-    swLat: Lintang,
-    swLng: Bujur,
-    neLat: Lintang,
-    neLng: Bujur,
-    waktu: RentangWaktu.default("hari_ini"),
-    minat: DaftarId,
-  })
-  .refine((query) => query.swLat < query.neLat, {
-    message: "Batas selatan harus lebih kecil dari batas utara",
-    path: ["neLat"],
-  })
-  .refine((query) => query.swLng < query.neLng, {
-    message: "Batas barat harus lebih kecil dari batas timur",
-    path: ["neLng"],
-  });
-export type PetaQuery = z.infer<typeof PetaQuery>;
+export const PetaQuery = z.object({
+  swLat: z.coerce.number(),
+  swLng: z.coerce.number(),
+  neLat: z.coerce.number(),
+  neLng: z.coerce.number(),
+  waktu: RentangWaktu.default("hari_ini"),
+  minat: DaftarId,
+});
 
 /** Satu titik = satu tempat umum, berisi semua Meja publik (atau Meja privat yang saya ikuti) di sana. */
 export const TitikPeta = z.object({
   tempatId: Id,
   nama: z.string(),
-  alamat: z.string(),
   lokasi: LatLng,
   meja: z.array(MejaRingkas),
 });
-export type TitikPeta = z.infer<typeof TitikPeta>;
 
 /** Satu lingkaran = satu kecamatan, gabungan Meja privat yang tidak boleh saya lihat lokasinya. */
 export const AreaPeta = AreaPrivat.extend({
   jumlahMeja: z.number().int(),
   meja: z.array(MejaRingkas), // lokasi tiap Meja bertingkat "area"
 });
-export type AreaPeta = z.infer<typeof AreaPeta>;
 
 export const PetaRespons = z.object({
   titik: z.array(TitikPeta),

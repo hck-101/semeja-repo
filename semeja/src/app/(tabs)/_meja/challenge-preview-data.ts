@@ -1,16 +1,10 @@
 import { z } from "zod";
-import type { KartuInput, SoalInput } from "@/contracts/challenge";
+import type { KartuInput, SlideInput, SoalInput } from "@/contracts/challenge";
 import type { SumberKonten } from "@/contracts/enums";
 import { alasanKontenTerkunci, type AktivitasChallenge } from "./jadwal-meja";
 import { bisaKelolaMeja } from "./jalankan-meja";
 import type { MejaContoh } from "./meja-contoh";
 import { simpanQuizContoh } from "./quiz-meja-data";
-
-export const IsianSlide = z.object({
-  judul: z.string().trim().min(1).max(200),
-  poin: z.array(z.string().trim().min(1).max(300)).min(1).max(6),
-  catatanPembicara: z.string().trim().max(1000).nullable(),
-});
 
 export const IsianBedahSoal = z.object({
   soal: z.string().trim().min(1).max(500),
@@ -21,7 +15,7 @@ export const IsianPemantik = z.object({ teks: z.string().trim().min(1).max(500) 
 
 export type AsalKonten = z.infer<typeof SumberKonten>;
 export type KartuChallenge = z.infer<typeof KartuInput>;
-export type SlideChallenge = z.infer<typeof IsianSlide>;
+export type SlideChallenge = SlideInput;
 export type BedahSoalChallenge = z.infer<typeof IsianBedahSoal>;
 export type PemantikChallenge = z.infer<typeof IsianPemantik>;
 

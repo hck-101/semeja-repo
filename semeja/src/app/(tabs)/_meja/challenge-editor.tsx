@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
-import { KartuInput, SimpanQuizBody, type SoalInput } from "@/contracts/challenge";
+import { BATAS_SLIDE, KartuInput, SimpanPresentasiBody, SimpanQuizBody, type SlideInput, type SoalInput } from "@/contracts/challenge";
 import {
-  IsianBedahSoal, IsianPemantik, IsianSlide, namaItemChallenge, simpanKontenChallenge,
+  IsianBedahSoal, IsianPemantik, namaItemChallenge, simpanKontenChallenge,
   type AsalKonten, type SlideChallenge,
 } from "./challenge-preview-data";
 import { alasanKontenTerkunci, butuhTopikChallenge, labelAktivitas, type AktivitasChallenge } from "./jadwal-meja";
@@ -16,7 +16,7 @@ import styles from "./challenge.module.css";
 import review from "./review-meja.module.css";
 
 const batasItem: Record<AktivitasChallenge, number> = {
-  flashcard: 50, quiz: 30, presentasi: 30, bedah_soal: 30, diskusi: 30,
+  flashcard: 50, quiz: 30, presentasi: BATAS_SLIDE, bedah_soal: 30, diskusi: 30,
 };
 
 type DrafEditor<T> = { daftar: T[]; sumber: AsalKonten };
@@ -31,9 +31,9 @@ type EditorDaftarProps<T> = {
   rapikan?: (item: T) => T;
   topik: string;
   terkunci: string | null;
-  saran: (topik: string) => T[];
+  saran?: (topik: string) => T[];
   isiJawaban?: (daftar: T[]) => T[] | null;
-  simpan: (daftar: T[], sumber: AsalKonten) => string | undefined;
+  simpan: (daftar: T[], sumber: AsalKonten) => string | undefined | Promise<string | undefined>;
 };
 
 function EditorDaftar<T>({
@@ -43,6 +43,7 @@ function EditorDaftar<T>({
   const [sebelumAi, setSebelumAi] = useState<DrafEditor<T> | null>(null);
   const [indeks, setIndeks] = useState(0);
   const [error, setError] = useState("");
+  const [menyimpan, setMenyimpan] = useState(false);
   const daftar = terkunci ? awal ?? [] : draf.daftar;
   const aktif = Math.min(indeks, daftar.length - 1);
   const item = daftar[aktif];
@@ -67,9 +68,9 @@ function EditorDaftar<T>({
     setError("");
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (terkunci) return;
+    if (terkunci || menyimpan) return;
     const hasil = validasi.safeParse(rapikan ? draf.daftar.map(rapikan) : draf.daftar);
     if (!hasil.success) {
       const posisi = hasil.error.issues[0]?.path[0];
@@ -79,8 +80,16 @@ function EditorDaftar<T>({
         : `Lengkapi semua isian wajib pada ${nama}.`);
       return;
     }
-    const galat = simpan(hasil.data, draf.sumber);
-    if (galat) setError(galat);
+    setMenyimpan(true);
+    setError("");
+    try {
+      const galat = await simpan(hasil.data, draf.sumber);
+      if (galat) setError(galat);
+    } catch {
+      setError("Konten belum bisa disimpan. Coba lagi.");
+    } finally {
+      setMenyimpan(false);
+    }
   }
 
   return (
@@ -98,7 +107,7 @@ function EditorDaftar<T>({
                   <button type="button" key={i} aria-pressed={i === aktif} onClick={() => setIndeks(i)}>{label} {i + 1}</button>
                 ))}
               </div>
-              <fieldset className={styles.isian} disabled={Boolean(terkunci)}>
+              <fieldset className={styles.isian} disabled={Boolean(terkunci) || menyimpan}>
                 <legend>{label} {aktif + 1} dari {daftar.length}</legend>
                 {isi(item, (nilai) => ubah(daftar.map((entry, i) => i === aktif ? nilai : entry)))}
               </fieldset>
@@ -107,10 +116,10 @@ function EditorDaftar<T>({
           {error && !terkunci && <p className={review.error} role="alert">{error}</p>}
           {!terkunci && (
             <div className={review.actions}>
-              <button type="submit" className={review.primary}>{aktivitas === "quiz" ? "Simpan Quiz" : "Simpan konten"}</button>
-              <button type="button" className={review.secondary} disabled={daftar.length >= batasItem[aktivitas]}
+              <button type="submit" className={review.primary} disabled={menyimpan}>{menyimpan ? "Menyimpan…" : aktivitas === "quiz" ? "Simpan Quiz" : "Simpan konten"}</button>
+              <button type="button" className={review.secondary} disabled={menyimpan || daftar.length >= batasItem[aktivitas]}
                 onClick={() => ubah([...daftar, kosong], daftar.length)}>Tambah {nama}</button>
-              {daftar.length > 1 && <button type="button" className={review.secondary}
+              {daftar.length > 1 && <button type="button" className={review.secondary} disabled={menyimpan}
                 onClick={() => ubah(daftar.filter((_, i) => i !== aktif), Math.min(aktif, daftar.length - 2))}>Hapus {nama}</button>}
             </div>
           )}
@@ -118,7 +127,7 @@ function EditorDaftar<T>({
       </section>
       {!terkunci && (
         <aside className={styles.side} aria-label="Draf AI dan batas edit">
-          <section className="retro-panel" aria-labelledby="judul-ai-challenge">
+          {saran && <section className="retro-panel" aria-labelledby="judul-ai-challenge">
             <h2 className="panel-title" id="judul-ai-challenge">Draf dengan AI · P1</h2>
             <div className={`${review.body} ${styles.ai}`}>
               <p>Topik segmen <strong>{topik}</strong></p>
@@ -135,7 +144,7 @@ function EditorDaftar<T>({
               }}>Buang draf AI</button>}
               <small>Draf contoh untuk pratinjau.</small>
             </div>
-          </section>
+          </section>}
           <p className={styles.batas}>Konten terkunci saat Meja dimulai atau jadwal mulai tiba, mana yang lebih dulu.</p>
         </aside>
       )}
@@ -183,6 +192,12 @@ function IsianPresentasi({ item, ubah }: { item: SlideChallenge; ubah: (item: Sl
         ubah={catatanPembicara => ubah({ ...item, catatanPembicara })} />
     </>
   );
+}
+
+export function EditorSlide(props: Pick<EditorDaftarProps<SlideInput>, "awal" | "sumberAwal" | "topik" | "terkunci" | "saran" | "simpan">) {
+  return <EditorDaftar<SlideInput> {...props} aktivitas="presentasi"
+    kosong={{ judul: "", poin: [""], catatanPembicara: null }} validasi={SimpanPresentasiBody.shape.slide}
+    isi={(item, ubah) => <IsianPresentasi item={item} ubah={ubah} />} />;
 }
 
 const kalimatJawabanContoh = "Jelaskan gagasan utama, dukung dengan satu contoh, lalu simpulkan.";
@@ -266,15 +281,12 @@ export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; 
           simpan={(soal, sumber) => simpan({ aktivitas, soal, sumber })} />
       )}
       {aktivitas === "presentasi" && (
-        <EditorDaftar aktivitas={aktivitas} topik={topik} terkunci={terkunci}
+        <EditorSlide topik={topik} terkunci={terkunci}
           awal={konten?.aktivitas === "presentasi" ? konten.slide : undefined} sumberAwal={konten?.sumber}
-          kosong={{ judul: "", poin: [""], catatanPembicara: null }} validasi={z.array(IsianSlide).min(1).max(batasItem.presentasi)}
-          rapikan={item => ({ ...item, catatanPembicara: item.catatanPembicara?.trim() || null })}
           saran={topik => [
             { judul: topik, poin: ["Perkenalkan konsep utama.", "Hubungkan konsep dengan satu contoh."], catatanPembicara: "Ajak peserta memberi contoh." },
             { judul: "Ringkasan", poin: ["Sebutkan poin yang perlu diingat."], catatanPembicara: null },
           ]}
-          isi={(item, ubah) => <IsianPresentasi item={item} ubah={ubah} />}
           simpan={(slide, sumber) => simpan({ aktivitas, slide, sumber })} />
       )}
       {aktivitas === "bedah_soal" && (

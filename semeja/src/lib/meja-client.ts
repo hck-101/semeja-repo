@@ -21,7 +21,7 @@ export class MejaApiError extends Error {
 export async function requestMeja<T>(
   path: string,
   schema: z.ZodType<T>,
-  { token, method = "GET", body, signal }: { token: string; method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: object; signal?: AbortSignal },
+  { token, method = "GET", body, signal }: { token: string; method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: object; signal?: AbortSignal },
 ): Promise<T> {
   let response: Response;
   try {

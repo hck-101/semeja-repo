@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
+import { memakaiPenampil } from "@/contracts/challenge";
 import { detikMeja, detikPeserta, detikSegmen, formatTimer, segmenBerikutnya, segmenMolor } from "@/contracts/clock";
 import type { AksiJamMeja } from "@/contracts/enums";
 import { JamRespons, LewatiSegmenRespons, type MejaDetail, type Segmen } from "@/contracts/meja";
@@ -21,6 +22,7 @@ type Props = {
   selisih: number;
   onBack: () => void;
   onQr: () => void;
+  onPenampil: (segmenId: string) => void;
   onJam: (hasil: JamRespons) => void;
   onSegmen: (segmen: Segmen[]) => void;
 };
@@ -36,7 +38,7 @@ function RingkasanSegmen({ label, segmen, realita }: { label: string; segmen?: S
 }
 
 // Rundown Meja sungguhan: Host menjalankan jam & segmen lewat API, peserta melihat jam dan waktunya (dihitung clock.ts)
-export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, onSegmen }: Props) {
+export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenampil, onJam, onSegmen }: Props) {
   const [layar, setLayar] = useState<Layar>("utama");
   const [mengirim, setMengirim] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -195,6 +197,12 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, o
               {status === "terjadwal" && <p>Jadwal mulai {formatJamMeja.format(new Date(meja.mulaiRencana))} WIB.</p>}
               {aktif?.topik && <p><strong>{aktif.topik}</strong></p>}
               {aktif?.catatan && <p>{aktif.catatan}</p>}
+              {aktif?.status === "berjalan" && aktif.jumlahKonten > 0 && memakaiPenampil(aktif.aktivitas)
+                && (host || meja.saya.checkinAt) && (
+                  <button type="button" className={styles.primary} onClick={() => onPenampil(aktif.id)}>
+                    Buka penampil {labelAktivitas[aktif.aktivitas]}
+                  </button>
+              )}
             </div>
           </section>
         </section>

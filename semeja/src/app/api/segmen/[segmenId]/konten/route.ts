@@ -1,3 +1,4 @@
+import type { Transaction } from "sequelize";
 import { kontenTerkunci, SimpanKontenBody, type IsiKonten } from "@/contracts/challenge";
 import { Id } from "@/contracts/common";
 import { handle, HttpError, ok, parseBody, requireUser } from "@/lib/api";
@@ -5,6 +6,8 @@ import { ambilBedahSoal, ambilPemantik, gantiBedahSoal, gantiPemantik } from "@/
 import { sequelize } from "@/lib/db";
 import { requireHost } from "@/lib/izin-meja";
 import { ambilFlashcard, ambilQuiz, ambilQuizPeserta, gantiFlashcard, gantiQuiz } from "@/lib/konten-challenge";
+import { kunciMejaDanSegmen } from "@/lib/konten-penampil";
+import { ambilSlidePresentasi, gantiSlidePresentasi } from "@/lib/presentasi";
 import { Meja, MejaPeserta, MejaSegmen } from "@/models/meja";
 
 type Ctx = RouteContext<"/api/segmen/[segmenId]/konten">;
@@ -17,38 +20,43 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
 
   if (!isHost) {
     const peserta = await MejaPeserta.findOne({ where: { meja_id: meja.id, profile_id: user.id } });
-    if (!peserta?.checkin_at || segmen.status === "menunggu") {
+    const presentasiTertutup = segmen.aktivitas === "presentasi" && (segmen.status === "dilewati" || meja.status === "dibatalkan");
+    if (!peserta?.checkin_at || segmen.status === "menunggu" || presentasiTertutup) {
       throw new HttpError("CONTENT_NOT_OPEN", "Konten terbuka setelah kamu check-in dan segmen dimulai.");
     }
   }
 
-  return ok(await susunKonten(segmen, meja, isHost, user.id));
+  const respons = ok(await susunKonten(segmen, meja, isHost, user.id));
+  respons.headers.set("Cache-Control", "private, no-store");
+  return respons;
 });
 
 /** PUT: Host/co-host mengganti semua konten segmen, selama konten belum terkunci. */
 export const PUT = handle(async (req: Request, ctx: Ctx) => {
   const user = await requireUser(req);
-  const { segmen, meja } = await cariSegmen((await ctx.params).segmenId);
-  requireHost(meja, user.id);
-
+  const { segmenId } = await ctx.params;
+  const awal = await cariSegmen(segmenId);
+  requireHost(awal.meja, user.id);
   const body = await parseBody(req, SimpanKontenBody);
-  if (body.aktivitas !== segmen.aktivitas) throw new HttpError("SEGMENT_TYPE_MISMATCH", "Jenis konten tidak sama dengan aktivitas segmen.");
-  if (kontenTerkunci({ status: meja.status, mulaiRencana: meja.mulai_rencana })) {
-    throw new HttpError("CONTENT_LOCKED", "Konten terkunci karena Meja sudah dimulai atau jam mulainya sudah lewat.");
-  }
-  // shortcut: tabel presentasi_slide milik Dev 1 belum ada; sambungkan ke fungsi Dev 1 saat sudah tersedia.
-  if (body.aktivitas === "presentasi") throw new HttpError("INTERNAL", "Simpan konten Presentasi belum tersedia.");
 
   // Satu transaksi: kalau salah satu langkah gagal, konten lama tetap utuh.
-  await sequelize.transaction(async (transaction) => {
+  const data = await sequelize.transaction(async (transaction) => {
+    const { meja, segmen } = await kunciMejaDanSegmen(segmenId, transaction);
+    requireHost(meja, user.id);
+    if (body.aktivitas !== segmen.aktivitas) throw new HttpError("SEGMENT_TYPE_MISMATCH", "Jenis konten tidak sama dengan aktivitas segmen.");
+    if (kontenTerkunci({ status: meja.status, mulaiRencana: meja.mulai_rencana })) {
+      throw new HttpError("CONTENT_LOCKED", "Konten terkunci karena Meja sudah dimulai atau jam mulainya sudah lewat.");
+    }
     if (body.aktivitas === "flashcard") await gantiFlashcard(segmen.id, body.kartu, transaction);
     if (body.aktivitas === "quiz") await gantiQuiz(segmen.id, body.soal, transaction);
     if (body.aktivitas === "bedah_soal") await gantiBedahSoal(segmen.id, body.item, transaction);
     if (body.aktivitas === "diskusi") await gantiPemantik(segmen.id, body.pemantik, transaction);
-    await segmen.update({ sumber_konten: body.sumber }, { transaction });
+    if (body.aktivitas === "presentasi") await gantiSlidePresentasi(segmen.id, body.slide, transaction);
+    await segmen.update({ sumber_konten: body.sumber, indeks_tampil: 0 }, { transaction });
+    return susunKonten(segmen, meja, true, user.id, transaction);
   });
 
-  return ok(await susunKonten(segmen, meja, true, user.id));
+  return ok(data);
 });
 
 /** Ambil segmen + Meja-nya. 404 kalau tidak ada; 422 kalau segmen bukan Challenge. */
@@ -64,26 +72,29 @@ async function cariSegmen(segmenId: string) {
 }
 
 /** Bentuk respons KontenSegmen: bagian bersama + isi sesuai aktivitas. */
-async function susunKonten(segmen: MejaSegmen, meja: Meja, isHost: boolean, userId: string) {
+async function susunKonten(segmen: MejaSegmen, meja: Meja, isHost: boolean, userId: string, transaction?: Transaction) {
   let isi: IsiKonten;
   switch (segmen.aktivitas) {
     case "flashcard":
-      isi = { aktivitas: "flashcard", kartu: await ambilFlashcard(segmen.id) };
+      isi = { aktivitas: "flashcard", kartu: await ambilFlashcard(segmen.id, transaction) };
       break;
     case "quiz": {
       // Kunci jawaban baru terbuka untuk peserta setelah quiz ditutup (segmen selesai/dilewati).
       const tertutup = segmen.status === "selesai" || segmen.status === "dilewati";
-      isi = { aktivitas: "quiz", soal: isHost || tertutup ? await ambilQuiz(segmen.id) : await ambilQuizPeserta(segmen.id, userId) };
+      isi = { aktivitas: "quiz", soal: isHost || tertutup ? await ambilQuiz(segmen.id, transaction) : await ambilQuizPeserta(segmen.id, userId, transaction) };
       break;
     }
     case "bedah_soal":
-      isi = { aktivitas: "bedah_soal", item: await ambilBedahSoal(segmen.id, isHost ? "host" : "peserta") };
+      isi = { aktivitas: "bedah_soal", item: await ambilBedahSoal(segmen.id, isHost ? "host" : "peserta", transaction) };
       break;
     case "diskusi":
-      isi = { aktivitas: "diskusi", pemantik: await ambilPemantik(segmen.id) };
+      isi = { aktivitas: "diskusi", pemantik: await ambilPemantik(segmen.id, transaction) };
       break;
-    default: // presentasi: shortcut sampai fungsi Dev 1 ada
-      isi = { aktivitas: "presentasi", slide: [] };
+    case "presentasi":
+      isi = { aktivitas: "presentasi", slide: await ambilSlidePresentasi(segmen.id, isHost ? "host" : "peserta", transaction) };
+      break;
+    default:
+      throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak punya konten Challenge.");
   }
 
   return {

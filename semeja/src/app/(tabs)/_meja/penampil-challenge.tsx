@@ -11,13 +11,16 @@ type PenampilProps = {
   tampilan: TampilanChallenge;
   topik: string;
   host: boolean;
+  bolehKendalikan?: boolean;
+  sibuk?: boolean;
+  gagal?: string;
   onBack: () => void;
   onPindah: (arah: -1 | 1) => void;
   onBukaJawaban: (indeks: number) => void;
   simulasi?: { label: string; onClick: () => void };
 };
 
-export function PenampilChallenge({ konten, tampilan, topik, host, onBack, onPindah, onBukaJawaban, simulasi }: PenampilProps) {
+export function PenampilChallenge({ konten, tampilan, topik, host, bolehKendalikan = host, sibuk = false, gagal, onBack, onPindah, onBukaJawaban, simulasi }: PenampilProps) {
   const judul = useRef<HTMLHeadingElement>(null);
   useEffect(() => { judul.current?.focus(); }, []);
 
@@ -45,7 +48,7 @@ export function PenampilChallenge({ konten, tampilan, topik, host, onBack, onPin
           <div className={styles.body}>
             <div className={styles.info}>
               <strong>{labelPosisi}</strong>
-              <span>{host ? "Mengendalikan tampilan" : "Mengikuti Host"}</span>
+              <span>{bolehKendalikan ? "Mengendalikan tampilan" : host ? "Layar Host" : "Mengikuti Host"}</span>
             </div>
             <article className={styles.layar} aria-live="polite" aria-label={labelPosisi}>
               {slide && (
@@ -64,11 +67,12 @@ export function PenampilChallenge({ konten, tampilan, topik, host, onBack, onPin
               )}
               {pemantik && <h3>{pemantik.teks}</h3>}
             </article>
-            {host && (
+            {gagal && <p role="alert">{gagal}</p>}
+            {bolehKendalikan && (
               <div className={styles.aksi}>
-                <button type="button" className={rundown.secondary} disabled={indeks === 0} onClick={() => onPindah(-1)}>Sebelumnya</button>
-                {bedah && !dibuka && <button type="button" className={rundown.secondary} onClick={() => onBukaJawaban(indeks)}>Tampilkan jawaban</button>}
-                <button type="button" className={rundown.primary} disabled={indeks >= jumlah - 1} onClick={() => onPindah(1)}>Berikutnya</button>
+                <button type="button" className={rundown.secondary} disabled={sibuk || indeks === 0} onClick={() => onPindah(-1)}>Sebelumnya</button>
+                {bedah && !dibuka && <button type="button" className={rundown.secondary} disabled={sibuk} onClick={() => onBukaJawaban(indeks)}>Tampilkan jawaban</button>}
+                <button type="button" className={rundown.primary} disabled={sibuk || indeks >= jumlah - 1} onClick={() => onPindah(1)}>Berikutnya</button>
               </div>
             )}
           </div>

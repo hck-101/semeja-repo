@@ -143,10 +143,10 @@ export type Pembekuan = z.infer<typeof Pembekuan>;
 // ---------- AI (P2) ----------
 
 export const AiRundownBody = z.object({
-  mapel: z.string(),
-  topik: z.string(),
+  mapel: z.string().trim().min(1).max(60), // batas sama dengan BuatMejaBody
+  topik: z.string().trim().min(1).max(120),
   durasiMenit: z.number().int().min(15).max(720),
-  suasana: z.string().optional(),
+  suasana: z.string().trim().max(200).optional(),
 });
 export const AiRundownRespons = z.object({ segmen: z.array(SegmenRencana) });
 

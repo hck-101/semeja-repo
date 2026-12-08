@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { AktivitasRundown } from "@/contracts/enums";
 import { SegmenRencana } from "@/contracts/meja";
+import { AiRundownRespons } from "@/contracts/moderasi";
+import { pesanGagal, requestMeja } from "@/lib/meja-client";
 import {
   butuhTopikChallenge, formatJamMeja, formatTanggalMeja, labelAktivitas, MAKS_MENIT_RUNDOWN,
   totalMenitRundown, type SegmenDraft,
@@ -14,6 +16,7 @@ type AturRundownProps = {
   topik: string;
   suasana: string;
   mulai: number;
+  accessToken?: string; // diisi = mode sungguhan: saran diminta ke AI lewat POST /api/ai/rundown
   onSimpan: (segmen: SegmenDraft[]) => void;
 };
 
@@ -46,11 +49,12 @@ export function RingkasanWaktuRencana({ mulai, total }: { mulai: number; total: 
   );
 }
 
-export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai, onSimpan }: AturRundownProps) {
+export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai, accessToken, onSimpan }: AturRundownProps) {
   const [manual, setManual] = useState(awal);
   const [ai, setAi] = useState<SegmenDraft[] | null>(null);
-  const [durasiAi, setDurasiAi] = useState(Math.min(MAKS_MENIT_RUNDOWN, Math.max(5, totalMenitRundown(awal) || durasiMandiri)));
+  const [durasiAi, setDurasiAi] = useState(Math.min(MAKS_MENIT_RUNDOWN, Math.max(15, totalMenitRundown(awal) || durasiMandiri)));
   const [error, setError] = useState("");
+  const [membuatSaran, setMembuatSaran] = useState(false);
   const daftar = ai ?? manual;
   const total = daftar.length === 0 ? durasiMandiri : totalMenitRundown(daftar);
   const bisaBuatDraf = Boolean(mapel.trim() && topik.trim());
@@ -70,6 +74,28 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
     const tujuan = index + arah;
     [berikut[index], berikut[tujuan]] = [berikut[tujuan], berikut[index]];
     ubah(berikut);
+  }
+
+  async function buatSaran(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!bisaBuatDraf) return;
+    setError("");
+    if (!accessToken) {
+      setAi(saranRundownContoh(topik.trim(), suasana.trim(), durasiAi));
+      return;
+    }
+    setMembuatSaran(true);
+    try {
+      const { segmen } = await requestMeja("/api/ai/rundown", AiRundownRespons, {
+        token: accessToken, method: "POST",
+        body: { mapel: mapel.trim(), topik: topik.trim(), durasiMenit: durasiAi, suasana: suasana.trim() || undefined },
+      });
+      setAi(segmen.map((item) => ({ ...item, id: crypto.randomUUID() })));
+    } catch (e) {
+      setError(pesanGagal(e));
+    } finally {
+      setMembuatSaran(false);
+    }
   }
 
   function simpan(event: FormEvent<HTMLFormElement>) {
@@ -99,19 +125,16 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
               <button type="button" className={styles.secondary} onClick={() => { setAi(null); setError(""); }}>Kembali ke rundown manual</button>
             </div>
           ) : (
-            <form className={styles.aiBody} onSubmit={(event) => {
-              event.preventDefault();
-              if (!bisaBuatDraf) return;
-              setAi(saranRundownContoh(topik.trim(), suasana.trim(), durasiAi));
-              setError("");
-            }}>
+            <form className={styles.aiBody} onSubmit={(event) => void buatSaran(event)}>
               <p className={styles.hint}>{bisaBuatDraf ? `${mapel.trim()} · ${topik.trim()}` : "Isi mata pelajaran dan topik di form Meja untuk membuat draf."}</p>
               <label className={styles.field}>Durasi rencana (menit)
-                <input type="number" required min={5} max={MAKS_MENIT_RUNDOWN} value={durasiAi || ""}
+                <input type="number" required min={15} max={MAKS_MENIT_RUNDOWN} value={durasiAi || ""}
                   onChange={(event) => setDurasiAi(Number(event.target.value))} />
               </label>
-              <button type="submit" className={styles.primary} disabled={!bisaBuatDraf}>Buat saran rundown dengan AI</button>
-              <p className={styles.hint}>Draf contoh untuk pratinjau.</p>
+              <button type="submit" className={styles.primary} disabled={!bisaBuatDraf || membuatSaran}>
+                {membuatSaran ? "Membuat saran…" : "Buat saran rundown dengan AI"}
+              </button>
+              <p className={styles.hint}>{accessToken ? "Tinjau dan edit saran AI sebelum disimpan." : "Draf contoh untuk pratinjau."}</p>
             </form>
           )}
         </section>

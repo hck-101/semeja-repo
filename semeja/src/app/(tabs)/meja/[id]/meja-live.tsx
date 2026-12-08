@@ -10,12 +10,13 @@ import { MejaDetail, type UbahMejaBody } from "@/contracts/meja";
 import { MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
 import type { RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
 import { namaItemChallenge } from "../../_meja/challenge-preview-data";
-import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja as jam, formatTanggalMeja, labelAktivitas } from "../../_meja/jadwal-meja";
+import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja as jam, formatTanggalMeja, jadwalFormMeja, labelAktivitas } from "../../_meja/jadwal-meja";
 import { useWaktuMeja } from "../../_meja/use-waktu-meja";
 import { useStudyPreview } from "../../_study/study-preview";
 import { FormRencanaMeja } from "../../grup/_ui/buka-meja-form";
 import { tipeMateri } from "../../grup/_ui/materi-preview";
 import konten from "../../_meja/challenge.module.css";
+import { QrHostLive, ScannerQrLive } from "./kehadiran-live";
 import styles from "./meja.module.css";
 
 const labelStatus: Record<MejaDetail["status"], string> = {
@@ -35,8 +36,28 @@ export function MejaLive({ id }: { id: string }) {
   const { accessToken } = useStudyPreview();
   const [muat, setMuat] = useState<Muat>(null);
   const [ulangan, setUlangan] = useState(0);
-  const [edit, setEdit] = useState(false);
+  const [layar, setLayar] = useState<"detail" | "edit" | "scan" | "qr-host">("detail");
   const [disimpan, setDisimpan] = useState(false);
+  const [aksi, setAksi] = useState<{ mengirim: boolean; gagal: string | null; pesan: string | null }>({ mengirim: false, gagal: null, pesan: null });
+
+  // Kembali ke detail sambil memuat ulang diam-diam (jumlah hadir dan status saya bisa berubah)
+  const keDetail = (pesan: string | null = null) => {
+    setLayar("detail");
+    setAksi({ mengirim: false, gagal: null, pesan });
+    setUlangan((n) => n + 1);
+  };
+
+  // Gabung (POST) atau batal gabung (DELETE); server mengembalikan MejaDetail terbaru
+  const ubahGabung = async (method: "POST" | "DELETE") => {
+    setAksi({ mengirim: true, gagal: null, pesan: null });
+    try {
+      const meja = await requestMeja(`/api/meja/${id}/join`, MejaDetail, { token: accessToken, method });
+      setMuat({ meja });
+      setAksi({ mengirim: false, gagal: null, pesan: method === "POST" ? "Kamu sudah gabung Meja ini." : "Gabung Meja dibatalkan." });
+    } catch (e) {
+      setAksi({ mengirim: false, gagal: pesanGagal(e), pesan: null });
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,23 +82,48 @@ export function MejaLive({ id }: { id: string }) {
   }
 
   const { meja } = muat;
-  if (edit) {
-    return <EditMejaLive meja={meja} accessToken={accessToken} onBack={() => setEdit(false)} onSimpan={(baru) => {
+  if (layar === "edit") {
+    return <EditMejaLive meja={meja} accessToken={accessToken} onBack={() => setLayar("detail")} onSimpan={(baru) => {
       setMuat({ meja: baru });
       setDisimpan(true);
-      setEdit(false);
+      setLayar("detail");
     }} />;
   }
-  return <TampilanMeja meja={meja} disimpan={disimpan} onEdit={() => { setDisimpan(false); setEdit(true); }} />;
+  if (layar === "qr-host") {
+    return <QrHostLive mejaId={meja.id} topik={meja.topik} jumlahHadir={meja.jumlahHadir} accessToken={accessToken} onBack={() => keDetail()} />;
+  }
+  if (layar === "scan") {
+    return <ScannerQrLive mejaId={meja.id} topik={meja.topik} accessToken={accessToken} onBack={() => keDetail()} onBerhasil={() => keDetail()} />;
+  }
+  return (
+    <TampilanMeja meja={meja} disimpan={disimpan} aksi={aksi}
+      onEdit={() => { setDisimpan(false); setLayar("edit"); }}
+      onLayar={setLayar}
+      onGabung={() => void ubahGabung("POST")}
+      onBatalGabung={() => void ubahGabung("DELETE")} />
+  );
 }
 
-function TampilanMeja({ meja, disimpan, onEdit }: { meja: MejaDetail; disimpan: boolean; onEdit: () => void }) {
+type AksiKehadiran = {
+  aksi: { mengirim: boolean; gagal: string | null; pesan: string | null };
+  onLayar: (layar: "scan" | "qr-host") => void;
+  onGabung: () => void;
+  onBatalGabung: () => void;
+};
+
+const tanggalWib = (d: Date) => jadwalFormMeja(d.toISOString()).tanggal;
+
+function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatalGabung }: { meja: MejaDetail; disimpan: boolean; onEdit: () => void } & AksiKehadiran) {
   const waktu = useWaktuMeja();
   const privat = meja.grup.visibilitas === "privat";
   const lokasi = meja.lokasi.tingkat === "persis" ? meja.lokasi.tempat : null;
   const kelola = meja.saya.isHost || meja.saya.isCohost;
   const berakhir = meja.status === "selesai" || meja.status === "dibatalkan";
   const mulai = new Date(meja.mulaiRencana);
+  const sedangJalan = !berakhir && meja.status !== "terjadwal";
+  // Sama dengan aturan server: Meja terjadwal hanya bisa check-in di tanggal mulainya (WIB)
+  const bolehCheckin = sedangJalan || (waktu > 0 && tanggalWib(mulai) === tanggalWib(new Date(waktu)));
+  const dibekukan = meja.keanggotaan.dibekukanSampai && Date.parse(meja.keanggotaan.dibekukanSampai) > waktu ? meja.keanggotaan.dibekukanSampai : null;
 
   return (
     <div className={styles.page}>
@@ -163,24 +209,46 @@ function TampilanMeja({ meja, disimpan, onEdit }: { meja: MejaDetail; disimpan: 
           <div className={styles.panelBody}>
             {berakhir ? (
               <p className={styles.feedback}>{meja.status === "dibatalkan" ? "Meja ini dibatalkan." : "Sesi Meja sudah selesai."}</p>
-            ) : meja.keanggotaan.dibekukanSampai ? (
+            ) : dibekukan ? (
               <p className={styles.feedback} role="status">
-                Kamu dibekukan di Grup ini sampai {formatTanggalMeja.format(new Date(meja.keanggotaan.dibekukanSampai))} · {jam.format(new Date(meja.keanggotaan.dibekukanSampai))} WIB.
+                Kamu dibekukan di Grup ini sampai {formatTanggalMeja.format(new Date(dibekukan))} · {jam.format(new Date(dibekukan))} WIB. Gabung dan check-in tersedia setelah pembekuan berakhir.
               </p>
             ) : kelola ? (
               <>
                 <p className={styles.feedback}>Kamu adalah {meja.saya.isHost ? "Host" : "co-host"} Meja ini.</p>
                 {disimpan && <p className={styles.feedback} role="status">Perubahan Meja disimpan.</p>}
                 {meja.status === "terjadwal" && lokasi && <button type="button" className={styles.secondary} onClick={onEdit}>Edit Meja</button>}
+                <button type="button" className={styles.primary} onClick={() => onLayar("qr-host")}>QR kedatangan</button>
               </>
             ) : meja.saya.checkinAt ? (
-              <p className={styles.feedback} role="status">
-                {meja.saya.pulangAt ? "Kamu sudah pulang duluan." : <><strong>Check-in berhasil.</strong> Kehadiranmu tercatat di Meja ini.</>}
-              </p>
+              <>
+                <p className={styles.feedback} role="status">
+                  {meja.saya.pulangAt ? "Kamu sudah pulang duluan." : <><strong>Check-in berhasil.</strong> Kehadiranmu tercatat di Meja ini.</>}
+                </p>
+                {!meja.saya.pulangAt && <p>{sedangJalan ? "Meja sedang berlangsung." : "Menunggu Host memulai Meja."}</p>}
+              </>
             ) : meja.saya.sudahGabung ? (
-              <p className={styles.feedback} role="status"><strong>Kamu sudah gabung.</strong> Scan QR dari Host saat tiba.</p>
+              <>
+                <p className={styles.feedback} role="status">
+                  <strong>{aksi.pesan ?? "Kamu sudah gabung."}</strong> {bolehCheckin ? "Scan QR dari Host saat tiba." : "Check-in tersedia pada hari Meja."}
+                </p>
+                {aksi.gagal && <p role="alert">{aksi.gagal}</p>}
+                <div className={styles.actions}>
+                  {bolehCheckin && <button type="button" className={styles.primary} disabled={aksi.mengirim} onClick={() => onLayar("scan")}>Check-in QR</button>}
+                  <button type="button" className={styles.secondary} disabled={aksi.mengirim} onClick={onBatalGabung}>
+                    {aksi.mengirim ? "Memproses…" : "Batal gabung"}
+                  </button>
+                </div>
+              </>
             ) : lokasi ? (
-              <p>{meja.keanggotaan.isAnggota ? "Gabung untuk ikut sesi dan check-in saat tiba." : "Gabung Meja ini sekaligus menjadi anggota Grup publiknya."}</p>
+              <>
+                {aksi.pesan && <p className={styles.feedback} role="status">{aksi.pesan}</p>}
+                <p>{meja.keanggotaan.isAnggota ? "Gabung untuk ikut sesi dan check-in saat tiba." : "Gabung Meja ini sekaligus menjadi anggota Grup publiknya."}</p>
+                {aksi.gagal && <p role="alert">{aksi.gagal}</p>}
+                <button type="button" className={styles.primary} disabled={aksi.mengirim} onClick={onGabung}>
+                  {aksi.mengirim ? "Memproses…" : "Gabung Meja"}
+                </button>
+              </>
             ) : (
               <>
                 <p>Keanggotaan Grup diperlukan untuk ikut Meja privat ini.</p>

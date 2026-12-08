@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { ApiError, type ErrorCode } from "@/contracts/common";
+import { MejaRealtimeEvent } from "@/contracts/meja";
+import { supabase } from "./supabase";
 
 // Error dari API Meja: code + pesan dari server + detail per field (VALIDATION_FAILED)
 export class MejaApiError extends Error {
@@ -42,6 +44,22 @@ export async function requestMeja<T>(
   const hasil = z.object({ data: schema }).safeParse(json);
   if (!hasil.success) throw new MejaApiError("INTERNAL", "Respons server tidak valid. Coba lagi.");
   return hasil.data.data;
+}
+
+type EventMeja<T extends MejaRealtimeEvent["tipe"]> = Extract<MejaRealtimeEvent, { tipe: T }>;
+
+// Dengarkan satu jenis event Broadcast `meja:<id>` dari siarkanKeMeja; mengembalikan fungsi untuk berhenti
+export function dengarMeja<T extends MejaRealtimeEvent["tipe"]>(mejaId: string, tipe: T, onEvent: (event: EventMeja<T>) => void): () => void {
+  const klien = supabase;
+  if (!klien) return () => {};
+  const channel = klien
+    .channel(`meja:${mejaId}`)
+    .on("broadcast", { event: tipe }, ({ payload }) => {
+      const hasil = MejaRealtimeEvent.safeParse(payload);
+      if (hasil.success && hasil.data.tipe === tipe) onEvent(hasil.data as EventMeja<T>);
+    })
+    .subscribe();
+  return () => void klien.removeChannel(channel);
 }
 
 // Pesan yang ditampilkan ke pengguna; pesan per field diutamakan karena lebih spesifik

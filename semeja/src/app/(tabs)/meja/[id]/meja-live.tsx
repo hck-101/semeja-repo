@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
 import { Anggota } from "@/contracts/grup";
-import { MejaDetail, type UbahMejaBody } from "@/contracts/meja";
-import { MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
+import { type JamRespons, MejaDetail, type Segmen, type UbahMejaBody } from "@/contracts/meja";
+import { dengarMeja, MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-client";
 import type { RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
 import { namaItemChallenge } from "../../_meja/challenge-preview-data";
 import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja as jam, formatTanggalMeja, jadwalFormMeja, labelAktivitas } from "../../_meja/jadwal-meja";
@@ -17,6 +17,7 @@ import { FormRencanaMeja } from "../../grup/_ui/buka-meja-form";
 import { tipeMateri } from "../../grup/_ui/materi-preview";
 import konten from "../../_meja/challenge.module.css";
 import { QrHostLive, ScannerQrLive } from "./kehadiran-live";
+import { RundownLive } from "./rundown-live";
 import styles from "./meja.module.css";
 
 const labelStatus: Record<MejaDetail["status"], string> = {
@@ -31,14 +32,57 @@ const tanggal = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeri
 
 type Muat = { meja: MejaDetail } | { gagal: string; tidakAda: boolean } | null;
 
-// Detail Meja dengan data sungguhan dari GET /api/meja/:id; Edit Meja lewat PATCH
+const sudahBerakhir = (status: MejaDetail["status"]) => status === "selesai" || status === "dibatalkan";
+
+// Jam + segmen baru dari POST /clock atau event `jam`
+const denganJam = (meja: MejaDetail, { jam, segmen }: JamRespons): MejaDetail => ({
+  ...meja,
+  jam,
+  segmen,
+  status: jam.status,
+  aktivitasSekarang: segmen.find((s) => s.id === jam.segmenAktifId)?.aktivitas ?? null,
+});
+
+// Segmen baru dari tambah/lewati; jam selesai rencana = mulai + total durasi (sama dengan server)
+const denganSegmen = (meja: MejaDetail, segmen: Segmen[]): MejaDetail => ({
+  ...meja,
+  segmen,
+  selesaiRencana: new Date(Date.parse(meja.mulaiRencana) + segmen.reduce((n, s) => n + s.durasiRencanaMenit, 0) * 60_000).toISOString(),
+});
+
+// Detail Meja dengan data sungguhan dari GET /api/meja/:id; Edit Meja lewat PATCH; rundown & kehadiran ikut realtime
 export function MejaLive({ id }: { id: string }) {
   const { accessToken } = useStudyPreview();
   const [muat, setMuat] = useState<Muat>(null);
   const [ulangan, setUlangan] = useState(0);
-  const [layar, setLayar] = useState<"detail" | "edit" | "scan" | "qr-host">("detail");
+  const [layar, setLayar] = useState<"detail" | "edit" | "scan" | "qr-host" | "rundown">("detail");
+  const [qrDariRundown, setQrDariRundown] = useState(false);
+  const [selisih, setSelisih] = useState(0);
   const [disimpan, setDisimpan] = useState(false);
   const [aksi, setAksi] = useState<{ mengirim: boolean; gagal: string | null; pesan: string | null }>({ mengirim: false, gagal: null, pesan: null });
+
+  const perbarui = (ubah: (meja: MejaDetail) => MejaDetail) => setMuat((m) => (m && "meja" in m ? { meja: ubah(m.meja) } : m));
+  // Selisih jam server dan jam HP dicatat setiap kali data jam diterima
+  const terima = (meja: MejaDetail) => {
+    setMuat({ meja });
+    setSelisih(Date.parse(meja.jam.serverNow) - Date.now());
+  };
+  const terimaJam = (hasil: JamRespons) => {
+    perbarui((meja) => denganJam(meja, hasil));
+    setSelisih(Date.parse(hasil.jam.serverNow) - Date.now());
+    // Meja berakhir: muat ulang untuk status kehadiran saya yang ikut berubah (pulang & durasi)
+    if (sudahBerakhir(hasil.jam.status)) setUlangan((n) => n + 1);
+  };
+  const terimaJamRef = useRef(terimaJam);
+  useEffect(() => { terimaJamRef.current = terimaJam; });
+
+  useEffect(() => dengarMeja(id, {
+    jam: (e) => terimaJamRef.current(e),
+    segmen: (e) => setMuat((m) => (m && "meja" in m ? { meja: denganSegmen(m.meja, e.segmen) } : m)),
+    checkin: (e) => setMuat((m) => (m && "meja" in m ? { meja: { ...m.meja, jumlahHadir: e.jumlahHadir } } : m)),
+    dibatalkan: () => setUlangan((n) => n + 1),
+    tersambung: () => setUlangan((n) => n + 1),
+  }), [id]);
 
   // Kembali ke detail sambil memuat ulang diam-diam (jumlah hadir dan status saya bisa berubah)
   const keDetail = (pesan: string | null = null) => {
@@ -51,8 +95,7 @@ export function MejaLive({ id }: { id: string }) {
   const ubahGabung = async (method: "POST" | "DELETE") => {
     setAksi({ mengirim: true, gagal: null, pesan: null });
     try {
-      const meja = await requestMeja(`/api/meja/${id}/join`, MejaDetail, { token: accessToken, method });
-      setMuat({ meja });
+      terima(await requestMeja(`/api/meja/${id}/join`, MejaDetail, { token: accessToken, method }));
       setAksi({ mengirim: false, gagal: null, pesan: method === "POST" ? "Kamu sudah gabung Meja ini." : "Gabung Meja dibatalkan." });
     } catch (e) {
       setAksi({ mengirim: false, gagal: pesanGagal(e), pesan: null });
@@ -62,7 +105,10 @@ export function MejaLive({ id }: { id: string }) {
   useEffect(() => {
     const controller = new AbortController();
     requestMeja(`/api/meja/${id}`, MejaDetail, { token: accessToken, signal: controller.signal })
-      .then((meja) => setMuat({ meja }))
+      .then((meja) => {
+        setMuat({ meja });
+        setSelisih(Date.parse(meja.jam.serverNow) - Date.now());
+      })
       .catch((e) => {
         if (!controller.signal.aborted) setMuat({ gagal: pesanGagal(e), tidakAda: e instanceof MejaApiError && e.code === "NOT_FOUND" });
       });
@@ -90,7 +136,14 @@ export function MejaLive({ id }: { id: string }) {
     }} />;
   }
   if (layar === "qr-host") {
-    return <QrHostLive mejaId={meja.id} topik={meja.topik} jumlahHadir={meja.jumlahHadir} accessToken={accessToken} onBack={() => keDetail()} />;
+    return <QrHostLive mejaId={meja.id} topik={meja.topik} jumlahHadir={meja.jumlahHadir} accessToken={accessToken}
+      onBack={() => (qrDariRundown ? setLayar("rundown") : keDetail())} />;
+  }
+  if (layar === "rundown") {
+    return <RundownLive meja={meja} accessToken={accessToken} selisih={selisih} onBack={() => keDetail()}
+      onQr={() => { setQrDariRundown(true); setLayar("qr-host"); }}
+      onJam={terimaJam}
+      onSegmen={(segmen) => perbarui((m) => denganSegmen(m, segmen))} />;
   }
   if (layar === "scan") {
     return <ScannerQrLive mejaId={meja.id} topik={meja.topik} accessToken={accessToken} onBack={() => keDetail()} onBerhasil={() => keDetail()} />;
@@ -98,7 +151,7 @@ export function MejaLive({ id }: { id: string }) {
   return (
     <TampilanMeja meja={meja} disimpan={disimpan} aksi={aksi}
       onEdit={() => { setDisimpan(false); setLayar("edit"); }}
-      onLayar={setLayar}
+      onLayar={(next) => { setQrDariRundown(false); setLayar(next); }}
       onGabung={() => void ubahGabung("POST")}
       onBatalGabung={() => void ubahGabung("DELETE")} />
   );
@@ -106,7 +159,7 @@ export function MejaLive({ id }: { id: string }) {
 
 type AksiKehadiran = {
   aksi: { mengirim: boolean; gagal: string | null; pesan: string | null };
-  onLayar: (layar: "scan" | "qr-host") => void;
+  onLayar: (layar: "scan" | "qr-host" | "rundown") => void;
   onGabung: () => void;
   onBatalGabung: () => void;
 };
@@ -218,14 +271,17 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                 <p className={styles.feedback}>Kamu adalah {meja.saya.isHost ? "Host" : "co-host"} Meja ini.</p>
                 {disimpan && <p className={styles.feedback} role="status">Perubahan Meja disimpan.</p>}
                 {meja.status === "terjadwal" && lokasi && <button type="button" className={styles.secondary} onClick={onEdit}>Edit Meja</button>}
-                <button type="button" className={styles.primary} onClick={() => onLayar("qr-host")}>QR kedatangan</button>
+                <button type="button" className={styles.primary} onClick={() => onLayar("rundown")}>Buka rundown Host</button>
+                <button type="button" className={styles.secondary} onClick={() => onLayar("qr-host")}>QR kedatangan</button>
               </>
             ) : meja.saya.checkinAt ? (
               <>
                 <p className={styles.feedback} role="status">
                   {meja.saya.pulangAt ? "Kamu sudah pulang duluan." : <><strong>Check-in berhasil.</strong> Kehadiranmu tercatat di Meja ini.</>}
                 </p>
-                {!meja.saya.pulangAt && <p>{sedangJalan ? "Meja sedang berlangsung." : "Menunggu Host memulai Meja."}</p>}
+                {!meja.saya.pulangAt && (sedangJalan
+                  ? <button type="button" className={styles.primary} onClick={() => onLayar("rundown")}>Masuk Meja Berlangsung</button>
+                  : <p>Menunggu Host memulai Meja.</p>)}
               </>
             ) : meja.saya.sudahGabung ? (
               <>

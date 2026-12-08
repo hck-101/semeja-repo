@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { ApiError, type ErrorCode } from "@/contracts/common";
 import { MejaRealtimeEvent } from "@/contracts/meja";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
 // Error dari API Meja: code + pesan dari server + detail per field (VALIDATION_FAILED)
@@ -47,19 +48,41 @@ export async function requestMeja<T>(
 }
 
 type EventMeja<T extends MejaRealtimeEvent["tipe"]> = Extract<MejaRealtimeEvent, { tipe: T }>;
+export type PenanganMeja = { [T in MejaRealtimeEvent["tipe"]]?: (event: EventMeja<T>) => void } & { tersambung?: () => void };
+type Langganan = { channel: RealtimeChannel; penangan: Set<PenanganMeja>; tutup?: ReturnType<typeof setTimeout> };
+const langganan = new Map<string, Langganan>();
 
-// Dengarkan satu jenis event Broadcast `meja:<id>` dari siarkanKeMeja; mengembalikan fungsi untuk berhenti
-export function dengarMeja<T extends MejaRealtimeEvent["tipe"]>(mejaId: string, tipe: T, onEvent: (event: EventMeja<T>) => void): () => void {
+// Satu channel `meja:<id>` dipakai bersama semua layar (supabase.channel() mengembalikan channel yang sama untuk nama yang sama)
+export function dengarMeja(mejaId: string, penangan: PenanganMeja): () => void {
   const klien = supabase;
   if (!klien) return () => {};
-  const channel = klien
-    .channel(`meja:${mejaId}`)
-    .on("broadcast", { event: tipe }, ({ payload }) => {
-      const hasil = MejaRealtimeEvent.safeParse(payload);
-      if (hasil.success && hasil.data.tipe === tipe) onEvent(hasil.data as EventMeja<T>);
-    })
-    .subscribe();
-  return () => void klien.removeChannel(channel);
+  let l = langganan.get(mejaId);
+  if (!l) {
+    const daftar = new Set<PenanganMeja>();
+    const channel = klien
+      .channel(`meja:${mejaId}`)
+      .on("broadcast", { event: "*" }, ({ payload }) => {
+        const hasil = MejaRealtimeEvent.safeParse(payload);
+        if (hasil.success) daftar.forEach((p) => (p[hasil.data.tipe] as ((e: MejaRealtimeEvent) => void) | undefined)?.(hasil.data));
+      })
+      // Setiap kali (ulang) tersambung, layar mengambil keadaan terbaru karena event saat terputus tidak dikirim ulang
+      .subscribe((status) => { if (status === "SUBSCRIBED") daftar.forEach((p) => p.tersambung?.()); });
+    l = { channel, penangan: daftar };
+    langganan.set(mejaId, l);
+  }
+  const aktif = l;
+  clearTimeout(aktif.tutup);
+  aktif.penangan.add(penangan);
+  return () => {
+    aktif.penangan.delete(penangan);
+    if (aktif.penangan.size > 0) return;
+    // Ditutup sedikit terlambat supaya pindah layar tidak membuka-tutup channel yang sama
+    aktif.tutup = setTimeout(() => {
+      if (aktif.penangan.size > 0) return;
+      langganan.delete(mejaId);
+      void klien.removeChannel(aktif.channel);
+    }, 1000);
+  };
 }
 
 // Pesan yang ditampilkan ke pengguna; pesan per field diutamakan karena lebih spesifik

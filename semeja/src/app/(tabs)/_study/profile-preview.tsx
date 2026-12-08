@@ -6,7 +6,7 @@ import { UbahProfilBody, ProfilSaya, Statistik } from "@/contracts/akun";
 import { AkunApiError, requestAkun, useDaftarMinat } from "@/lib/akun-client";
 import { supabase } from "@/lib/supabase";
 import { tanggalWib } from "@/lib/waktu-wib";
-import { useGrupPreview } from "../grup/_ui/grup-preview-store";
+import { DaftarDiblokirLive } from "../grup/_ui/moderasi-live";
 import { durasiBelajar } from "./preview-data";
 import { useStudyPreview } from "./study-preview";
 import styles from "./study.module.css";
@@ -210,7 +210,6 @@ function EditProfil({ profil, onSave, onCancel }: {
 }
 
 export function ProfilPreview() {
-  const { akunDiblokir, toggleBlokir } = useGrupPreview();
   const { profil, setProfil, accessToken } = useStudyPreview();
   const [range, setRange] = useState<Statistik["range"]>("week");
   const [editing, setEditing] = useState(false);
@@ -324,15 +323,7 @@ export function ProfilPreview() {
           </section>
           <section id="akun-diblokir" className="retro-panel" aria-labelledby="profile-blocked-title">
             <h2 className="panel-title" id="profile-blocked-title">Akun diblokir</h2>
-            <div className={styles.form}>
-              {!akunDiblokir.length && <p>Belum ada akun diblokir.</p>}
-              {akunDiblokir.map(item => (
-                <div className={styles.actions} key={item.id}>
-                  <p>@{item.username}</p>
-                  <button type="button" className={styles.secondary} onClick={() => toggleBlokir(item)}>Buka blokir</button>
-                </div>
-              ))}
-            </div>
+            <DaftarDiblokirLive className={styles.form} />
           </section>
           <button type="button" className={styles.secondary} onClick={async () => {
             setKeluarError("");

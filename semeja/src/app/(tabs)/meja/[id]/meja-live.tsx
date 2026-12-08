@@ -15,6 +15,7 @@ import type { RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
 import { EditorPresentasiLive, PenampilSegmenLive } from "../../_meja/challenge-live";
 import { EditorBedahDiskusiLive } from "../../_meja/editor-bedah-diskusi-live";
 import { EditorFlashcardQuizLive, FlashcardLive, QuizLive } from "../../_meja/flashcard-quiz-live";
+import { BlokirAkunLive, LaporkanLive } from "../../grup/_ui/moderasi-live";
 import { namaItemChallenge } from "../../_meja/challenge-preview-data";
 import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja as jam, formatTanggalMeja, jadwalFormMeja, labelAktivitas } from "../../_meja/jadwal-meja";
 import { useWaktuMeja } from "../../_meja/use-waktu-meja";
@@ -422,6 +423,18 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
             </div>
           </section>
           <PesertaLive meja={meja} onKeluarkan={onKeluarkan} />
+          {!kelola && (
+            <section className="retro-panel" aria-labelledby="judul-moderasi-meja">
+              <h2 id="judul-moderasi-meja" className="panel-title">Keamanan</h2>
+              <div className={styles.panelBody}>
+                <BlokirAkunLive profil={meja.host} />
+                {/* Laporan hanya untuk anggota Grup (ADR-0012) */}
+                {meja.keanggotaan.isAnggota && (
+                  <LaporkanLive grupId={meja.grup.id} target={{ targetJenis: "meja", targetId: meja.id, targetLabel: meja.topik }} />
+                )}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

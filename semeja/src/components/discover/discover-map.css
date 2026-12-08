@@ -706,6 +706,48 @@
   font-size: 11px;
 }
 
+/* Bagian "Sesuai minatmu": bentuk sama dengan kelompok Grup, judul teal supaya terbedakan dari Grup */
+.discover-map__recommendation {
+  margin-bottom: 14px;
+}
+
+.discover-map__recommendation-heading {
+  background: var(--map-teal);
+  cursor: default;
+}
+
+.discover-map__recommendation-heading::after {
+  content: none;
+}
+
+.discover-map__recommendation-body {
+  padding: 9px;
+}
+
+.discover-map__recommendation-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.discover-map__recommendation-note p {
+  margin: 0;
+}
+
+.discover-map__list-group-name {
+  overflow: hidden;
+  margin: 4px 0 0;
+  color: var(--map-muted);
+  font-size: 10px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .discover-map__view-tab:focus-visible,
 .discover-map__area-search:focus-within,
 .discover-map__load-more:focus-visible {

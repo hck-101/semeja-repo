@@ -18,7 +18,7 @@ import { supabaseAdmin } from "./supabase-admin";
 
 export type RakItemData = z.infer<typeof RakItem>;
 
-/** Bucket Supabase Storage untuk file Rak. Bucket privat: file hanya bisa dibuka lewat signed URL. */
+/** Bucket Supabase Storage untuk file Rak (dibuat migrasi 20261208190100-create-bucket-rak). Privat: file hanya bisa dibuka lewat signed URL. */
 export const RAK_BUCKET = "rak";
 /** Umur signed URL untuk membuka file (detik). Pendek supaya link yang tersebar cepat kedaluwarsa. */
 const UMUR_URL_DETIK = 60 * 60;

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { ProfilRingkas } from "@/contracts/akun";
@@ -13,6 +14,8 @@ import { dengarMeja, MejaApiError, pesanGagal, requestMeja } from "@/lib/meja-cl
 import type { RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
 import { EditorPresentasiLive, PenampilSegmenLive } from "../../_meja/challenge-live";
 import { EditorBedahDiskusiLive } from "../../_meja/editor-bedah-diskusi-live";
+import { EditorFlashcardQuizLive, FlashcardLive, QuizLive } from "../../_meja/flashcard-quiz-live";
+import { BlokirAkunLive, LaporkanLive } from "../../grup/_ui/moderasi-live";
 import { namaItemChallenge } from "../../_meja/challenge-preview-data";
 import { alasanKontenTerkunci, butuhTopikChallenge, formatJamMeja as jam, formatTanggalMeja, jadwalFormMeja, labelAktivitas } from "../../_meja/jadwal-meja";
 import { useWaktuMeja } from "../../_meja/use-waktu-meja";
@@ -66,6 +69,7 @@ const denganSegmen = (meja: MejaDetail, segmen: Segmen[]): MejaDetail => ({
 
 // Detail Meja dengan data sungguhan dari GET /api/meja/:id; Edit Meja lewat PATCH; rundown & kehadiran ikut realtime
 export function MejaLive({ id }: { id: string }) {
+  const router = useRouter();
   const { accessToken, profil } = useStudyPreview();
   const [muat, setMuat] = useState<Muat>(null);
   const [ulangan, setUlangan] = useState(0);
@@ -189,9 +193,15 @@ export function MejaLive({ id }: { id: string }) {
         return <EditorBedahDiskusiLive key={segmen.id} meja={meja} segmen={{ ...segmen, aktivitas }} accessToken={accessToken}
           onBack={kembali} onSimpan={tersimpan(aktivitas === "bedah_soal" ? "Soal Bedah soal disimpan." : "Pemantik Diskusi disimpan.")} />;
       }
+      if (aktivitas === "flashcard" || aktivitas === "quiz") {
+        return <EditorFlashcardQuizLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
+          onBack={kembali} onSimpan={tersimpan(aktivitas === "quiz" ? "Soal Quiz disimpan." : "Kartu Flashcard disimpan.")} />;
+      }
       return <EditorPresentasiLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
         onBack={kembali} onSimpan={tersimpan("Slide Presentasi disimpan.")} />;
     }
+    if (segmen?.aktivitas === "flashcard") return <FlashcardLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
+    if (segmen?.aktivitas === "quiz") return <QuizLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
     if (segmen) return <PenampilSegmenLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
   }
   if (layar === "edit") {
@@ -209,7 +219,10 @@ export function MejaLive({ id }: { id: string }) {
     return <RundownLive meja={meja} accessToken={accessToken} selisih={selisih} onBack={() => keDetail()}
       onQr={() => { setQrDariRundown(true); setLayar("qr-host"); }}
       onPenampil={(segmenId) => setLayarKonten({ segmenId, mode: "penampil" })}
-      onJam={terimaJam}
+      onJam={(hasil) => {
+        terimaJam(hasil);
+        if (hasil.jam.status === "selesai") router.push(`/meja/${id}/review`);
+      }}
       onSegmen={(segmen) => perbarui((m) => denganSegmen(m, segmen))}
       onPulang={(hasil) => {
         perbarui((m) => ({ ...m, saya: { ...m.saya, pulangAt: new Date(Date.now() + selisih).toISOString(), durasiDetik: hasil.durasiDetik } }));
@@ -315,10 +328,9 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                       {kelola && butuhTopikChallenge(segmen.aktivitas) && (
                         <StatusKonten meja={meja} segmen={segmen} waktu={waktu} onKonten={onKonten} />
                       )}
-                      {(kelola || meja.saya.checkinAt) && meja.status !== "dibatalkan" && segmen.jumlahKonten > 0 && memakaiPenampil(segmen.aktivitas)
-                        && (segmen.status === "berjalan" || segmen.status === "selesai") && (
+                      {(kelola || meja.saya.checkinAt) && meja.status !== "dibatalkan" && segmen.jumlahKonten > 0 && bukaKonten(segmen) && (
                           <button type="button" className={styles.primary} onClick={() => onKonten({ segmenId: segmen.id, mode: "penampil" })}>
-                            Buka penampil {labelAktivitas[segmen.aktivitas]}
+                            {memakaiPenampil(segmen.aktivitas) ? "Buka penampil" : "Buka"} {labelAktivitas[segmen.aktivitas]}
                           </button>
                       )}
                     </div>
@@ -346,7 +358,7 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
           )}
         </div>
 
-        <div className={styles.stack}>
+   <div className={styles.stack}>
           <section className="retro-panel" aria-labelledby="judul-kehadiran">
             <h2 id="judul-kehadiran" className="panel-title">Kehadiran</h2>
             <div className={styles.panelBody}>
@@ -355,6 +367,7 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                   <p className={styles.feedback}>{meja.status === "dibatalkan" ? "Meja ini dibatalkan." : "Sesi Meja sudah selesai."}</p>
                   {meja.status === "dibatalkan" && <p>{meja.alasanBatal ? `Alasan: ${meja.alasanBatal}` : "Dibatalkan tanpa alasan atau otomatis karena tidak ada check-in."}</p>}
                   {meja.saya.durasiDetik !== null && <p>Kamu belajar {formatDurasi(meja.saya.durasiDetik)} di Meja ini.</p>}
+                  {(kelola || meja.saya.sudahGabung) && <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>}
                 </>
               ) : dibekukan ? (
                 <p className={styles.feedback} role="status">
@@ -410,14 +423,34 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
             </div>
           </section>
           <PesertaLive meja={meja} onKeluarkan={onKeluarkan} />
+          {!kelola && (
+            <section className="retro-panel" aria-labelledby="judul-moderasi-meja">
+              <h2 id="judul-moderasi-meja" className="panel-title">Keamanan</h2>
+              <div className={styles.panelBody}>
+                <BlokirAkunLive profil={meja.host} />
+                {/* Laporan hanya untuk anggota Grup (ADR-0012) */}
+                {meja.keanggotaan.isAnggota && (
+                  <LaporkanLive grupId={meja.grup.id} target={{ targetJenis: "meja", targetId: meja.id, targetLabel: meja.topik }} />
+                )}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-// Aktivitas yang sudah punya editor dengan data sungguhan; Flashcard & Quiz belum, jadi tombolnya belum muncul
-const labelTombolEditor: Partial<Record<Segmen["aktivitas"], string>> = { presentasi: "slide", bedah_soal: "soal", diskusi: "pemantik" };
+// Aktivitas yang punya editor dengan data sungguhan
+const labelTombolEditor: Partial<Record<Segmen["aktivitas"], string>> = { presentasi: "slide", bedah_soal: "soal", diskusi: "pemantik", flashcard: "kartu", quiz: "soal" };
+
+// Tombol buka konten di rundown saat segmen berjalan/selesai (Quiz yang selesai = hasil)
+function bukaKonten(segmen: Segmen): boolean {
+  if (segmen.status === "berjalan" || segmen.status === "selesai") {
+    return memakaiPenampil(segmen.aktivitas) || segmen.aktivitas === "flashcard" || segmen.aktivitas === "quiz";
+  }
+  return false;
+}
 
 function StatusKonten({ meja, segmen, waktu, onKonten }: {
   meja: MejaDetail;

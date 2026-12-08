@@ -200,13 +200,64 @@ export function EditorSlide(props: Pick<EditorDaftarProps<SlideInput>, "awal" | 
     isi={(item, ubah) => <IsianPresentasi item={item} ubah={ubah} />} />;
 }
 
+type KartuChallengeInput = z.infer<typeof KartuInput>;
+type PropsEditor<T> = Pick<EditorDaftarProps<T>, "awal" | "sumberAwal" | "topik" | "terkunci" | "simpan">;
+
+/** Editor kartu Flashcard; dipakai versi contoh dan Meja asli (flashcard-quiz-live.tsx). */
+export function EditorKartu(props: PropsEditor<KartuChallengeInput>) {
+  return (
+    <EditorDaftar<KartuChallengeInput> {...props} aktivitas="flashcard"
+      kosong={{ depan: "", belakang: "" }} validasi={z.array(KartuInput).min(1).max(batasItem.flashcard)}
+      rapikan={item => ({ depan: item.depan.trim(), belakang: item.belakang.trim() })}
+      saran={topik => [
+        { depan: topik, belakang: "Jelaskan pengertian topik ini dengan kata-katamu sendiri." },
+        { depan: "Contoh penerapan", belakang: `Sebutkan satu contoh penerapan dari ${topik}.` },
+      ]}
+      isi={(item, ubah) => (
+        <div className={styles.duaKolom}>
+          <Teks label="Sisi depan" value={item.depan} batas={300} ubah={depan => ubah({ ...item, depan })} />
+          <Teks label="Sisi belakang" value={item.belakang} batas={500} ubah={belakang => ubah({ ...item, belakang })} />
+        </div>
+      )} />
+  );
+}
+
+/** Editor soal Quiz pilihan ganda; dipakai versi contoh dan Meja asli (flashcard-quiz-live.tsx). */
+export function EditorQuiz(props: PropsEditor<SoalInput>) {
+  const jawabanBenarId = useId();
+  return (
+    <EditorDaftar<SoalInput> {...props} aktivitas="quiz"
+      kosong={{ pertanyaan: "", pilihan: [], jawabanBenar: 0, pembahasan: null }} validasi={SimpanQuizBody.shape.soal}
+      rapikan={item => ({
+        pertanyaan: item.pertanyaan.trim(), pilihan: item.pilihan.map(opsi => opsi.trim()).filter(Boolean),
+        jawabanBenar: item.jawabanBenar, pembahasan: item.pembahasan?.trim() || null,
+      })}
+      saran={topik => drafQuizContoh.map((item, index) => index === 0
+        ? { ...item, pertanyaan: `Saat membahas ${topik}, apa tujuan pertanyaan lanjutan?` } : item)}
+      isi={(item, ubah) => (
+        <>
+          <Teks label="Pertanyaan" value={item.pertanyaan} batas={500} ubah={pertanyaan => ubah({ ...item, pertanyaan })} />
+          <Teks label="Pilihan, satu per baris" value={item.pilihan.join("\n")} batas={803} baris={4}
+            ubah={pilihan => ubah({ ...item, pilihan: pilihan.split("\n") })} />
+          <div className={review.field}>
+            <label htmlFor={jawabanBenarId}>Nomor jawaban benar</label>
+            <select id={jawabanBenarId} value={item.jawabanBenar} onChange={event => ubah({ ...item, jawabanBenar: Number(event.target.value) })}>
+              {[1, 2, 3, 4].map(nomor => <option key={nomor} value={nomor - 1}>{nomor}</option>)}
+            </select>
+          </div>
+          <Teks label="Pembahasan (opsional)" value={item.pembahasan ?? ""} batas={1000} opsional
+            ubah={pembahasan => ubah({ ...item, pembahasan })} />
+        </>
+      )} />
+  );
+}
+
 const kalimatJawabanContoh = "Jelaskan gagasan utama, dukung dengan satu contoh, lalu simpulkan.";
 
 export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; segmenId: string; onBack: () => void }) {
   const { semuaMeja, ubahMeja } = useMejaPreview();
   const waktu = useWaktuMeja();
   const judul = useRef<HTMLHeadingElement>(null);
-  const jawabanBenarId = useId();
   const meja = semuaMeja.find(item => item.detail.id === mejaId);
   const segmen = meja?.detail.segmen.find(item => item.id === segmenId);
 
@@ -238,46 +289,12 @@ export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; 
         <p>{topik} · Segmen {segmen.urutan}</p>
       </header>
       {aktivitas === "flashcard" && (
-        <EditorDaftar aktivitas={aktivitas} topik={topik} terkunci={terkunci}
+        <EditorKartu topik={topik} terkunci={terkunci}
           awal={konten?.aktivitas === "flashcard" ? konten.kartu : undefined} sumberAwal={konten?.sumber}
-          kosong={{ depan: "", belakang: "" }} validasi={z.array(KartuInput).min(1).max(batasItem.flashcard)}
-          rapikan={item => ({ depan: item.depan.trim(), belakang: item.belakang.trim() })}
-          saran={topik => [
-            { depan: topik, belakang: "Jelaskan pengertian topik ini dengan kata-katamu sendiri." },
-            { depan: "Contoh penerapan", belakang: `Sebutkan satu contoh penerapan dari ${topik}.` },
-          ]}
-          isi={(item, ubah) => (
-            <div className={styles.duaKolom}>
-              <Teks label="Sisi depan" value={item.depan} batas={300} ubah={depan => ubah({ ...item, depan })} />
-              <Teks label="Sisi belakang" value={item.belakang} batas={500} ubah={belakang => ubah({ ...item, belakang })} />
-            </div>
-          )}
           simpan={(kartu, sumber) => simpan({ aktivitas, kartu, sumber })} />
       )}
       {aktivitas === "quiz" && (
-        <EditorDaftar<SoalInput> aktivitas={aktivitas} topik={topik} terkunci={terkunci} awal={quiz?.soal} sumberAwal={quiz?.sumber}
-          kosong={{ pertanyaan: "", pilihan: [], jawabanBenar: 0, pembahasan: null }} validasi={SimpanQuizBody.shape.soal}
-          rapikan={item => ({
-            pertanyaan: item.pertanyaan.trim(), pilihan: item.pilihan.map(opsi => opsi.trim()).filter(Boolean),
-            jawabanBenar: item.jawabanBenar, pembahasan: item.pembahasan?.trim() || null,
-          })}
-          saran={topik => drafQuizContoh.map((item, index) => index === 0
-            ? { ...item, pertanyaan: `Saat membahas ${topik}, apa tujuan pertanyaan lanjutan?` } : item)}
-          isi={(item, ubah) => (
-            <>
-              <Teks label="Pertanyaan" value={item.pertanyaan} batas={500} ubah={pertanyaan => ubah({ ...item, pertanyaan })} />
-              <Teks label="Pilihan, satu per baris" value={item.pilihan.join("\n")} batas={803} baris={4}
-                ubah={pilihan => ubah({ ...item, pilihan: pilihan.split("\n") })} />
-              <div className={review.field}>
-                <label htmlFor={jawabanBenarId}>Nomor jawaban benar</label>
-                <select id={jawabanBenarId} value={item.jawabanBenar} onChange={event => ubah({ ...item, jawabanBenar: Number(event.target.value) })}>
-                  {[1, 2, 3, 4].map(nomor => <option key={nomor} value={nomor - 1}>{nomor}</option>)}
-                </select>
-              </div>
-              <Teks label="Pembahasan (opsional)" value={item.pembahasan ?? ""} batas={1000} opsional
-                ubah={pembahasan => ubah({ ...item, pembahasan })} />
-            </>
-          )}
+        <EditorQuiz topik={topik} terkunci={terkunci} awal={quiz?.soal} sumberAwal={quiz?.sumber}
           simpan={(soal, sumber) => simpan({ aktivitas, soal, sumber })} />
       )}
       {aktivitas === "presentasi" && (

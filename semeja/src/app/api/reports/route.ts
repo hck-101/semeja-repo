@@ -52,8 +52,8 @@ async function cariPenanggungJawab(grupId: string, jenis: string, targetId: stri
   const sql: Record<string, string> = {
     user: "select profile_id as id from grup_anggota where grup_id = :grupId and profile_id = :targetId",
     meja: "select host_id as id from meja where grup_id = :grupId and id = :targetId",
+    rak_item: "select uploader_id as id from rak_item where grup_id = :grupId and id = :targetId",
   };
-  // shortcut: tabel rak_item belum ada; tambahkan query-nya di sini setelah fitur Rak di-merge.
   if (!sql[jenis]) return null;
 
   const [baris] = await sequelize.query<{ id: string }>(sql[jenis], {

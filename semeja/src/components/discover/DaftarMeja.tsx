@@ -5,7 +5,9 @@ import type { useDaftarMinat } from "@/lib/akun-client";
 import { DiscoverHeader } from "./DiscoverHeader";
 import { DiscoverListView } from "./DiscoverListView";
 import { PenemuanToolbar } from "./PenemuanToolbar";
+import { RekomendasiMeja } from "./RekomendasiMeja";
 import { useDaftarMeja } from "./useDaftarMeja";
+import { useRekomendasiMeja } from "./useRekomendasiMeja";
 import type { FilterPenemuan } from "./useFilterPenemuan";
 
 /** Sama dengan batas `area` di DaftarQuery; lebih dari ini ditolak API. */
@@ -53,6 +55,11 @@ export function DaftarMeja({ accessToken, filter, minat, onViewChange }: Props) 
     area: filter.area,
     lokasi: filter.lokasiSaya,
   });
+  const rekomendasi = useRekomendasiMeja(accessToken, {
+    waktu: filter.waktu,
+    area: filter.area,
+    lokasi: filter.lokasiSaya,
+  });
 
   return (
     <div className="discover-map-shell">
@@ -62,6 +69,7 @@ export function DaftarMeja({ accessToken, filter, minat, onViewChange }: Props) 
       </PenemuanToolbar>
 
       <div className="discover-map__list-stage">
+        <RekomendasiMeja keadaan={rekomendasi.keadaan} onRetry={rekomendasi.muatUlang} />
         <DiscoverListView
           data={daftar.data}
           fetchState={daftar.status}

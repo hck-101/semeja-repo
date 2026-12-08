@@ -309,10 +309,13 @@
   background: #fbefd1;
   text-align: start;
   overflow-wrap: anywhere;
+}
+
+button.quizSegment {
   cursor: pointer;
 }
 
-.quizSegment:hover strong {
+button.quizSegment:hover strong {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }

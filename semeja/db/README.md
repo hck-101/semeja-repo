@@ -10,6 +10,8 @@ Database: Postgres di Supabase, diakses lewat Sequelize (ADR-0014).
 
 Butuh `DATABASE_URL_MIGRATE` (Session pooler, port 5432) di `.env`.
 
+**Data dummy demo** (`db/seeders/`): `npm run db:seed` membuat 12 akun, 12 tempat, 12 Grup, dan 15 Meja di Jakarta Selatan. `npm run db:seed:undo` menghapusnya lagi. Butuh `SEED_PASSWORD` di `.env`; login akun dummy dengan `<username>@seed.semeja.test`, misalnya `rina.putri@seed.semeja.test`. Jadwal Meja dihitung dari waktu seeder dijalankan, jadi jalankan `db:seed:undo` lalu `db:seed` lagi menjelang demo.
+
 ## Aturan
 
 1. **Satu file per fitur**, contoh `...-create-akun.cjs`, `...-create-grup.cjs`. Jangan ubah file migrasi yang sudah di-merge; buat file baru.

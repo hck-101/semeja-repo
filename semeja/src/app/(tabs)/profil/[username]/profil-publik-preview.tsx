@@ -5,16 +5,15 @@ import { useEffect, useState } from "react";
 import type { z } from "zod";
 import { ProfilPublik } from "@/contracts/akun";
 import { AkunApiError, requestAkun } from "@/lib/akun-client";
-import { BlokirAkun } from "../../grup/_ui/moderasi-actions";
-import { useGrupPreview } from "../../grup/_ui/grup-preview-store";
+import { BlokirAkunLive } from "../../grup/_ui/moderasi-live";
 import { useStudyPreview } from "../../_study/study-preview";
 import styles from "../../_study/study.module.css";
 
 export function ProfilPublikPreview({ username }: { username: string }) {
-  const { diblokir } = useGrupPreview();
   const { profil: saya, accessToken } = useStudyPreview();
   const [state, setState] = useState<{ profil?: z.infer<typeof ProfilPublik>; tidakTersedia?: boolean; gagal?: boolean }>({});
   const [ulangan, setUlangan] = useState(0);
+  const [diblokir, setDiblokir] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     requestAkun(`/api/users/${encodeURIComponent(username)}`, ProfilPublik, { token: accessToken, signal: controller.signal })
@@ -43,7 +42,7 @@ export function ProfilPublikPreview({ username }: { username: string }) {
       )}
     </div>
   );
-  if (diblokir.includes(profil.id)) {
+  if (diblokir) {
     return (
       <div className={styles.narrow}>
         <h1 className="page-title">Profil tidak tersedia</h1>
@@ -72,7 +71,7 @@ export function ProfilPublikPreview({ username }: { username: string }) {
               {profil.minat.map(item => <li key={item.id}>{item.nama}</li>)}
             </ul>
           )}
-          {saya.id !== profil.id && <div><BlokirAkun profil={profil} /></div>}
+          {saya.id !== profil.id && <div><BlokirAkunLive profil={profil} onDiblokir={() => setDiblokir(true)} /></div>}
         </div>
       </section>
       <div className={styles.actions}>

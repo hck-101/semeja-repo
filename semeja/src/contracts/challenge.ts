@@ -116,6 +116,29 @@ export const SimpanKontenBody = z.discriminatedUnion("aktivitas", [
 ]);
 export type SimpanKontenBody = z.infer<typeof SimpanKontenBody>;
 
+// ---------- Generate dengan AI (P1) ----------
+
+const TopikAi = z.string().trim().min(3).max(200);
+
+/** POST /api/segmen/:segmenId/konten/generate. `aktivitas` harus sama dengan aktivitas segmen. */
+export const GenerateKontenBody = z.discriminatedUnion("aktivitas", [
+  z.object({ aktivitas: z.literal("flashcard"), topik: TopikAi, jumlah: z.number().int().min(3).max(20).default(8) }),
+  z.object({ aktivitas: z.literal("quiz"), topik: TopikAi, jumlah: z.number().int().min(3).max(15).default(5) }),
+  z.object({ aktivitas: z.literal("presentasi"), topik: TopikAi, jumlahSlide: z.number().int().min(1).max(10).default(4) }),
+  z.object({
+    aktivitas: z.literal("bedah_soal"),
+    cara: z.discriminatedUnion("mode", [
+      z.object({ mode: z.literal("jawab"), soal: z.array(z.string().trim().min(1).max(1000)).min(1).max(10) }), // Host menulis soal, AI menjawab
+      z.object({ mode: z.literal("topik"), topik: TopikAi, jumlah: z.number().int().min(1).max(10).default(3) }), // AI menulis soal + jawaban
+    ]),
+  }),
+  z.object({ aktivitas: z.literal("diskusi"), topik: TopikAi, jumlah: z.number().int().min(3).max(10).default(5) }),
+]);
+export type GenerateKontenBody = z.infer<typeof GenerateKontenBody>;
+
+/** Hasil AI selalu DRAF (belum disimpan), sudah lolos SimpanKontenBody dengan sumber "ai". */
+export const GenerateKontenRespons = z.object({ draf: SimpanKontenBody });
+
 /** Bagian khusus tiap aktivitas di KontenSegmen. */
 export const IsiKonten = z.discriminatedUnion("aktivitas", [
   z.object({ aktivitas: z.literal("flashcard"), kartu: z.array(Kartu) }),

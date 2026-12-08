@@ -28,20 +28,24 @@ type AksiProps = {
   labelSimpan: string;
   pesanTersimpan: string;
   bisaTambah: boolean;
+  /** Mis. selama draf AI dibuat: isian akan diganti, jadi tambah/simpan ditahan dulu. */
+  nonaktif?: boolean;
   onTambah: () => void;
 };
 
-export function EditorAksi({ status, jumlah, labelTambah, labelSimpan, pesanTersimpan, bisaTambah, onTambah }: AksiProps) {
+export function EditorAksi({
+  status, jumlah, labelTambah, labelSimpan, pesanTersimpan, bisaTambah, nonaktif = false, onTambah,
+}: AksiProps) {
   const menyimpan = status.tahap === "menyimpan";
 
   return (
     <>
       <div className={styles.actions}>
-        <button type="button" className={styles.secondary} onClick={onTambah} disabled={!bisaTambah || menyimpan}>
+        <button type="button" className={styles.secondary} onClick={onTambah} disabled={!bisaTambah || menyimpan || nonaktif}>
           {labelTambah}
         </button>
         <p className={styles.jumlah}>{jumlah}</p>
-        <button type="submit" className={styles.primary} disabled={menyimpan}>
+        <button type="submit" className={styles.primary} disabled={menyimpan || nonaktif}>
           {menyimpan ? "Menyimpan…" : labelSimpan}
         </button>
       </div>

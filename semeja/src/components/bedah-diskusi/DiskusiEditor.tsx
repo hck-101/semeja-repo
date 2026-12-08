@@ -4,14 +4,18 @@ import type { FormEvent } from "react";
 import type { z } from "zod";
 import { BATAS_BEDAH_DISKUSI, SimpanDiskusiBody, type Pemantik, type PemantikInput } from "@/contracts/bedah-diskusi";
 import type { SumberKonten } from "@/contracts/enums";
-import { simpanKonten } from "./bedah-diskusi-api";
+import { mintaDrafDiskusi, simpanKonten } from "./bedah-diskusi-api";
 import { EditorAksi, TextareaBerhitung } from "./EditorBagian";
+import { PanelDrafAi } from "./PanelDrafAi";
+import { useDrafAi } from "./useDrafAi";
 import { useEditorKonten } from "./useEditorKonten";
 import styles from "./bedah-diskusi.module.css";
 
 type Props = {
   segmenId: string;
   accessToken: string;
+  /** Topik segmen (atau topik Meja), dipakai AI untuk membuat pemantik. */
+  topik: string;
   awal: Pemantik[];
   /** "ai" jika isi awal berasal dari draf generate; tetap "ai" walau sudah diedit. */
   sumber: z.infer<typeof SumberKonten> | null;
@@ -22,20 +26,22 @@ type Props = {
 
 const PEMANTIK_KOSONG: PemantikInput = { teks: "" };
 
-export function DiskusiEditor({ segmenId, accessToken, awal, sumber, terkunci, onTersimpan }: Props) {
+export function DiskusiEditor({ segmenId, accessToken, topik, awal, sumber, terkunci, onTersimpan }: Props) {
   const editor = useEditorKonten<PemantikInput>({
     awal: awal.map(({ teks }) => ({ teks })),
     kosong: PEMANTIK_KOSONG,
     batas: BATAS_BEDAH_DISKUSI.jumlahPemantik,
   });
+  const ai = useDrafAi(editor, sumber);
 
   if (terkunci) return <DiskusiTerkunci pemantik={awal} />;
 
   async function kirim(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (ai.sibuk) return;
     const body = SimpanDiskusiBody.safeParse({
       aktivitas: "diskusi",
-      sumber: sumber ?? "manual",
+      sumber: ai.sumber,
       pemantik: editor.isian.map(({ teks }) => ({ teks })),
     });
     if (!body.success) {
@@ -44,13 +50,19 @@ export function DiskusiEditor({ segmenId, accessToken, awal, sumber, terkunci, o
     }
     await editor.simpan(async () => {
       await simpanKonten(segmenId, body.data, accessToken);
+      ai.tersimpan();
       onTersimpan?.(body.data.pemantik);
     });
   }
 
+  const aksiAi = [
+    { label: "Buat pemantik dari topik", jalankan: () => void ai.minta(() => mintaDrafDiskusi(segmenId, topik, accessToken)) },
+  ];
+
   return (
     <form className={styles.form} onSubmit={kirim} noValidate>
-      <fieldset className={styles.daftar} disabled={editor.status.tahap === "menyimpan"}>
+      <PanelDrafAi topik={topik} aksi={aksiAi} ai={ai} />
+      <fieldset className={styles.daftar} disabled={editor.status.tahap === "menyimpan" || ai.sibuk}>
         {editor.isian.map((baris, index) => (
           <fieldset key={baris.kunci} className={`retro-panel ${styles.isian}`}>
             <legend className="panel-title">Pemantik {index + 1}</legend>
@@ -79,6 +91,7 @@ export function DiskusiEditor({ segmenId, accessToken, awal, sumber, terkunci, o
         labelSimpan="Simpan pemantik"
         pesanTersimpan="Pemantik tersimpan. Masih bisa diubah sampai Meja dimulai."
         bisaTambah={editor.bisaTambah}
+        nonaktif={ai.sibuk}
         onTambah={editor.tambah}
       />
     </form>

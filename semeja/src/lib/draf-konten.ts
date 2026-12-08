@@ -31,7 +31,9 @@ Format: {"item":[{"soal":"salin soal persis","jawaban":"..."}]}`;
       return `Buat ${body.cara.jumlah} soal latihan beserta jawaban dan pembahasan langkah demi langkah tentang "${body.cara.topik}".
 Format: {"item":[{"soal":"...","jawaban":"..."}]}`;
     case "diskusi":
+      // Tanpa kalimat bahasa ini, Gemini sering menulis pemantik berbahasa Inggris walau topiknya berbahasa Indonesia.
       return `Buat ${body.jumlah} pertanyaan pemantik diskusi terbuka (tidak bisa dijawab ya/tidak) tentang "${body.topik}".
+Tulis setiap pemantik dalam bahasa Indonesia yang santai dan mudah dipahami pelajar. Pakai bahasa Inggris hanya jika topiknya ditulis seluruhnya dalam bahasa Inggris.
 Format: {"pemantik":[{"teks":"..."}]}`;
   }
 }

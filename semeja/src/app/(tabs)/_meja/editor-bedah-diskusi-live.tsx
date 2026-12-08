@@ -24,10 +24,10 @@ export function EditorBedahDiskusiLive({ meja, segmen, accessToken, onBack, onSi
   if (hasil && "gagal" in hasil) {
     isi = <GagalKonten pesan={hasil.gagal} cobaLagi={() => muatUlang(n => n + 1)} />;
   } else if (hasil?.data.aktivitas === "bedah_soal") {
-    isi = <BedahSoalEditor key={segmen.id} segmenId={segmen.id} accessToken={accessToken}
+    isi = <BedahSoalEditor key={segmen.id} segmenId={segmen.id} accessToken={accessToken} topik={topik}
       awal={hasil.data.item} sumber={hasil.data.sumber} terkunci={terkunci} onTersimpan={onSimpan} />;
   } else if (hasil?.data.aktivitas === "diskusi") {
-    isi = <DiskusiEditor key={segmen.id} segmenId={segmen.id} accessToken={accessToken}
+    isi = <DiskusiEditor key={segmen.id} segmenId={segmen.id} accessToken={accessToken} topik={topik}
       awal={hasil.data.pemantik} sumber={hasil.data.sumber} terkunci={terkunci} onTersimpan={onSimpan} />;
   } else if (hasil) {
     isi = <GagalKonten pesan="Jenis konten segmen ini sudah berubah. Muat ulang untuk melihat isinya." cobaLagi={() => muatUlang(n => n + 1)} />;

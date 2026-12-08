@@ -142,6 +142,22 @@ fieldset.daftar {
   background: #f8cfb7;
 }
 
+/* Warna sama dengan panel AI Flashcard/Quiz (challenge.module.css .ai) supaya Host mengenali bagian AI. */
+.panelAi .body {
+  background: #decff1;
+}
+
+.aksiAi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.catatanAi {
+  color: #4b4458;
+  font-size: 0.75rem;
+}
+
 .nomor {
   justify-self: start;
   border: 2px solid var(--ink);

@@ -83,3 +83,30 @@ async function kabariPembatalan(meja: Meja, alasan: string | null, transaction: 
     console.error(`Notifikasi pembatalan Meja ${meja.id} gagal dikirim`, e);
   }
 }
+
+// ---------- Keluarkan peserta ----------
+
+// Hanya Host (sama seperti Batalkan Meja); Meja terkunci supaya tidak bentrok dengan aksi jam atau check-in
+export async function keluarkanPeserta(mejaId: string, profilId: string, userId: string): Promise<void> {
+  pastikanId(mejaId, "Meja tidak ditemukan");
+  pastikanId(profilId, "Peserta tidak ditemukan di Meja ini");
+  await sequelize.transaction(async (transaction) => {
+    const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
+    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang bisa mengeluarkan peserta");
+    requireMejaTerbuka(meja);
+    if (profilId === userId) throw new HttpError("FORBIDDEN", "Host tidak bisa mengeluarkan dirinya sendiri");
+    const keluar = await keluarkanDariMeja(meja, profilId, new Date(), transaction);
+    if (!keluar) throw new HttpError("NOT_FOUND", "Peserta tidak ditemukan di Meja ini");
+  });
+  await siarkanKeMeja(mejaId, { tipe: "dikeluarkan", profilId });
+}
+
+// Waktu peserta yang sedang hadir di Meja berjalan tetap disimpan sampai saat dikeluarkan; juga bisa dipakai pembekuan (Dev 2)
+export async function keluarkanDariMeja(meja: Meja, profilId: string, now: Date, transaction: Transaction): Promise<boolean> {
+  const peserta = await MejaPeserta.findOne({ where: { meja_id: meja.id, profile_id: profilId }, transaction, lock: transaction.LOCK.UPDATE });
+  if (!peserta) return false;
+  if (peserta.checkin_at && !peserta.pulang_at && SEDANG_JALAN.includes(meja.status)) await pulangkanPeserta(peserta, keStatusJam(meja), now, transaction);
+  await peserta.destroy({ transaction });
+  return true;
+}

@@ -10,7 +10,9 @@ export function hariIniWib() {
   return jadwalFormMeja(new Date().toISOString()).tanggal;
 }
 
-export type RencanaMejaPreview = Omit<BuatMejaBody, "segmen"> & {
+export type RencanaMejaPreview = Omit<BuatMejaBody, "segmen" | "patokanFotoPath"> & {
+  /** undefined = foto tidak diubah, null = foto dihapus, string = path foto baru di Storage */
+  patokanFotoPath?: string | null;
   segmen: SegmenDraft[];
   cohost: ProfilRingkas | null;
   tempat: Tempat;

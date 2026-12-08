@@ -40,7 +40,7 @@ function RingkasanSegmen({ label, segmen, realita }: { label: string; segmen?: S
 }
 
 // Rundown Meja sungguhan: Host menjalankan jam & segmen lewat API, peserta melihat jam dan waktunya (dihitung clock.ts)
-export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onJam, onSegmen, onPulang, onBatal }: Props) {
+export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenampil, onJam, onSegmen, onPulang, onBatal }: Props) {
   const [layar, setLayar] = useState<Layar>("utama");
   const [mengirim, setMengirim] = useState(false);
   const [error, setError] = useState<string | null>(null);

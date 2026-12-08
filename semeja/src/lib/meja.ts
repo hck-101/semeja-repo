@@ -19,6 +19,7 @@ import { sequelize } from "./db";
 import { ambilGrupDasar, ambilKeanggotaanSaya, pastikanId } from "./grup";
 import { ambilKeanggotaan } from "./izin-grup";
 import { requireHost } from "./izin-meja";
+import { cekPathPatokan, hapusFotoPatokan, urlFotoPatokan } from "./patokan-meja";
 import { cekMateriRak, daftarMateriMeja, gantiMateriMeja } from "./rak";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -30,6 +31,7 @@ const gagalIsian = (field: string, pesan: string) => new HttpError("VALIDATION_F
 export async function buatMeja(grupId: string, hostId: string, body: BuatMejaBody): Promise<string> {
   const mulai = cekMulai(body.mulaiRencana);
   await cekMateriRak(grupId, body.materiRakIds);
+  cekPathPatokan(body.patokanFotoPath, grupId, hostId);
   await cekTempat(grupId, body.tempatId);
   if (body.cohostId) await cekCohost(grupId, hostId, body.cohostId);
 
@@ -70,7 +72,8 @@ export async function ubahMeja(mejaId: string, userId: string, body: UbahMejaBod
   requireHost(awal, userId);
   // Cek yang butuh query dilakukan di luar transaksi supaya pool koneksi (maks. 3) tidak habis
   if (body.mulaiRencana) cekMulai(body.mulaiRencana);
-  if (body.materiRakIds) await cekMateriRak(awal.grup_id, body.materiRakIds);
+ if (body.materiRakIds) await cekMateriRak(awal.grup_id, body.materiRakIds);
+  if (body.patokanFotoPath !== awal.patokan_foto_path) cekPathPatokan(body.patokanFotoPath, awal.grup_id, userId);
   if (body.tempatId) await cekTempat(awal.grup_id, body.tempatId);
   if (body.cohostId) await cekCohost(awal.grup_id, awal.host_id, body.cohostId);
 
@@ -103,6 +106,7 @@ export async function ubahMeja(mejaId: string, userId: string, body: UbahMejaBod
       { transaction },
     );
   });
+  if (body.patokanFotoPath !== undefined && awal.patokan_foto_path && awal.patokan_foto_path !== body.patokanFotoPath) await hapusFotoPatokan(awal.patokan_foto_path);
 }
 
 // Segmen lama dengan aktivitas sama dipakai ulang (berurutan) supaya konten Challenge yang sudah disiapkan tidak ikut terhapus
@@ -203,6 +207,7 @@ export async function ambilMejaDetail(mejaId: string, userId: string): Promise<M
   const isCohost = meja.cohost_id === userId;
   const persis = konteks.visibilitas === "publik" || keanggotaan.isAnggota || Boolean(saya);
   const segmen = keDaftarSegmen(segmenBaris, meja.mulai_rencana, jumlahKonten);
+  const patokanFotoUrl = persis ? await urlFotoPatokan(meja.patokan_foto_path) : null;
   const mulaiTerakhir = Math.max(meja.jam_mulai_at?.getTime() ?? 0, ...segmenBaris.map((s) => s.mulai_at?.getTime() ?? 0));
 
   return {
@@ -221,7 +226,7 @@ export async function ambilMejaDetail(mejaId: string, userId: string): Promise<M
     host: keProfil(meja.host),
     cohost: meja.cohost ? keProfil(meja.cohost) : null,
     patokanTeks: persis ? meja.patokan_teks : null,
-    patokanFotoUrl: null, // upload foto patokan belum ada (sama seperti fotoUrl Grup)
+    patokanFotoUrl,
     suasana: meja.suasana,
     alasanBatal: meja.alasan_batal,
     segmen,

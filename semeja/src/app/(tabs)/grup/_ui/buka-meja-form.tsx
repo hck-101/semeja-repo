@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ProfilRingkas } from "@/contracts/akun";
 import { RakItemRingkas } from "@/contracts/grup";
 import { BuatMejaBody } from "@/contracts/meja";
+import { pesanGagal, unggahFotoPatokan } from "@/lib/meja-client";
 import type { Tempat } from "@/contracts/tempat";
 import { buatMejaPratinjau, hariIniWib, ubahMejaPratinjau, type RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
 import { formatJamMeja, formatTanggalMeja, jadwalFormMeja, labelAktivitas, MAKS_MENIT_RUNDOWN, totalMenitRundown, type SegmenDraft } from "../../_meja/jadwal-meja";
@@ -66,6 +67,11 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
     setLayar("form");
   }
 
+  // Mode sungguhan: foto langsung diunggah ke Storage saat dipilih, pesan gagal dari server diteruskan ke form patokan
+  const unggahFoto = accessToken
+    ? (file: File) => unggahFotoPatokan(grup.id, file, accessToken).catch((e: unknown) => { throw new Error(pesanGagal(e)); })
+    : undefined;
+
   async function simpan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mengirim) return;
@@ -100,7 +106,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
     setError("");
     setMengirim(true);
     const gagal = await onSimpan({
-      ...hasil.data, tempat, cohost, materi, patokanFotoUrl: patokan.fotoUrl,
+      ...hasil.data, tempat, cohost, materi, patokanFotoUrl: patokan.fotoUrl, patokanFotoPath: patokan.fotoPath,
       segmen: hasil.data.segmen.map((item, index) => ({ ...item, id: segmen[index].id, topik: segmen[index].topik ?? null })),
     });
     setMengirim(false);
@@ -132,7 +138,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
           {layar === "tempat" && (accessToken
             ? <CariTempat accessToken={accessToken} visibilitas={grup.visibilitas} terpilih={tempat} onPilih={(item) => { setTempat(item); keForm(); }} />
             : <PilihTempat visibilitas={grup.visibilitas} terpilih={tempat} onPilih={(item) => { setTempat(item); keForm(); }} />)}
-          {layar === "patokan" && <IsiPatokan patokan={patokan} bolehFoto={!accessToken} onSimpan={(item) => { setPatokan(item); keForm(); }} />}
+          {layar === "patokan" && <IsiPatokan patokan={patokan} unggah={unggahFoto} onSimpan={(item) => { setPatokan(item); keForm(); }} />}
           {layar === "cohost" && <PilihCohost anggota={anggota} cohost={cohost} onPilih={(item) => { setCohost(item); keForm(); }} />}
         </section>
       </div>

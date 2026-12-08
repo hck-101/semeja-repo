@@ -171,6 +171,16 @@ export const UbahMejaBody = z.object({
   .refine((b) => !b.segmen || b.segmen.every(topikChallengeTerisi), { message: "TOPIK_CHALLENGE_WAJIB", path: ["segmen"] });
 export type UbahMejaBody = z.infer<typeof UbahMejaBody>;
 
+/** Foto patokan: gambar JPG/PNG/WebP maks. 2 MB, disimpan di bucket privat Storage `patokan-meja`. */
+export const PATOKAN_MAKS_BYTE = 2 * 1024 * 1024;
+export const PATOKAN_TIPE = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** POST /api/groups/:id/meja/patokan-upload-url — signed upload URL; `path` lalu dikirim sebagai patokanFotoPath. */
+export const PatokanUploadBody = z.object({ mime: z.string().min(1), ukuran: z.number().int().positive() });
+export type PatokanUploadBody = z.infer<typeof PatokanUploadBody>;
+export const PatokanUploadRespons = z.object({ path: z.string(), token: z.string() });
+export type PatokanUploadRespons = z.infer<typeof PatokanUploadRespons>;
+
 export const BatalMejaBody = z.object({ alasan: z.string().max(200).optional() });
 
 /** POST /api/meja/:id/segmen — Host menambah satu segmen di akhir, boleh saat Meja berjalan. */

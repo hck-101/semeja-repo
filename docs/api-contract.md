@@ -394,6 +394,24 @@ Presentasi, Bedah soal, dan Diskusi punya `indeksTampil`. Host memanggil `POST /
 
 Batas edit dihitung dengan `kontenTerkunci(meja, now)` dari `challenge.ts`: terkunci jika status Meja bukan `terjadwal` atau `now >= mulaiRencana`.
 
+**Bedah soal & Diskusi (Dev 4).** Skema ada di `src/contracts/bedah-diskusi.ts`: `SimpanBedahSoalBody` dan `SimpanDiskusiBody` menjadi anggota union `SimpanKontenBody`; `KontenBedahSoal` dan `KontenDiskusi` menjadi bagian khusus aktivitas di `KontenSegmen`. Endpoint konten bersama memanggil fungsi di `src/lib/bedah-diskusi.ts`:
+
+| Fungsi | Dipakai di | Catatan |
+| --- | --- | --- |
+| `ambilBedahSoal(segmenId, "host" \| "peserta")` | GET konten | Untuk `"peserta"`, `jawaban` soal yang belum dibuka sudah `null` dari SQL |
+| `gantiBedahSoal(segmenId, item, transaction)` | PUT konten | Hapus lalu isi ulang; semua soal kembali tertutup |
+| `ambilPemantik(segmenId)` / `gantiPemantik(segmenId, pemantik, transaction)` | GET / PUT konten | Diskusi tidak punya isi rahasia |
+
+Cek Host, aktivitas segmen, dan `kontenTerkunci()` tetap dilakukan endpoint konten sebelum memanggil fungsi `ganti*`.
+
+```jsonc
+// POST /api/segmen/sg-7.../bedah-soal/bs-1.../buka   (Host/co-host, segmen sedang berjalan)
+{ "data": { "id": "bs-1...", "urutan": 1, "soal": "...", "jawaban": "...", "dibuka": true } }
+// lalu event "jawaban_dibuka" ke meja:<id> · 404 NOT_FOUND · 403 NOT_MEJA_HOST · 409 SEGMENT_NOT_RUNNING
+```
+
+Membuka soal yang sudah terbuka tetap 200 dan menyiarkan event lagi, jadi peserta yang tertinggal event pertama ikut melihat jawabannya.
+
 ### 12. Quiz saat berjalan (Dev 5)
 
 ```jsonc
@@ -430,6 +448,8 @@ Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POS
 ## Realtime
 
 Channel Supabase Realtime **Broadcast** `meja:<id>`. Route handler mengirim event **setelah** update database berhasil; klien tidak pernah mengirim event sendiri. Bentuk event = `MejaRealtimeEvent`.
+
+Kirim dengan `siarkanKeMeja(mejaId, event)` dari `src/lib/realtime.ts` (lewat REST, tanpa subscribe). Nama event Broadcast sama dengan `tipe`, jadi klien bisa mendengarkan satu jenis saja: `.on("broadcast", { event: "jawaban_dibuka" }, ...)`. Gagal kirim tidak membatalkan aksi; klien mengambil keadaan terbaru lewat GET saat tersambung ulang.
 
 ```jsonc
 { "tipe": "jam", "jam": { "status": "berlangsung", "segmenAktifId": "sg-4...", "...": "..." }, "segmen": [ ... ] }

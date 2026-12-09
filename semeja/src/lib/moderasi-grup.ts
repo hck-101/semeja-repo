@@ -143,7 +143,8 @@ type SetelahCommit = { hapusFile: string | null; mejaDibatalkan: string | null; 
  * - abaikan: hanya menutup laporan.
  * - hapus_konten: hapus item Rak, atau batalkan Meja yang masih terjadwal. Laporan terbuka lain
  *   atas konten yang sama ikut ditutup. Tidak berlaku untuk laporan terhadap anggota.
- * - bekukan: pembekuan 3 hari untuk penanggung jawab, dan keluarkan dia dari Meja Grup yang masih terjadwal.
+ * - bekukan: pembekuan 3 hari, keluarkan penanggung jawab dari Meja terjadwal dan tutup
+ *   laporan terbuka lain yang langsung menargetkan pengguna itu di Grup ini.
  * Pelapor mendapat notifikasi `laporan_ditangani`; yang dibekukan mendapat `dibekukan`.
  * @returns Pembekuan yang dibuat (aksi bekukan), selain itu null.
  * @throws 404 NOT_FOUND, 400 VALIDATION_FAILED (sudah ditangani / aksi tidak cocok), 409 MEJA_NOT_EDITABLE.
@@ -158,7 +159,8 @@ export async function tindakLaporan(
   const setelah: SetelahCommit = { hapusFile: null, mejaDibatalkan: null, mejaDikeluarkan: [] };
 
   const pembekuan = await sequelize.transaction(async (transaction) => {
-    // Kunci laporan supaya dua klik/tab Owner tidak menindak laporan yang sama dua kali.
+    // Urutkan tindakan per Grup sebelum mengunci laporan karena satu aksi bisa menutup beberapa laporan.
+    const grupNama = await ambilNamaGrup(grupId, transaction);
     const [laporan] = await sequelize.query<{ id: string; status: Status; target_jenis: BarisLaporan["target_jenis"]; target_id: string }>(
       "select id, status, target_jenis, target_id from laporan where id = $1 and grup_id = $2 for update",
       { bind: [laporanId, grupId], type: QueryTypes.SELECT, transaction },
@@ -167,8 +169,6 @@ export async function tindakLaporan(
     if (laporan.status === "selesai") {
       throw new HttpError("VALIDATION_FAILED", "Laporan ini sudah ditangani", { laporan: "Laporan ini sudah ditangani" });
     }
-    const grupNama = await ambilNamaGrup(grupId, transaction);
-
     let hasil: Pembekuan | null = null;
     let laporanDitutup = [laporan.id];
     if (body.aksi === "hapus_konten") {
@@ -177,6 +177,8 @@ export async function tindakLaporan(
       laporanDitutup = await idLaporanTerbukaTarget(grupId, laporan.target_jenis, laporan.target_id, transaction);
     } else if (body.aksi === "bekukan") {
       hasil = await bekukan(grupId, ownerId, grupNama, laporan, setelah, transaction);
+      const laporanAnggota = await idLaporanTerbukaTarget(grupId, "user", hasil.profil.id, transaction);
+      laporanDitutup = [laporan.id, ...laporanAnggota];
     }
 
     // Tutup laporan; pelapor diberi kabar tanpa menyebut tindakannya (identitas & hukuman tetap urusan Owner).
@@ -207,7 +209,7 @@ export async function tindakLaporan(
 const ALASAN_BATAL = "Dibatalkan oleh pemilik grup karena laporan anggota";
 
 async function ambilNamaGrup(grupId: string, transaction: Transaction): Promise<string> {
-  const [g] = await sequelize.query<{ nama: string }>("select nama from grup where id = $1", {
+  const [g] = await sequelize.query<{ nama: string }>("select nama from grup where id = $1 for no key update", {
     bind: [grupId],
     type: QueryTypes.SELECT,
     transaction,
@@ -217,7 +219,7 @@ async function ambilNamaGrup(grupId: string, transaction: Transaction): Promise<
 }
 
 /** Id laporan berstatus belum selesai untuk target yang sama di Grup ini (termasuk laporan yang sedang ditindak). */
-async function idLaporanTerbukaTarget(grupId: string, jenis: string, targetId: string, transaction: Transaction): Promise<string[]> {
+async function idLaporanTerbukaTarget(grupId: string, jenis: BarisLaporan["target_jenis"], targetId: string, transaction: Transaction): Promise<string[]> {
   const baris = await sequelize.query<{ id: string }>(
     `select id from laporan
       where grup_id = $1 and target_jenis = $2::target_laporan and target_id = $3 and status <> 'selesai'

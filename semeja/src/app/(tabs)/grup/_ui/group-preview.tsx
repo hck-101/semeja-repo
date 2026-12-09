@@ -399,16 +399,19 @@ function GagalMuatGrup({ pesan, ulang }: { pesan: string; ulang: () => void }) {
   </div>;
 }
 
-/** Panel di detail Grup tersimpan. Permintaan, undangan, dan moderasi hanya untuk Owner. */
-type PanelTersimpan = "meja" | "anggota" | "rak" | "leaderboard" | "permintaan" | "undangan" | "moderasi";
-
 /** Tab yang terlihat oleh semua anggota; panel khusus Owner dibuka dari Panel Owner. */
-const panelAnggotaTersimpan: { id: PanelTersimpan; label: string }[] = [
+const panelAnggotaTersimpan: { id: Panel; label: string }[] = [
   { id: "meja", label: "Meja" },
   { id: "anggota", label: "Anggota" },
   { id: "rak", label: "Rak" },
   { id: "leaderboard", label: "Papan peringkat" },
 ];
+
+function pilihPanelTersimpan(panel: string | null, isOwner: boolean, privat: boolean): Panel {
+  if (panel === "permintaan" && isOwner && privat) return panel;
+  if ((panel === "moderasi" || panel === "undangan") && isOwner) return panel;
+  return panelAnggotaTersimpan.find(item => item.id === panel)?.id ?? "meja";
+}
 
 /**
  * Detail Grup dari database (`/grup?grup=<id>`), tersambung ke API Grup:
@@ -419,10 +422,10 @@ const panelAnggotaTersimpan: { id: PanelTersimpan; label: string }[] = [
  */
 function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
   const { accessToken, profil } = useStudyPreview();
+  const params = useSearchParams();
   const [hasil, setHasil] = useState<{ detail: GrupDetail } | { gagal: string }>();
   const [ulangan, setUlangan] = useState(0);
-  const [layar, setLayar] = useState<"detail" | "minta" | "edit">("detail");
-  const [panel, setPanel] = useState<PanelTersimpan>("meja");
+  const layar = params.get("layar");
   const [status, setStatus] = useState(baru ? "Grup berhasil dibuat." : "");
   const [error, setError] = useState("");
   const [proses, setProses] = useState(false);
@@ -439,6 +442,20 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
   }, [id, accessToken, ulangan]);
 
   const muatUlang = () => setUlangan(n => n + 1);
+
+  function setPanel(panel: Panel) {
+    const tujuan = new URLSearchParams(params.toString());
+    tujuan.set("panel", panel);
+    tujuan.delete("statusLaporan");
+    window.history.replaceState(null, "", `?${tujuan}`);
+  }
+
+  function setLayar(layar: "detail" | "minta" | "edit") {
+    const tujuan = new URLSearchParams(window.location.search);
+    if (layar === "detail") tujuan.delete("layar");
+    else tujuan.set("layar", layar);
+    window.history.replaceState(null, "", `?${tujuan}`);
+  }
 
   /** Jalankan satu aksi API dari tombol: kunci tombol, tampilkan pesan sukses atau error. */
   async function jalankan(aksi: () => Promise<void>, pesanSukses: string) {
@@ -465,6 +482,8 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
 
   const { detail } = hasil;
   const isOwner = detail.saya.peran === "owner";
+  const privat = detail.visibilitas === "privat";
+  const panel = pilihPanelTersimpan(params.get("panel"), isOwner, privat);
   // Pembekuan berakhir otomatis saat waktunya lewat (api-contract bagian 13); `waktu` berdetak tiap saat.
   const dibekukanSampai = pembekuanSaya(undefined, waktu, detail.saya.dibekukanSampai);
 
@@ -480,7 +499,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
   }
 
   // Layar minta gabung: hanya untuk Grup privat yang belum diikuti.
-  if (layar === "minta" && !detail.saya.isAnggota && !detail.saya.permintaanPending) {
+  if (layar === "minta" && privat && !detail.saya.isAnggota && !detail.saya.permintaanPending) {
     return <FormPermintaan group={detail} onBack={() => setLayar("detail")} onSend={async pesan => {
       await kirimPermintaan(id, pesan, { token: accessToken });
       setHasil({ detail: { ...detail, saya: { ...detail.saya, permintaanPending: true } } });
@@ -511,7 +530,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
             {panel === "anggota" && <AnggotaPanelApi grupId={id} isOwner={isOwner} onBerubah={muatUlang} />}
             {panel === "rak" && <RakPanelApi grupId={id} isOwner={isOwner} />}
             {panel === "leaderboard" && <LeaderboardPanelApi grupId={id} />}
-            {isOwner && panel === "permintaan" && <PermintaanPanelApi grupId={id} onBerubah={muatUlang} />}
+            {panel === "permintaan" && <PermintaanPanelApi grupId={id} onBerubah={muatUlang} />}
             {isOwner && panel === "moderasi" && <ModerasiPanelApi grupId={id} />}
             {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} onOpen={() => {}} />}
           </div>
@@ -532,7 +551,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
                 <h2 id="grup-owner-title" className="panel-title">Panel pemilik</h2>
                 <div className={styles.panelBody}>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "anggota"} onClick={() => setPanel("anggota")}>Anggota</button>
-                  <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => setPanel("permintaan")}>Permintaan bergabung</button>
+                  {privat && <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => setPanel("permintaan")}>Permintaan bergabung</button>}
                   <button className={styles.secondary} type="button" aria-pressed={panel === "undangan"} onClick={() => setPanel("undangan")}>Undang teman</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "moderasi"} onClick={() => setPanel("moderasi")}>Laporan & pembekuan</button>
                   <button className={styles.secondary} type="button" onClick={() => { setStatus(""); setLayar("edit"); }}>Pengaturan grup</button>
@@ -595,6 +614,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
   const { detail } = group;
   const [confirmLeave, setConfirmLeave] = useState(false);
   const isOwner = detail.saya.peran === "owner";
+  const privat = detail.visibilitas === "privat";
   const pending = group.permintaan.filter(item => item.status === "pending").length;
   const reports = group.laporan.filter(item => item.status !== "selesai").length;
   const waktu = useWaktuMeja();
@@ -618,7 +638,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
             {panel === "rak" && <RakPanel group={group} onUpdate={onUpdate} />}
             {panel === "leaderboard" && <LeaderboardPanel group={group} />}
             {panel === "anggota" && <AnggotaPanel group={group} onUpdate={onUpdate} />}
-            {isOwner && panel === "permintaan" && <PermintaanPanel group={group} onUpdate={onUpdate} />}
+            {isOwner && privat && panel === "permintaan" && <PermintaanPanel group={group} onUpdate={onUpdate} />}
             {isOwner && panel === "moderasi" && <ModerasiPanel group={group} onUpdate={onUpdate} />}
             {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} onOpen={onBack} />}
           </div>
@@ -636,7 +656,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
               <section className="retro-panel" aria-labelledby="grup-owner-title">
                 <h2 id="grup-owner-title" className="panel-title">Panel pemilik</h2>
                 <div className={styles.panelBody}>
-                  <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => onPanel("permintaan")}>Permintaan bergabung ({pending})</button>
+                  {privat && <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => onPanel("permintaan")}>Permintaan bergabung ({pending})</button>}
                   <button className={styles.secondary} type="button" aria-pressed={panel === "moderasi"} onClick={() => onPanel("moderasi")}>Moderasi ({reports})</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "undangan"} onClick={() => onPanel("undangan")}>Undang teman</button>
                   <button className={styles.secondary} type="button" onClick={onEdit}>Pengaturan grup</button>

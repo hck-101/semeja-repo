@@ -22,6 +22,10 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [hapusId, setHapusId] = useState<string | null>(null);
+  const waktu = useWaktuMeja();
+  const anggotaDibekukan = new Set(owner
+    ? group.pembekuan.filter(item => Date.parse(item.sampai) > waktu).map(item => item.profil.id)
+    : []);
 
   function tambah(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,13 +87,16 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
                     ) : profil.nama}
                   </h3>
                   <p>@{profil.username} · {peran === "owner" ? "Pemilik" : "Anggota"}</p>
+                  {anggotaDibekukan.has(profil.id) && <span className={styles.frozenBadge}>Sedang dibekukan</span>}
                 </div>
               </div>
-              <p>{bolehBukaMeja ? "Dapat membuka Meja" : "Belum memiliki izin untuk membuka Meja"}</p>
+              <p>{anggotaDibekukan.has(profil.id) ? "Akses Meja ditangguhkan" : bolehBukaMeja ? "Dapat membuka Meja" : "Belum memiliki izin untuk membuka Meja"}</p>
               <div className={`${styles.actions} ${styles.memberActions}`} role="group" aria-label={`Tindakan untuk ${profil.nama}`}>
-                <LaporkanTarget grupId={group.detail.id} target={{
-                  targetJenis: "user", targetId: profil.id, targetLabel: profil.nama, penanggungJawab: profil,
-                }} />
+                {!owner && peran !== "owner" && profil.id !== akunContoh.id && (
+                  <LaporkanTarget grupId={group.detail.id} target={{
+                    targetJenis: "user", targetId: profil.id, targetLabel: profil.nama, penanggungJawab: profil,
+                  }} />
+                )}
                 {owner && peran !== "owner" && (
                   hapusId === profil.id ? (
                     <div className={`${styles.actions} ${styles.memberConfirmation}`}>
@@ -175,8 +182,11 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
   const waktu = useWaktuMeja();
   const [konfirmasi, setKonfirmasi] = useState<{ id: string; aksi: Tindakan } | null>(null);
   const [status, setStatus] = useState("");
+  const [lihatSelesai, setLihatSelesai] = useState(false);
   const grupId = group.detail.id;
   const pembekuanAktif = group.pembekuan.filter(item => Date.parse(item.sampai) > waktu);
+  const laporanTerlihat = group.laporan.filter(item => (item.status === "selesai") === lihatSelesai)
+    .sort((a, b) => b.dibuatAt.localeCompare(a.dibuatAt));
 
   function mejaLaporan(item: LaporanUntukOwner) {
     if (item.targetJenis !== "meja") return undefined;
@@ -212,7 +222,12 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
     }
     onUpdate(current => ({
       ...current,
-      laporan: current.laporan.map(item => item.id === laporan.id ? { ...item, tindakan: aksi, status: "selesai" } : item),
+      laporan: current.laporan.map(item => {
+        const penggunaSama = aksi === "bekukan" && item.targetJenis === "user" && item.targetId === pembekuan.profil.id;
+        return item.status !== "selesai" && (item.id === laporan.id || penggunaSama)
+          ? { ...item, tindakan: aksi, status: "selesai" }
+          : item;
+      }),
       rak: aksi === "hapus_konten" && laporan.targetJenis === "rak_item" ? current.rak.filter(item => item.id !== laporan.targetId) : current.rak,
       pembekuan: aksi === "bekukan"
         ? [...current.pembekuan.filter(item => item.profil.id !== pembekuan.profil.id), pembekuan]
@@ -227,9 +242,13 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
       <section className="retro-panel" aria-labelledby="grup-laporan-title">
         <h2 id="grup-laporan-title" className="panel-title">Laporan Grup</h2>
         <div className={styles.panelBody}>
+          <div className={styles.segmented} role="group" aria-label="Status laporan">
+            <button type="button" aria-pressed={!lihatSelesai} onClick={() => { setLihatSelesai(false); setKonfirmasi(null); }}>Perlu ditinjau</button>
+            <button type="button" aria-pressed={lihatSelesai} onClick={() => { setLihatSelesai(true); setKonfirmasi(null); }}>Selesai</button>
+          </div>
           {status && <p role="status" className={styles.feedback}>{status}</p>}
-          {!group.laporan.length && <p>Belum ada laporan.</p>}
-          {[...group.laporan].sort((a, b) => Number(a.status === "selesai") - Number(b.status === "selesai") || b.dibuatAt.localeCompare(a.dibuatAt)).map(item => (
+          {!laporanTerlihat.length && <p>{lihatSelesai ? "Belum ada laporan yang selesai." : "Tidak ada laporan yang perlu ditinjau."}</p>}
+          {laporanTerlihat.map(item => (
             <article key={item.id} className={styles.entry}>
               <h3>{item.targetLabel}</h3>
               <p>{labelAlasan[item.alasan]} · Pelapor @{item.pelapor.username}</p>

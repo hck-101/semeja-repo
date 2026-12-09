@@ -3,6 +3,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Username } from "@/contracts/akun";
 import { formatDurasi } from "@/contracts/clock";
@@ -15,6 +16,7 @@ import {
   type AnggotaGrup, type LaporanGrup, type LeaderboardGrup, type MejaGrupData, type PembekuanGrup, type PermintaanGabung, type RakItemGrup,
 } from "@/lib/grup-client";
 import { formatJamMeja, formatTanggalMeja, labelAktivitas } from "../../_meja/jadwal-meja";
+import { useWaktuMeja } from "../../_meja/use-waktu-meja";
 import { useStudyPreview } from "../../_study/study-preview";
 import { formatPembekuan } from "./grup-preview-store";
 import { MateriPreview, tipeMateri, ukuranMateri } from "./materi-preview";
@@ -35,12 +37,14 @@ type Muat<T> = { data: T } | { gagal: string } | undefined;
 export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string; isOwner: boolean; onBerubah: () => void }) {
   const { accessToken, profil: saya } = useStudyPreview();
   const [hasil, setHasil] = useState<Muat<AnggotaGrup[]>>();
+  const [pembekuan, setPembekuan] = useState<Muat<PembekuanGrup[]>>();
   const [ulangan, setUlangan] = useState(0);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   // Id anggota yang sedang menunggu konfirmasi "keluarkan", dan id yang sedang diproses (tombol dikunci).
   const [hapusId, setHapusId] = useState<string | null>(null);
   const [prosesId, setProsesId] = useState<string | null>(null);
+  const waktu = useWaktuMeja();
 
   // Muat ulang daftar setiap kali Grup berganti atau tombol "Coba lagi" ditekan.
   useEffect(() => {
@@ -50,6 +54,21 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
       .catch(err => { if (!controller.signal.aborted) setHasil({ gagal: pesanGagalGrup(err) }); });
     return () => controller.abort();
   }, [grupId, accessToken, ulangan]);
+
+  useEffect(() => {
+    if (!isOwner) return;
+    const controller = new AbortController();
+    daftarPembekuanGrup(grupId, { token: accessToken, signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setPembekuan({ data }); })
+      .catch(err => { if (!controller.signal.aborted) setPembekuan({ gagal: pesanGagalGrup(err) }); });
+    return () => controller.abort();
+  }, [grupId, accessToken, isOwner, ulangan]);
+
+  const anggotaDibekukan = new Set(
+    isOwner && pembekuan && "data" in pembekuan
+      ? pembekuan.data.filter(item => Date.parse(item.sampai) > waktu).map(item => item.profil.id)
+      : [],
+  );
 
   /** Ganti satu baris anggota di state lokal dengan versi terbaru dari server. */
   function gantiAnggota(baru: AnggotaGrup) {
@@ -130,6 +149,12 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
         )}
         {error && <p role="alert" className={styles.error}>{error}</p>}
         {status && <p role="status" className={styles.feedback}>{status}</p>}
+        {isOwner && pembekuan && "gagal" in pembekuan && (
+          <div className={styles.actions}>
+            <p role="alert" className={styles.error}>Status pembekuan belum dimuat. {pembekuan.gagal}</p>
+            <button type="button" className={styles.secondary} onClick={() => { setPembekuan(undefined); setUlangan(n => n + 1); }}>Muat ulang status pembekuan</button>
+          </div>
+        )}
 
         {/* Daftar anggota */}
         {!hasil && <p role="status">Memuat anggota…</p>}
@@ -144,6 +169,7 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
             {hasil.data.map(item => {
               const { profil, peran, bolehBukaMeja } = item;
               const sibuk = prosesId === profil.id;
+              const dibekukan = anggotaDibekukan.has(profil.id);
               return (
                 <li key={profil.id} className={styles.entry}>
                   <div className={styles.entryHeader}>
@@ -153,11 +179,12 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
                         <Link className={styles.profileLink} href={profil.id === saya.id ? "/profil" : `/profil/${profil.username}`}>{profil.nama}</Link>
                       </h3>
                       <p>@{profil.username} · {peran === "owner" ? "Pemilik" : "Anggota"}</p>
+                      {dibekukan && <span className={styles.frozenBadge}>Sedang dibekukan</span>}
                     </div>
                   </div>
-                  <p>{bolehBukaMeja ? "Dapat membuka Meja" : "Belum memiliki izin untuk membuka Meja"}</p>
+                  <p>{dibekukan ? "Akses Meja ditangguhkan" : bolehBukaMeja ? "Dapat membuka Meja" : "Belum memiliki izin untuk membuka Meja"}</p>
                   <div className={`${styles.actions} ${styles.memberActions}`} role="group" aria-label={`Tindakan untuk ${profil.nama}`}>
-                    {peran !== "owner" && profil.id !== saya.id && (
+                    {!isOwner && peran !== "owner" && profil.id !== saya.id && (
                       <LaporkanLive grupId={grupId} target={{ targetJenis: "user", targetId: profil.id, targetLabel: profil.nama }} />
                     )}
                     {isOwner && peran !== "owner" && (
@@ -623,8 +650,7 @@ type HalamanLaporan = { data: LaporanGrup[]; nextCursor: string | null };
  */
 export function ModerasiPanelApi({ grupId }: { grupId: string }) {
   const { accessToken } = useStudyPreview();
-  // "baru" = perlu ditinjau; "selesai" = riwayat tindakan.
-  const [tab, setTab] = useState<"baru" | "selesai">("baru");
+  const tab = useSearchParams().get("statusLaporan") === "selesai" ? "selesai" : "baru";
   const [laporan, setLaporan] = useState<{ tab: "baru" | "selesai"; muat: Muat<HalamanLaporan> }>();
   const [pembekuan, setPembekuan] = useState<Muat<PembekuanGrup[]>>();
   const [ulangan, setUlangan] = useState(0);
@@ -655,6 +681,14 @@ export function ModerasiPanelApi({ grupId }: { grupId: string }) {
   // Data tab lama tidak ditampilkan sebagai isi tab baru selama memuat.
   const muat = laporan?.tab === tab ? laporan.muat : undefined;
 
+  function setTab(statusLaporan: "baru" | "selesai") {
+    const tujuan = new URLSearchParams(window.location.search);
+    if (statusLaporan === "baru") tujuan.delete("statusLaporan");
+    else tujuan.set("statusLaporan", statusLaporan);
+    setKonfirmasi(null);
+    window.history.replaceState(null, "", `?${tujuan}`);
+  }
+
   /** Tambahkan halaman berikutnya ke daftar laporan tab ini. */
   async function muatLagi(cursor: string) {
     setMemuatLagi(true);
@@ -679,6 +713,7 @@ export function ModerasiPanelApi({ grupId }: { grupId: string }) {
     try {
       const hasil = await tindakLaporanGrup(grupId, item.id, aksi, { token: accessToken });
       setKonfirmasi(null);
+      setLaporan(undefined);
       setStatus(hasil
         ? `@${hasil.profil.username} dibekukan sampai ${formatPembekuan.format(new Date(hasil.sampai))} WIB.`
         : aksi === "abaikan" ? "Laporan diabaikan." : "Konten dihapus dan laporan ditutup.");
@@ -713,8 +748,8 @@ export function ModerasiPanelApi({ grupId }: { grupId: string }) {
         <h2 id="grup-laporan-api-title" className="panel-title">Laporan Grup</h2>
         <div className={styles.panelBody}>
           <div className={styles.segmented} role="group" aria-label="Status laporan">
-            <button type="button" aria-pressed={tab === "baru"} onClick={() => { setTab("baru"); setKonfirmasi(null); }}>Perlu ditinjau</button>
-            <button type="button" aria-pressed={tab === "selesai"} onClick={() => { setTab("selesai"); setKonfirmasi(null); }}>Selesai</button>
+            <button type="button" aria-pressed={tab === "baru"} onClick={() => setTab("baru")}>Perlu ditinjau</button>
+            <button type="button" aria-pressed={tab === "selesai"} onClick={() => setTab("selesai")}>Selesai</button>
           </div>
           {status && <p role="status" className={styles.feedback}>{status}</p>}
           {error && <p role="alert" className={styles.error}>{error}</p>}
@@ -731,6 +766,7 @@ export function ModerasiPanelApi({ grupId }: { grupId: string }) {
           )}
           {muat && "data" in muat && muat.data.data.map(item => {
             const proses = prosesId === item.id;
+            const sibuk = prosesId !== null || memuatLagi;
             return (
               <article key={item.id} className={styles.entry}>
                 <h3>{item.targetLabel}</h3>
@@ -744,25 +780,25 @@ export function ModerasiPanelApi({ grupId }: { grupId: string }) {
                         ? `Bekukan @${item.penanggungJawab.username} selama ${PEMBEKUAN_HARI} hari di grup ini? Ia juga dikeluarkan dari Meja yang belum dimulai.`
                         : item.targetJenis === "meja" ? "Batalkan Meja yang dilaporkan? Peserta akan diberi kabar." : "Hapus materi ini dari Rak grup?"}</p>
                       <div className={styles.actions}>
-                        <button type="button" className={styles.danger} disabled={proses} onClick={() => tindak(item, konfirmasi.aksi)}>
+                        <button type="button" className={styles.danger} disabled={sibuk} onClick={() => tindak(item, konfirmasi.aksi)}>
                           {proses ? "Memproses…" : "Konfirmasi tindakan"}
                         </button>
-                        <button type="button" className={styles.secondary} disabled={proses} onClick={() => setKonfirmasi(null)}>Batal</button>
+                        <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => setKonfirmasi(null)}>Batal</button>
                       </div>
                     </>
                   ) : (
                     /* Pilihan tindakan; hapus konten hanya untuk laporan Meja / item Rak */
                     <div className={styles.actions}>
-                      <button type="button" className={styles.secondary} disabled={proses} onClick={() => tindak(item, "abaikan")}>
+                      <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => tindak(item, "abaikan")}>
                         {proses ? "Memproses…" : "Abaikan"}
                       </button>
                       {item.targetJenis !== "user" && (
-                        <button type="button" className={styles.secondary} disabled={proses}
+                        <button type="button" className={styles.secondary} disabled={sibuk}
                           onClick={() => setKonfirmasi({ id: item.id, aksi: "hapus_konten" })}>
                           {item.targetJenis === "meja" ? "Batalkan Meja" : "Hapus materi"}
                         </button>
                       )}
-                      <button type="button" className={styles.danger} disabled={proses}
+                      <button type="button" className={styles.danger} disabled={sibuk}
                         onClick={() => setKonfirmasi({ id: item.id, aksi: "bekukan" })}>Bekukan {PEMBEKUAN_HARI} hari</button>
                     </div>
                   )}
@@ -770,7 +806,7 @@ export function ModerasiPanelApi({ grupId }: { grupId: string }) {
             );
           })}
           {muat && "data" in muat && muat.data.nextCursor && (
-            <button type="button" className={styles.secondary} disabled={memuatLagi} onClick={() => muat.data.nextCursor && muatLagi(muat.data.nextCursor)}>
+            <button type="button" className={styles.secondary} disabled={memuatLagi || prosesId !== null} onClick={() => muat.data.nextCursor && muatLagi(muat.data.nextCursor)}>
               {memuatLagi ? "Memuat…" : "Muat laporan lainnya"}
             </button>
           )}
@@ -788,7 +824,7 @@ export function ModerasiPanelApi({ grupId }: { grupId: string }) {
             <article key={item.id} className={styles.entry}>
               <h3>{item.profil.nama}</h3>
               <p>@{item.profil.username} · sampai {formatPembekuan.format(new Date(item.sampai))} WIB</p>
-              <button type="button" className={styles.secondary} disabled={prosesId === item.id} onClick={() => cabut(item)}>
+              <button type="button" className={styles.secondary} disabled={prosesId !== null || memuatLagi} onClick={() => cabut(item)}>
                 {prosesId === item.id ? "Memproses…" : "Cabut pembekuan"}
               </button>
             </article>

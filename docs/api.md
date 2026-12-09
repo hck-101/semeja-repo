@@ -109,7 +109,7 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 | DELETE | `/api/blocks/:userId` | — | Buka blokir | P0 |
 | POST | `/api/reports` | `grupId, targetJenis: user\|meja\|rak_item, targetId, alasan, detail?` | Anggota Grup; laporan baru berstatus `baru`, notifikasi ke Owner. Target harus milik/di dalam Grup itu. Melaporkan Owner → 422 `CANNOT_REPORT_OWNER` | P0 |
 | GET | `/api/groups/:id/reports` | `status, cursor` | Hanya Owner Grup | P1 |
-| POST | `/api/groups/:id/reports/:reportId/action` | `aksi: abaikan\|hapus_konten\|bekukan, catatan?` | Hanya Owner. `hapus_konten`: hapus item Rak / batalkan Meja. `bekukan`: buat `grup_pembekuan` 3 hari untuk pengguna terlapor (atau pembuat konten) dan keluarkan dari Meja Grup yang akan datang. Menutup laporan | P1 |
+| POST | `/api/groups/:id/reports/:reportId/action` | `aksi: abaikan\|hapus_konten\|bekukan, catatan?` | Hanya Owner. `hapus_konten`: hapus item Rak / batalkan Meja. `bekukan`: buat `grup_pembekuan` 3 hari, keluarkan pengguna dari Meja Grup yang akan datang, dan tutup semua laporan terbuka yang langsung menargetkan pengguna tersebut di Grup ini. Laporan yang dipilih ikut ditutup | P1 |
 | GET | `/api/groups/:id/pembekuan` | — | Hanya Owner; pembekuan yang masih aktif | P1 |
 | DELETE | `/api/groups/:id/pembekuan/:userId` | — | Hanya Owner; batalkan pembekuan lebih awal | P1 |
 | POST | `/api/ai/rundown` | `mapel, topik, durasiMenit, suasana?` | Saran segmen (aktivitas · durasi · catatan) untuk diedit Host | P2 |

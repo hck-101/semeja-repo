@@ -523,12 +523,14 @@ Hanya peserta yang sudah check-in yang muncul di skor. Soal yang tidak dijawab d
 
 // POST /api/groups/g-12.../reports/lp-9.../action   (hanya Owner)
 { "aksi": "bekukan", "catatan": "Peringatan pertama" }
-// 200 → laporan "selesai"; Pembekuan dibuat:
+// 200 → laporan dan semua laporan terbuka terhadap anggota yang sama di Grup ini menjadi "selesai"; Pembekuan dibuat:
 { "data": { "id": "bk-1...", "profil": { "id": "c3d4...", "username": "budi", "nama": "Budi" },
   "sampai": "2026-12-16T05:00:00.000Z", "laporanId": "lp-9...", "dibuatAt": "2026-12-13T05:00:00.000Z" } }
 ```
 
-Laporan tersimpan untuk Owner Grup. Pengiriman notifikasi `laporan_baru` mengikuti aturan penerima di bagian Notifikasi.
+Laporan tersimpan untuk Owner Grup. Notifikasi `laporan_baru` membuka panel Laporan & pembekuan Grup, dengan aturan penerima di bagian Notifikasi.
+
+Aksi `bekukan` menutup laporan yang dipilih dan semua laporan terbuka bertarget `user` terhadap anggota tersebut di Grup yang sama. Laporan yang ditutup tetap tersedia di riwayat `selesai`.
 
 Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POST /api/meja/:id/join`, `/checkin`, dan `POST /api/groups/:id/meja` di Grup itu menjawab 403 `FROZEN_IN_GROUP` sampai waktu `sampai`. Ia juga dikeluarkan dari Meja Grup itu yang masih terjadwal. Pembekuan berakhir otomatis (tidak perlu cron: cukup cek `sampai > now()`). Pembekuan dicek per (Grup, pengguna), bukan dari keanggotaan, jadi keluar dari Grup lalu masuk lagi lewat Meja Grup publik tidak menghapusnya.
 

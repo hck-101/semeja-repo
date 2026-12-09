@@ -1,17 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Pixelify_Sans } from "next/font/google";
+import { Nunito_Sans } from "next/font/google";
 import { SesiAkunProvider } from "./akun-session";
 import "./globals.css";
 
-const pixelify = Pixelify_Sans({
-  variable: "--font-pixelify",
-  subsets: ["latin"],
-});
-
-const plexMono = IBM_Plex_Mono({
+const nunito = Nunito_Sans({
   variable: "--font-plex-mono",
   subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -20,13 +16,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#231e34",
+  themeColor: "#fbf4e4",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${pixelify.variable} ${plexMono.variable}`}>
+    <html lang="id" className={nunito.variable}>
       <body><SesiAkunProvider>{children}</SesiAkunProvider></body>
     </html>
   );

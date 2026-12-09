@@ -30,8 +30,8 @@
   gap: 0.75rem;
   padding: 0.75rem;
   border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 #080713;
-  background: var(--foreground);
+  box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--paper);
   color: var(--ink);
   text-decoration: none;
   transition: transform 150ms ease-out, box-shadow 150ms ease-out;
@@ -43,7 +43,7 @@
 
 .notifikasi-item:hover {
   transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 #080713;
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .notifikasi-item:focus-visible {
@@ -56,14 +56,14 @@
   place-items: center;
   inline-size: 2.5rem;
   block-size: 2.5rem;
-  border: 1px solid #21192c33;
+  border: 1px solid #2a214033;
   border-radius: 6px;
 }
 
-.notifikasi-item__ikon--teal { background: #bfe8e1; }
-.notifikasi-item__ikon--oranye { background: #ffd2b0; }
-.notifikasi-item__ikon--ungu { background: #d9cbf2; }
-.notifikasi-item__ikon--merah { background: #f3c4cb; }
+.notifikasi-item__ikon--teal { background: var(--teal-soft); }
+.notifikasi-item__ikon--oranye { background: var(--orange-soft); }
+.notifikasi-item__ikon--ungu { background: var(--lilac-soft); }
+.notifikasi-item__ikon--merah { background: var(--danger-soft); }
 
 .notifikasi-item__teks {
   display: grid;
@@ -78,7 +78,7 @@
 }
 
 .notifikasi-item__penanda {
-  color: #b4530f;
+  color: var(--orange-ink);
 }
 
 .notifikasi-item__isi {
@@ -120,8 +120,8 @@
   margin: 0;
   padding: 1rem;
   border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 #080713;
-  background: var(--foreground);
+  box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--paper);
   color: var(--ink);
   font-size: 0.875rem;
 }
@@ -167,7 +167,7 @@
 
 .notifikasi-galat {
   margin: 0;
-  color: #ffb4b4;
+  color: var(--danger-ink);
   font-size: 0.875rem;
 }
 
@@ -180,7 +180,7 @@
   margin-inline-start: auto;
   border: 2px solid var(--line);
   border-radius: 6px;
-  background: var(--foreground);
+  background: var(--paper);
   color: var(--ink);
 }
 

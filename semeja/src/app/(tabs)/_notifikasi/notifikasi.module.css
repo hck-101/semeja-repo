@@ -6,7 +6,7 @@
   min-block-size: 2rem;
   margin-inline-start: auto;
   border: 1px solid var(--line);
-  background: #36294f;
+  background: var(--surface);
   color: var(--foreground);
 }
 
@@ -54,7 +54,7 @@
 
 .page { gap: 1rem; }
 .page h1 { margin-block-end: 0.3rem; }
-.page header p { margin: 0; color: #dfd2ef; font-size: 0.8125rem; }
+.page header p { margin: 0; color: var(--text-muted); font-size: 0.8125rem; }
 
 .toolbar,
 .filters {
@@ -69,7 +69,7 @@
   min-block-size: 2.5rem;
   border: 2px solid var(--line);
   padding: 0.4rem 0.6rem;
-  background: var(--foreground);
+  background: var(--paper);
   color: var(--ink);
   font-size: 0.75rem;
   font-weight: 700;
@@ -87,13 +87,13 @@
   align-items: center;
   gap: 0.65rem;
   border: 2px solid var(--line);
-  background: var(--foreground);
+  background: var(--paper);
   color: var(--ink);
   padding: 0.7rem;
-  box-shadow: 3px 3px #080713;
+  box-shadow: 3px 3px var(--shadow);
 }
 
-.row:hover { background: #e2d4ef; }
+.row:hover { background: var(--lilac-soft); }
 
 .icon {
   display: grid;
@@ -101,12 +101,12 @@
   inline-size: 1.85rem;
   block-size: 1.85rem;
   border: 1px solid var(--line);
-  background: #d8c8ee;
+  background: var(--lilac-soft);
   font-weight: 700;
 }
 
 .icon[data-jenis="meja_baru"] { background: var(--teal); }
-.icon[data-jenis="meja_batal"] { background: #f8ceb4; }
+.icon[data-jenis="meja_batal"] { background: var(--orange-soft); }
 
 .info { gap: 0.2rem; overflow-wrap: anywhere; }
 .info strong { font-size: 0.875rem; }

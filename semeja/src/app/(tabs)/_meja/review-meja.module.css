@@ -342,7 +342,7 @@ button.quizSegment:hover strong {
 
 .historyRow:hover { background: #e5d8f0; }
 
-.historyInfo { display: grid; gap: 0.25rem; }
+.historyInfo { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
 .historyInfo small { font-size: 0.6875rem; }
 
 .historyIcon {

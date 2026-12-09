@@ -16,7 +16,7 @@ import type { LokasiMeja } from "@/contracts/tempat";
 import { Meja, type MejaPeserta, MejaSegmen } from "@/models/meja";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
-import { ambilGrupDasar, ambilKeanggotaanSaya, pastikanId } from "./grup";
+import { ambilGrupDasar, ambilKeanggotaanSaya, kirimNotifikasiGrup, pastikanId } from "./grup";
 import { ambilKeanggotaan, sedangDibekukan } from "./izin-grup";
 import { requireHost } from "./izin-meja";
 import { cekPathPatokan, hapusFotoPatokan, urlFotoPatokan } from "./patokan-meja";
@@ -58,8 +58,34 @@ export async function buatMeja(grupId: string, hostId: string, body: BuatMejaBod
     );
     // Materi Meja dari Rak (US-25); id sudah dicek cekMateriRak di atas
     await gantiMateriMeja(meja.id, body.materiRakIds, transaction);
+    await kabariMejaBaru(meja, transaction);
     return meja.id;
   });
+}
+
+// US-19: semua anggota Grup dikabari Meja baru. Host tidak ikut dikirimi, begitu juga anggota yang saling memblokir
+// dengannya (aktorId). Lewat savepoint kirimNotifikasiGrup, jadi Meja tetap tersimpan walau notifikasi gagal.
+async function kabariMejaBaru(meja: Meja, transaction: Transaction) {
+  const anggota = await sequelize.query<{ profile_id: string; grup_nama: string }>(
+    `select ga.profile_id, g.nama as grup_nama
+     from grup_anggota ga
+     join grup g on g.id = ga.grup_id
+     where ga.grup_id = $1`,
+    { bind: [meja.grup_id], type: QueryTypes.SELECT, transaction },
+  );
+  if (anggota.length === 0) return;
+
+  await kirimNotifikasiGrup(
+    {
+      penerimaIds: anggota.map((a) => a.profile_id),
+      aktorId: meja.host_id,
+      notifikasi: {
+        jenis: "meja_baru",
+        data: { mejaId: meja.id, grupNama: anggota[0].grup_nama, topik: meja.topik, mulaiRencana: meja.mulai_rencana.toISOString() },
+      },
+    },
+    transaction,
+  );
 }
 
 // ---------- Ubah Meja ----------

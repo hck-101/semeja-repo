@@ -688,8 +688,9 @@ function GrupDariUrl() {
 
 function IsiGrup() {
   const { mejaTerbit, terbitkanMeja } = useMejaPreview();
-  const { groups, setGroups, gabungGrup } = useGrupPreview();
+  const { groups: grupContoh, setGroups, gabungGrup } = useGrupPreview();
   const { accessToken } = useStudyPreview();
+  const groups = accessToken ? [] : grupContoh;
   const router = useRouter();
   const waktu = useWaktuMeja();
   const [view, setView] = useState<View>({ layar: "daftar" });
@@ -711,7 +712,6 @@ function IsiGrup() {
     setStatus("Kamu sudah bergabung dengan grup contoh.");
   }
 
-  // Kode contoh membuka grup contoh; kode lain dikirim ke API lalu pindah ke detail Grup aslinya.
   async function joinCode(kode: string): Promise<string | null> {
     const found = groups.find(item => item.kodeContoh === kode);
     if (found) {

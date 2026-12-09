@@ -3,6 +3,7 @@ import { ProfilRingkas } from "./akun";
 import { Timestamp } from "./common";
 
 export const KAPASITAS_LIGA = 20;
+export const NAMA_TINGKAT_LIGA = ["Bronze", "Silver", "Gold"] as const;
 
 const BarisLiga = z.object({
   peringkat: z.number().int().positive(),
@@ -17,7 +18,7 @@ export const LigaMingguan = z.object({
   berakhirAt: Timestamp,
   diukurAt: Timestamp,
   kelompok: z.object({
-    tingkat: z.number().int().positive(),
+    tingkat: z.number().int().min(1).max(NAMA_TINGKAT_LIGA.length),
     jumlahPeserta: z.number().int().min(1).max(KAPASITAS_LIGA),
     kuotaNaik: z.number().int().nonnegative(),
     kuotaTurun: z.number().int().nonnegative(),

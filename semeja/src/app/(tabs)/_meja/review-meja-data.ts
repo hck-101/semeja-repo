@@ -5,7 +5,7 @@ import type { MejaContoh } from "./meja-contoh";
 import { skorQuiz } from "./quiz-meja-data";
 
 export const profilPesertaDemo: ProfilRingkas = {
-  id: "70000000-0000-4000-8000-000000000001", nama: "Peserta demo", username: "peserta-demo",
+  id: "70000000-0000-4000-8000-000000000001", nama: "Peserta simulasi", username: "peserta-demo",
 };
 
 export function buatReviewContoh(sesi: MejaContoh, profil: ProfilRingkas, sebagaiPesertaDemo: boolean): ReviewMeja | null {

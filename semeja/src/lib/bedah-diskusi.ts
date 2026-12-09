@@ -105,7 +105,7 @@ export async function bukaJawaban(segmenId: string, itemId: string, userId: stri
 
   if (!item) throw new HttpError("NOT_FOUND", "Soal tidak ditemukan di segmen ini.");
   if (userId !== item.host_id && userId !== item.cohost_id) {
-    throw new HttpError("NOT_MEJA_HOST", "Hanya Host atau co-host yang dapat membuka jawaban.");
+    throw new HttpError("NOT_MEJA_HOST", "Hanya pemandu atau pendamping pemandu yang dapat membuka jawaban.");
   }
   if (item.aktivitas !== "bedah_soal") throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini bukan Bedah soal.");
   if (item.segmen_status !== "berjalan") {

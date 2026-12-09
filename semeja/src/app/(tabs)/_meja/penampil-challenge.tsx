@@ -38,18 +38,18 @@ export function PenampilChallenge({ konten, tampilan, topik, host, bolehKendalik
 
   return (
     <div className={rundown.page} data-aksen="challenge">
-      <TombolNavigasi onClick={onBack}>Kembali ke rundown</TombolNavigasi>
+      <TombolNavigasi onClick={onBack}>Kembali ke susunan kegiatan</TombolNavigasi>
       <header className={rundown.header}>
         <h1 className="page-title" ref={judul} tabIndex={-1}>{labelAktivitas[aktivitas]}</h1>
         <p className={rundown.subtitle}>{topik}</p>
       </header>
       <div className={`${styles.layout}${host && slide?.catatanPembicara ? ` ${styles.denganCatatan}` : ""}`}>
-        <section className="retro-panel" aria-label="Konten Challenge yang sedang ditampilkan">
+        <section className="retro-panel" aria-label="Konten tantangan yang sedang ditampilkan">
           <h2 className="panel-title">{labelAktivitas[aktivitas]} berlangsung</h2>
           <div className={styles.body}>
             <div className={styles.info}>
               <strong>{labelPosisi}</strong>
-              <span>{bolehKendalikan ? "Mengendalikan tampilan" : host ? "Layar Host" : "Mengikuti Host"}</span>
+              <span>{bolehKendalikan ? "Mengendalikan tampilan" : host ? "Layar pemandu" : "Mengikuti pemandu"}</span>
             </div>
             <article className={styles.layar} aria-live="polite" aria-label={labelPosisi}>
               {slide && (
@@ -63,7 +63,7 @@ export function PenampilChallenge({ konten, tampilan, topik, host, bolehKendalik
                   <h3>{bedah.soal}</h3>
                   {dibuka ? (
                     <div className={styles.jawaban}><strong>Jawaban</strong><p>{bedah.jawaban}</p></div>
-                  ) : <p className={styles.hint}>Jawaban muncul setelah dibuka oleh Host/co-host.</p>}
+                  ) : <p className={styles.hint}>Jawaban muncul setelah dibuka oleh pemandu atau pendamping pemandu.</p>}
                 </>
               )}
               {pemantik && <h3>{pemantik.teks}</h3>}

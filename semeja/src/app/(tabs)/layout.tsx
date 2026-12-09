@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { NotifikasiBell } from "@/components/notifikasi/NotifikasiBell";
 import { ThemeToggle } from "@/components/tema/ThemeToggle";
 import { TabNavigation } from "./tab-navigation";
@@ -19,8 +20,10 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
               </a>
               <div className="app-navigation">
                 <header className="app-header">
-                  <span className="brand-mark" aria-hidden="true">S</span>
-                  <span className="brand-name">Semeja</span>
+                  <Link href="/" className="brand-link" aria-label="Semeja, halaman timer">
+                    <span className="brand-mark" aria-hidden="true">S</span>
+                    <span className="brand-name">Semeja</span>
+                  </Link>
                   <NotifikasiBell />
                   {/* Tombol gelap/terang di kanan lonceng notifikasi */}
                   <ThemeToggle />

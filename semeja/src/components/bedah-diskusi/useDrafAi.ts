@@ -10,8 +10,8 @@ type Editor<T extends object> = ReturnType<typeof useEditorKonten<T>>;
 type Cadangan<T> = { isian: Isian<T>[]; sumber: Sumber };
 
 /**
- * Draf AI untuk editor Bedah soal dan Diskusi. Draf langsung mengisi form tetapi belum tersimpan;
- * isi sebelum draf AI pertama disimpan supaya Host bisa membuang draf tanpa kehilangan tulisannya.
+ * Draf otomatis untuk editor Bedah soal dan Diskusi. Draf langsung mengisi form tetapi belum tersimpan;
+ * isi sebelum draf otomatis pertama disimpan supaya Host bisa membuang draf tanpa kehilangan tulisannya.
  */
 export function useDrafAi<T extends object>(editor: Editor<T>, sumberAwal: Sumber | null) {
   const [sumber, setSumber] = useState<Sumber>(sumberAwal ?? "manual");
@@ -25,12 +25,12 @@ export function useDrafAi<T extends object>(editor: Editor<T>, sumberAwal: Sumbe
     setError("");
     try {
       const draf = await buatDraf();
-      // Draf kedua tidak menimpa cadangan: "Buang draf AI" selalu kembali ke tulisan Host sendiri.
+      // Draf kedua tidak menimpa cadangan: "Buang draf otomatis" selalu kembali ke tulisan Host sendiri.
       setCadangan((lama) => lama ?? { isian: editor.isian, sumber });
       editor.gantiSemua(draf);
       setSumber("ai");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Draf AI belum berhasil dibuat. Coba lagi atau tulis manual.");
+      setError(e instanceof Error ? e.message : "Draf otomatis belum berhasil dibuat. Coba lagi atau tulis secara manual.");
     } finally {
       setSibuk(false);
     }

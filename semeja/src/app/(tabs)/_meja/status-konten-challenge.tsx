@@ -14,7 +14,7 @@ export function StatusKontenChallenge({ meja, segmen, waktu, onOpen }: {
   const terkunci = alasanKontenTerkunci(meja, segmen.status, waktu);
   const siap = segmen.jumlahKonten > 0;
   const nama = namaItemChallenge[segmen.aktivitas];
-  const aksi = terkunci ? "Lihat konten" : siap ? "Edit konten" : "Buat konten";
+  const aksi = terkunci ? "Lihat konten" : siap ? "Ubah konten" : "Buat konten";
   return (
     <div className={styles.tahap}>
       <strong className={styles.status} data-state={terkunci ? "terkunci" : siap ? "siap" : "kosong"}>

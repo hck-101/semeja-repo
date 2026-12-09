@@ -105,7 +105,7 @@ export function PetaPreview() {
       <DiscoverHeader view={view} fetchState="success" totalMeja={jumlah} onViewChange={setView} />
       <div className={styles.toolbar}>
         <label className={`discover-map__filter-control ${styles.areaControl}`}>
-          <span className="discover-map__sr-only">Filter area Meja</span>
+          <span className="discover-map__sr-only">Saring area Meja</span>
           <select className="discover-map__select" value={area} onChange={(event) => ubahArea(event.target.value)}>
             <option value="">Semua area</option>
             {areaContoh.map((nama) => <option key={nama}>{nama}</option>)}
@@ -130,7 +130,7 @@ export function PetaPreview() {
             </>
           )}
           {sekitar && <p role="status">Dalam radius {radiusSekitarMeter / 1000} km dari {sekitar.contoh ? "lokasi contoh" : "lokasi Anda"}.</p>}
-          <button type="button" className={styles.reset} onClick={resetFilter}>Hapus filter</button>
+          <button type="button" className={styles.reset} onClick={resetFilter}>Hapus pilihan penyaringan</button>
         </div>
       )}
 

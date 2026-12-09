@@ -36,7 +36,7 @@ export function teksNotifikasi(notifikasi: DataNotifikasi): TeksNotifikasi {
         };
       }
       return {
-        judul: "Meja dibatalkan Host",
+        judul: "Meja dibatalkan oleh pemandu",
         isi: data.alasan ? `${data.topik} · ${data.alasan}` : `${data.topik} · ${data.grupNama}`,
         tautan: `/meja/${data.mejaId}`,
       };

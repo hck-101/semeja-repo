@@ -28,7 +28,7 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
     const form = event.currentTarget;
     const username = Username.safeParse(String(new FormData(form).get("username") ?? "").trim());
     if (!username.success) {
-      setError("Isi username 3–20 karakter dengan huruf kecil, angka, titik, atau garis bawah.");
+      setError("Isi nama pengguna 3–20 karakter dengan huruf kecil, angka, titik, atau garis bawah.");
       return;
     }
     if (group.anggota.some(item => item.profil.username === username.data)) {
@@ -61,7 +61,7 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
       <div className={styles.panelBody}>
         {owner && (
           <form className={styles.inlineForm} method="post" onSubmit={tambah}>
-            <label className={styles.field}>Tambah lewat username
+            <label className={styles.field}>Tambah dengan nama pengguna
               <input name="username" placeholder="contoh: alya" autoCapitalize="none" required maxLength={20} />
             </label>
             <button type="submit" className={styles.primary}>Tambah anggota</button>
@@ -82,7 +82,7 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
                       <Link className={styles.profileLink} href={`/profil/${profil.username}`}>{profil.nama}</Link>
                     ) : profil.nama}
                   </h3>
-                  <p>@{profil.username} · {peran === "owner" ? "Owner" : "Anggota"}</p>
+                  <p>@{profil.username} · {peran === "owner" ? "Pemilik" : "Anggota"}</p>
                 </div>
               </div>
               <p>{bolehBukaMeja ? "Dapat membuka Meja" : "Belum memiliki izin untuk membuka Meja"}</p>
@@ -107,8 +107,8 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
                               ? { ...item, bolehBukaMeja: !item.bolehBukaMeja }
                               : item),
                           }));
-                          setStatus(bolehBukaMeja ? "Izin Host dicabut." : "Izin Host diberikan.");
-                        }}>{bolehBukaMeja ? "Cabut izin Host" : "Beri izin Host"}</button>
+                          setStatus(bolehBukaMeja ? "Izin pemandu dicabut." : "Izin pemandu diberikan.");
+                        }}>{bolehBukaMeja ? "Cabut izin pemandu" : "Beri izin pemandu"}</button>
                       <button type="button" className={styles.danger} aria-label={`Keluarkan ${profil.nama}`} onClick={() => setHapusId(profil.id)}>Keluarkan</button>
                     </>
                   )
@@ -203,7 +203,7 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
     const meja = aksi === "hapus_konten" ? mejaLaporan(laporan) : undefined;
     if (meja) {
       const notifikasiId = crypto.randomUUID();
-      ubahMeja(meja.detail.id, current => batalkanMejaOlehOwnerContoh(current, "Meja dibatalkan oleh Owner Grup setelah peninjauan laporan.", sekarang, notifikasiId));
+      ubahMeja(meja.detail.id, current => batalkanMejaOlehOwnerContoh(current, "Meja dibatalkan oleh pemilik Grup setelah peninjauan laporan.", sekarang, notifikasiId));
     }
     if (aksi === "bekukan") {
       for (const item of semuaMeja.filter(item => item.grup.id === grupId && item.detail.status === "terjadwal")) {
@@ -286,7 +286,7 @@ export function UndanganPanel({ kode, onOpen }: { kode: string; onOpen: () => vo
     const nilai = link ? new URL(path, window.location.origin).href : kode;
     try {
       await navigator.clipboard.writeText(nilai);
-      setStatus(`${link ? "Link" : "Kode"} undangan disalin.`);
+      setStatus(`${link ? "Tautan" : "Kode"} undangan disalin.`);
     } catch {
       setStatus(link ? nilai : "Pilih kode di atas untuk menyalinnya.");
     }

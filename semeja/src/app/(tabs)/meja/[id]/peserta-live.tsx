@@ -29,12 +29,12 @@ export function PesertaLive({ meja, onKeluarkan }: Props) {
       <h2 id="judul-peserta" className="panel-title">Peserta ({meja.peserta.length})</h2>
       <div className={styles.panelBody}>
         {status && <p className={status.gagal ? undefined : styles.feedback} role={status.gagal ? "alert" : "status"}>{status.pesan}</p>}
-        {meja.peserta.length === 0 ? <p>Belum ada yang gabung.</p> : (
+        {meja.peserta.length === 0 ? <p>Belum ada peserta yang bergabung.</p> : (
           <ul className={styles.pesertaList}>
             {meja.peserta.map(({ profil, checkinAt, pulangAt }) => (
               <li key={profil.id}>
                 <div>
-                  <strong>{profil.nama}{profil.id === meja.host.id ? " · Host" : profil.id === meja.cohost?.id ? " · co-host" : ""}</strong>
+                  <strong>{profil.nama}{profil.id === meja.host.id ? " · pemandu" : profil.id === meja.cohost?.id ? " · pendamping pemandu" : ""}</strong>
                   <small>@{profil.username} · {pulangAt ? "Sudah pulang" : checkinAt ? `Hadir ${jam.format(new Date(checkinAt))} WIB` : "Bergabung"}</small>
                 </div>
                 {bolehKeluarkan && profil.id !== meja.host.id && (pilih === profil.id ? (

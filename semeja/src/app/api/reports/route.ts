@@ -23,7 +23,7 @@ export const POST = handle(async (req: Request) => {
   // Siapa yang bertanggung jawab atas target: dipakai untuk menolak laporan terhadap Owner.
   const penanggungJawab = await cariPenanggungJawab(body.grupId, body.targetJenis, body.targetId);
   if (!penanggungJawab) throw new HttpError("NOT_FOUND", "Yang dilaporkan tidak ditemukan di Grup ini.");
-  if (penanggungJawab === grup.owner_id) throw new HttpError("CANNOT_REPORT_OWNER", "Owner Grup tidak dapat dilaporkan.");
+  if (penanggungJawab === grup.owner_id) throw new HttpError("CANNOT_REPORT_OWNER", "Pemilik Grup tidak dapat dilaporkan.");
   if (penanggungJawab === user.id) throw new HttpError("VALIDATION_FAILED", "Tidak dapat melaporkan diri sendiri.");
 
   // Simpan laporan dan kabari Owner dalam satu transaksi.

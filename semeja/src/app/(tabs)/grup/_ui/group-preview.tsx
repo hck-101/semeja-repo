@@ -40,7 +40,7 @@ type GabungKode = (kode: string) => Promise<string | null>;
 const memberPanels: { id: Panel; label: string }[] = [
   { id: "meja", label: "Meja" },
   { id: "rak", label: "Rak" },
-  { id: "leaderboard", label: "Leaderboard" },
+  { id: "leaderboard", label: "Papan peringkat" },
   { id: "anggota", label: "Anggota" },
 ];
 
@@ -63,7 +63,7 @@ function RingkasanKartuGrup({ detail, keterangan, pending }: { detail: GrupRingk
 function KartuGrup({ detail, onOpen }: { detail: GrupDetail; onOpen: () => void }) {
   return <button type="button" className={styles.groupRow} onClick={onOpen}>
     <RingkasanKartuGrup detail={detail} pending={detail.saya.permintaanPending}
-      keterangan={detail.saya.peran === "owner" ? "Anda adalah pemilik Grup" : `Owner @${detail.owner.username}`} />
+      keterangan={detail.saya.peran === "owner" ? "Anda adalah pemilik Grup" : `Pemilik @${detail.owner.username}`} />
   </button>;
 }
 
@@ -194,7 +194,7 @@ function TemukanGrup() {
         </p>}
         {/* Daftar Grup temuan */}
         {terkini.data.map(grup => <Link key={grup.id} className={styles.groupRow} href={`/grup?grup=${grup.id}`}>
-          <RingkasanKartuGrup detail={grup} pending={grup.permintaanPending} keterangan={`Owner @${grup.owner.username}`} />
+          <RingkasanKartuGrup detail={grup} pending={grup.permintaanPending} keterangan={`Pemilik @${grup.owner.username}`} />
         </Link>)}
       </>}
     </section>
@@ -252,7 +252,7 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
         <aside className={styles.stack} aria-label="Akses cepat Grup">
           {owned.length > 0 && (
             <section className="retro-panel" aria-labelledby="grup-akses-owner-title">
-              <h2 id="grup-akses-owner-title" className="panel-title">Akses Owner</h2>
+              <h2 id="grup-akses-owner-title" className="panel-title">Akses pemilik</h2>
               <div className={styles.panelBody}>
                 {owned.map(item => {
                   const pending = item.permintaan.filter(request => request.status === "pending").length;
@@ -294,7 +294,7 @@ function FormPermintaan({ group, onSend, onBack }: { group: GrupDetail; onSend: 
     if (proses) return;
     const pesan = String(new FormData(event.currentTarget).get("pesan") ?? "").trim();
     if (!PermintaanBody.safeParse({ pesan }).success) {
-      setError("Tulis pesan singkat untuk Owner.");
+      setError("Tulis pesan singkat untuk pemilik.");
       return;
     }
     setError("");
@@ -315,7 +315,7 @@ function FormPermintaan({ group, onSend, onBack }: { group: GrupDetail; onSend: 
       <section className="retro-panel" aria-labelledby="grup-minta-title">
         <h2 id="grup-minta-title" className="panel-title">{group.nama}</h2>
         <form className={styles.panelBody} method="post" onSubmit={submit}>
-          <label className={styles.field}>Pesan untuk Owner
+          <label className={styles.field}>Pesan untuk pemilik
             <textarea name="pesan" rows={5} maxLength={300} placeholder="Halo, saya ingin bergabung dengan Grup ini untuk belajar bersama." required disabled={proses} />
           </label>
           {error && <p className={styles.error} role="alert">{error}</p>}
@@ -382,10 +382,10 @@ function HeroGrup({ detail }: { detail: GrupDetail }) {
       <div className={styles.heroCopy}>
         <div className={styles.badges}>
           <span>{visibilitasLabel(detail.visibilitas)}</span>
-          {detail.saya.peran && <span>{detail.saya.peran === "owner" ? "Owner" : "Anggota"}</span>}
+          {detail.saya.peran && <span>{detail.saya.peran === "owner" ? "Pemilik" : "Anggota"}</span>}
         </div>
         <h1>{detail.nama}</h1>
-        <p>{detail.jumlahAnggota} anggota · Owner @{detail.owner.username}</p>
+        <p>{detail.jumlahAnggota} anggota · pemilik @{detail.owner.username}</p>
         {detail.deskripsi && <p>{detail.deskripsi}</p>}
       </div>
     </header>
@@ -407,7 +407,7 @@ const panelAnggotaTersimpan: { id: PanelTersimpan; label: string }[] = [
   { id: "meja", label: "Meja" },
   { id: "anggota", label: "Anggota" },
   { id: "rak", label: "Rak" },
-  { id: "leaderboard", label: "Leaderboard" },
+  { id: "leaderboard", label: "Papan peringkat" },
 ];
 
 /**
@@ -486,7 +486,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
       setHasil({ detail: { ...detail, saya: { ...detail.saya, permintaanPending: true } } });
       setLayar("detail");
       setError("");
-      setStatus("Permintaan terkirim. Tunggu keputusan Owner.");
+      setStatus("Permintaan terkirim. Tunggu keputusan pemilik.");
     }} />;
   }
 
@@ -520,7 +520,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
           <aside className={styles.stack} aria-label="Akses grup saya">
             {detail.saya.bolehBukaMeja && !dibekukanSampai && (
               <section className="retro-panel" aria-labelledby="grup-akses-meja-title">
-                <h2 id="grup-akses-meja-title" className="panel-title">Akses Host</h2>
+                <h2 id="grup-akses-meja-title" className="panel-title">Akses pemandu</h2>
                 <div className={styles.panelBody}>
                   <p>Anda memiliki izin untuk membuka Meja di Grup ini.</p>
                   <Link className={styles.primary} href={`/grup/${id}/meja/baru`}>+ Buka Meja</Link>
@@ -529,7 +529,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
             )}
             {isOwner ? (
               <section className="retro-panel" aria-labelledby="grup-owner-title">
-                <h2 id="grup-owner-title" className="panel-title">Panel Owner</h2>
+                <h2 id="grup-owner-title" className="panel-title">Panel pemilik</h2>
                 <div className={styles.panelBody}>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "anggota"} onClick={() => setPanel("anggota")}>Anggota</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => setPanel("permintaan")}>Permintaan bergabung</button>
@@ -563,7 +563,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
           <h2 id="grup-bergabung-title" className="panel-title">{detail.visibilitas === "publik" ? "Bergabung langsung" : "Akses anggota"}</h2>
           <div className={styles.panelBody}>
             <p>{detail.visibilitas === "publik" ? "Bergabunglah untuk melihat daftar anggota dan mengikuti Meja di Grup ini." : "Kirim perkenalan singkat agar pemilik Grup dapat meninjau permintaan Anda."}</p>
-            {detail.saya.permintaanPending ? <p className={styles.feedback} role="status">Permintaan terkirim · Menunggu Owner</p>
+            {detail.saya.permintaanPending ? <p className={styles.feedback} role="status">Permintaan terkirim · Menunggu pemilik</p>
               : detail.visibilitas === "publik" ? (
                 <button type="button" className={styles.primary} disabled={proses} onClick={() => jalankan(async () => {
                   setHasil({ detail: await gabungGrupApi(id, { token: accessToken }) });
@@ -625,7 +625,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
           <aside className={styles.stack} aria-label="Akses grup saya">
             {detail.saya.bolehBukaMeja && !dibekukanSampai && (
               <section className="retro-panel" aria-labelledby="grup-akses-meja-title">
-                <h2 id="grup-akses-meja-title" className="panel-title">Akses Host</h2>
+                <h2 id="grup-akses-meja-title" className="panel-title">Akses pemandu</h2>
                 <div className={styles.panelBody}>
                   <p>Anda memiliki izin untuk membuka Meja di Grup ini.</p>
                   <button type="button" className={styles.primary} onClick={onBukaMeja}>+ Buka Meja</button>
@@ -634,7 +634,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
             )}
             {isOwner ? (
               <section className="retro-panel" aria-labelledby="grup-owner-title">
-                <h2 id="grup-owner-title" className="panel-title">Panel Owner</h2>
+                <h2 id="grup-owner-title" className="panel-title">Panel pemilik</h2>
                 <div className={styles.panelBody}>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => onPanel("permintaan")}>Permintaan bergabung ({pending})</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "moderasi"} onClick={() => onPanel("moderasi")}>Moderasi ({reports})</button>
@@ -662,7 +662,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
             <h2 id="grup-bergabung-title" className="panel-title">{detail.visibilitas === "publik" ? "Bergabung langsung" : "Akses anggota"}</h2>
             <div className={styles.panelBody}>
               <p>{detail.visibilitas === "publik" ? "Bergabunglah untuk melihat Rak, peringkat Grup, dan daftar anggota." : "Kirim perkenalan singkat agar pemilik Grup dapat meninjau permintaan Anda."}</p>
-              {detail.saya.permintaanPending ? <p className={styles.feedback} role="status">Permintaan terkirim · Menunggu Owner</p> : (
+              {detail.saya.permintaanPending ? <p className={styles.feedback} role="status">Permintaan terkirim · Menunggu pemilik</p> : (
                 <button type="button" className={styles.primary} onClick={detail.visibilitas === "publik" ? onJoin : onRequest}>
                   {detail.visibilitas === "publik" ? "Bergabung dengan Grup" : "Ajukan permintaan bergabung"}
                 </button>

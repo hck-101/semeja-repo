@@ -37,7 +37,7 @@ export function EditorFlashcardQuizLive({ meja, segmen, accessToken, onBack, onS
   const path = `/api/segmen/${segmen.id}/konten`;
   const { hasil, muatUlang } = useAmbil(path, KontenSegmen, accessToken);
   const topik = segmen.topik ?? meja.topik;
-  const judul = segmen.aktivitas === "quiz" ? "Siapkan Kuis" : "Editor Flashcard";
+  const judul = segmen.aktivitas === "quiz" ? "Siapkan Kuis" : "Sunting Flashcard";
 
   async function simpan(body: object) {
     try {
@@ -112,7 +112,7 @@ export function QuizLive({ labelKembali, ...props }: PropsSegmen & { labelKembal
         <>
           {host && <ProgresQuizHost {...props} />}
           {bisaMenjawab ? <JawabQuizLive {...props} /> : (
-            <p className="empty-panel">{meja.saya.pulangAt ? "Kehadiran Anda sudah berakhir." : "Konfirmasikan kehadiran di rundown untuk ikut menjawab Kuis."}</p>
+            <p className="empty-panel">{meja.saya.pulangAt ? "Kehadiran Anda sudah berakhir." : "Konfirmasikan kehadiran di susunan kegiatan untuk ikut menjawab Kuis."}</p>
           )}
         </>
       )}

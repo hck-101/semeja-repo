@@ -204,7 +204,7 @@ export async function tindakLaporan(
   return pembekuan;
 }
 
-const ALASAN_BATAL = "Dibatalkan Owner Grup karena laporan anggota";
+const ALASAN_BATAL = "Dibatalkan oleh pemilik grup karena laporan anggota";
 
 async function ambilNamaGrup(grupId: string, transaction: Transaction): Promise<string> {
   const [g] = await sequelize.query<{ nama: string }>("select nama from grup where id = $1", {
@@ -305,7 +305,7 @@ async function bekukan(
   );
   if (!pj) throw new HttpError("NOT_FOUND", "Yang dilaporkan sudah tidak ada di Grup ini");
   if (pj.id === ownerId) {
-    throw new HttpError("VALIDATION_FAILED", "Owner tidak dapat membekukan dirinya sendiri", { aksi: "Pilih abaikan" });
+    throw new HttpError("VALIDATION_FAILED", "Pemilik tidak dapat membekukan dirinya sendiri", { aksi: "Pilih abaikan" });
   }
 
   const sampai = new Date(Date.now() + PEMBEKUAN_HARI * SEHARI_MS);

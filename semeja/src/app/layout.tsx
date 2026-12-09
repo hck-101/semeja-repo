@@ -23,7 +23,7 @@ const body = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: { default: "Semeja", template: "%s | Semeja" },
-  description: "Atur waktu belajar solo dan temukan teman belajar di sekitar Anda.",
+  description: "Atur waktu belajar mandiri dan temukan teman belajar di sekitar Anda.",
 };
 
 export const viewport: Viewport = {

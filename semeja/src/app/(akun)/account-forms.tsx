@@ -4,10 +4,9 @@ import { type AuthError, isAuthRetryableFetchError, isAuthWeakPasswordError } fr
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import type { z } from "zod";
 import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
-import { BuatProfilBody, type Minat, ProfilSaya } from "@/contracts/akun";
-import { AkunApiError, pesanKonfigurasiAkun, requestAkun, tujuanSetelahMasuk, useDaftarMinat } from "@/lib/akun-client";
+import { BuatProfilBody, NamaMinatProfil, ProfilSaya } from "@/contracts/akun";
+import { AkunApiError, bacaNamaMinat, pesanKonfigurasiAkun, requestAkun, tujuanSetelahMasuk } from "@/lib/akun-client";
 import { getSupabasePendaftaran, supabase } from "@/lib/supabase";
 import { cukupUsia } from "@/lib/tanggal-lahir";
 import { useSesiAkun } from "../akun-session";
@@ -15,7 +14,6 @@ import styles from "./account.module.css";
 
 type Credentials = { email: string; password: string };
 type Registration = Credentials & { profil: BuatProfilBody };
-type Interest = z.infer<typeof Minat>;
 type RegisterErrors = { tanggalLahir?: string; minat?: string; form?: string };
 
 function tujuanSetelahDaftar(status: "berhasil" | "verifikasi") {
@@ -60,23 +58,23 @@ function pesanGagalDaftar(error: AuthError): string {
 
   switch (error.code) {
     case "over_email_send_rate_limit":
-      return "Batas pengiriman email konfirmasi tercapai. Tunggu sebelum mencoba daftar lagi.";
+      return "Batas pengiriman surel konfirmasi tercapai. Tunggu sebelum mencoba daftar lagi.";
     case "over_request_rate_limit":
       return "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.";
     case "user_already_exists":
     case "email_exists":
-      return "Email ini sudah terdaftar. Silakan masuk.";
+      return "Alamat surel ini sudah terdaftar. Silakan masuk.";
     case "email_address_invalid":
-      return "Alamat email tidak dapat digunakan. Gunakan alamat email lain yang aktif.";
+      return "Alamat surel tidak dapat digunakan. Gunakan alamat surel lain yang aktif.";
     case "email_address_not_authorized":
-      return "Alamat email ini belum diizinkan untuk menerima email pendaftaran.";
+      return "Alamat surel ini belum diizinkan untuk menerima surel pendaftaran.";
     case "signup_disabled":
     case "email_provider_disabled":
       return "Pendaftaran akun baru sedang ditutup.";
     case "captcha_failed":
       return "Verifikasi keamanan gagal. Muat ulang halaman, lalu coba lagi.";
     case "validation_failed":
-      return "Email atau kata sandi belum valid. Periksa kembali isinya.";
+      return "Alamat surel atau kata sandi belum valid. Periksa kembali isinya.";
     default:
       return "Pendaftaran akun belum berhasil. Coba lagi nanti.";
   }
@@ -93,7 +91,7 @@ function CredentialsFields({ registration = false }: { registration?: boolean })
   return (
     <>
       <label className={styles.field}>
-        Email
+        Alamat surel
         <input name="email" type="email" autoComplete="email" placeholder="nara@contoh.id" required />
       </label>
       <label className={styles.field}>
@@ -122,8 +120,7 @@ function MasukForm({ onSubmit, sibuk, gagal }: { onSubmit: (data: Credentials) =
   );
 }
 
-function DaftarForm({ minat, onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
-  minat: Interest[];
+function DaftarForm({ onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
   onSubmit: (data: Registration) => void;
   lengkapi: boolean;
   sudahMasuk: boolean;
@@ -137,11 +134,12 @@ function DaftarForm({ minat, onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
     const form = event.currentTarget;
     const values = new FormData(form);
     const tanggalLahir = String(values.get("tanggalLahir") ?? "");
-    const minatIds = values.getAll("minatIds");
+    const minat = NamaMinatProfil.min(1, "Isi minimal satu minat untuk melanjutkan.")
+      .safeParse(bacaNamaMinat(String(values.get("minat") ?? "")));
     const nextErrors: RegisterErrors = {};
 
     if (!cukupUsia(tanggalLahir)) nextErrors.tanggalLahir = "Pendaftaran tersedia untuk usia 18 tahun ke atas.";
-    if (minatIds.length === 0) nextErrors.minat = "Pilih minimal satu minat untuk melanjutkan.";
+    if (!minat.success) nextErrors.minat = minat.error.issues[0].message;
 
     const profil = BuatProfilBody.safeParse({
       nama: String(values.get("nama") ?? "").trim(),
@@ -149,20 +147,20 @@ function DaftarForm({ minat, onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
       tanggalLahir,
       pendidikan: String(values.get("pendidikan") ?? "").trim() || undefined,
       bio: String(values.get("bio") ?? "").trim() || undefined,
-      minatIds,
+      minatNama: minat.data,
     });
 
     if (nextErrors.tanggalLahir || nextErrors.minat) {
       setErrors(nextErrors);
-      const firstInvalid = form.querySelector<HTMLInputElement>(
-        nextErrors.tanggalLahir ? '[name="tanggalLahir"]' : '[name="minatIds"]',
+      const firstInvalid = form.querySelector<HTMLElement>(
+        nextErrors.tanggalLahir ? '[name="tanggalLahir"]' : '[name="minat"]',
       );
       firstInvalid?.focus();
       return;
     }
 
     if (!profil.success) {
-      setErrors({ form: "Periksa kembali nama, username, dan pilihan minat." });
+      setErrors({ form: "Periksa kembali nama, nama pengguna, dan minat belajar." });
       return;
     }
 
@@ -178,7 +176,7 @@ function DaftarForm({ minat, onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
           <input name="nama" autoComplete="name" placeholder="Nara Putri" maxLength={60} required />
         </label>
         <label className={styles.field}>
-          Username
+          Nama pengguna
           <input
             name="username"
             autoComplete="username"
@@ -212,26 +210,15 @@ function DaftarForm({ minat, onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
           <input name="pendidikan" placeholder="SMA / sederajat" maxLength={60} />
         </label>
       </div>
-      <fieldset className={styles.interests} aria-describedby={errors.minat ? "account-interest-error" : undefined}>
-        <legend>Minat belajar (minimal 1)</legend>
-        <div className={styles.chips}>
-          {minat.map(({ id, nama }) => (
-            <label key={id} className={styles.chip}>
-              <input
-                type="checkbox"
-                name="minatIds"
-                value={id}
-                aria-describedby={errors.minat ? "account-interest-error" : undefined}
-                onChange={() => setErrors(current => ({ ...current, minat: undefined }))}
-              />
-              <span>{nama}</span>
-            </label>
-          ))}
-        </div>
-        {errors.minat && <p className={styles.error} id="account-interest-error" role="alert">{errors.minat}</p>}
-      </fieldset>
+      <label className={styles.field}>Minat belajar
+        <textarea name="minat" rows={3} required aria-invalid={Boolean(errors.minat)}
+          aria-describedby={errors.minat ? "account-interest-hint account-interest-error" : "account-interest-hint"}
+          onChange={() => setErrors(current => ({ ...current, minat: undefined }))} />
+        <small id="account-interest-hint">Tulis satu minat per baris, minimal satu minat.</small>
+      </label>
+      {errors.minat && <p className={styles.error} id="account-interest-error" role="alert">{errors.minat}</p>}
       <label className={styles.field}>
-        Bio (opsional)
+        Biografi (opsional)
         <textarea name="bio" rows={3} maxLength={160} placeholder="Ceritakan hal yang sedang Anda pelajari." />
       </label>
       {errors.form && <p className={styles.error} role="alert">{errors.form}</p>}
@@ -265,8 +252,8 @@ export function AkunMasuk() {
       const { error } = await supabase.auth.signInWithPassword(credentials);
       if (error) {
         setGagal(error.code === "email_not_confirmed"
-          ? "Konfirmasi email terlebih dahulu, lalu coba masuk lagi."
-          : error.code === "invalid_credentials" ? "Email atau kata sandi tidak sesuai." : "Belum dapat masuk. Coba lagi.");
+          ? "Konfirmasi surel terlebih dahulu, lalu coba masuk lagi."
+          : error.code === "invalid_credentials" ? "Alamat surel atau kata sandi tidak sesuai." : "Belum dapat masuk. Coba lagi.");
         return;
       }
       router.replace(tujuanSetelahMasuk());
@@ -279,7 +266,7 @@ export function AkunMasuk() {
   return (
     <>
       {statusDaftar === "berhasil" && <p role="status">Pendaftaran berhasil. Silakan masuk.</p>}
-      {statusDaftar === "verifikasi" && <p role="status">Periksa email untuk mengonfirmasi akun, lalu masuk.</p>}
+      {statusDaftar === "verifikasi" && <p role="status">Periksa surel untuk mengonfirmasi akun, lalu masuk.</p>}
       <MasukForm onSubmit={masuk} sibuk={sibuk} gagal={gagal} />
     </>
   );
@@ -288,7 +275,6 @@ export function AkunMasuk() {
 export function AkunDaftar() {
   const router = useRouter();
   const session = useSesiAkun();
-  const { minat, error, muatUlang } = useDaftarMinat();
   const [sibuk, setSibuk] = useState(false);
   const [gagal, setGagal] = useState("");
   const [tokenPendaftaran, setTokenPendaftaran] = useState<string>();
@@ -327,16 +313,9 @@ export function AkunDaftar() {
   }
 
   if (!supabase) return <p className={styles.error} role="alert">{pesanKonfigurasiAkun}</p>;
-  if (error) return (
-    <div className={styles.form}>
-      <p className={styles.error} role="alert">{error}</p>
-      <button type="button" className={styles.submit} onClick={muatUlang}>Muat ulang minat</button>
-    </div>
-  );
-  if (!minat || session === undefined) return <p role="status">Memuat formulir…</p>;
+  if (session === undefined) return <p role="status">Memuat formulir…</p>;
   return (
     <DaftarForm
-      minat={minat}
       onSubmit={daftar}
       lengkapi={Boolean(session || tokenPendaftaran)}
       sudahMasuk={Boolean(session)}

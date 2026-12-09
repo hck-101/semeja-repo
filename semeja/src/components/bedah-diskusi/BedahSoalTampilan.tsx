@@ -21,7 +21,7 @@ export function BedahSoalTampilan({ segmenId, accessToken, item, posisi, total, 
   const jawaban = useBukaJawaban({ segmenId, accessToken, onDibuka });
 
   if (!item || total === 0) {
-    return <p className="empty-panel">Host belum menyiapkan soal untuk segmen Bedah soal ini.</p>;
+    return <p className="empty-panel">Pemandu belum menyiapkan soal untuk segmen Bedah soal ini.</p>;
   }
 
   const membuka = jawaban.membuka(item.id);
@@ -58,7 +58,7 @@ function BagianJawaban({ jawaban, bisaBuka, membuka, onBuka }: BagianJawabanProp
     );
   }
 
-  if (!bisaBuka) return <p className={styles.tertutup}>Jawaban muncul setelah Host membukanya.</p>;
+  if (!bisaBuka) return <p className={styles.tertutup}>Jawaban muncul setelah pemandu membukanya.</p>;
 
   return (
     <div className={styles.actions}>

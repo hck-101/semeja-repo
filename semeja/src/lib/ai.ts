@@ -7,7 +7,7 @@ const CADANGAN_DEFAULT = "gemini-3.1-flash-lite";
 const CADANGAN_ENV = process.env.GEMINI_FALLBACK_MODEL?.trim().replace(/^models\//, "");
 const MODEL_CADANGAN = CADANGAN_ENV && CADANGAN_ENV !== MODEL_UTAMA ? CADANGAN_ENV : CADANGAN_DEFAULT;
 
-const PESAN_GAGAL = "Layanan AI sedang tidak tersedia. Coba lagi atau tulis manual.";
+const PESAN_GAGAL = "Layanan Gemini sedang tidak tersedia. Coba lagi atau tulis secara manual.";
 const gagal = (pesan = PESAN_GAGAL) => new HttpError("AI_UNAVAILABLE", pesan);
 const ALASAN_DIBLOKIR = new Set(["SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "MODEL_ARMOR"]);
 
@@ -39,14 +39,14 @@ async function mintaJson(model: string, kunci: string, prompt: string): Promise<
   if (json?.promptFeedback?.blockReason || (kandidat?.finishReason && ALASAN_DIBLOKIR.has(kandidat.finishReason))) {
     throw gagal("Gemini memblokir permintaan ini. Periksa topik atau materi, lalu coba lagi.");
   }
-  if (kandidat?.finishReason === "MAX_TOKENS") return { pesan: "Jawaban AI terpotong. Coba lagi." };
+  if (kandidat?.finishReason === "MAX_TOKENS") return { pesan: "Jawaban dari Gemini terpotong. Coba lagi." };
 
   const parts = kandidat?.content?.parts;
   const teks = Array.isArray(parts) ? parts.filter((p) => !p?.thought && typeof p?.text === "string").map((p) => p.text).join("") : "";
   try {
     return { data: JSON.parse(teks) };
   } catch {
-    return { pesan: "Jawaban AI tidak terbaca. Coba lagi." };
+    return { pesan: "Jawaban dari Gemini tidak terbaca. Coba lagi." };
   }
 }
 
@@ -56,7 +56,7 @@ async function mintaJson(model: string, kunci: string, prompt: string): Promise<
  */
 export async function mintaTerstruktur<T>(prompt: string, schema: z.ZodType<T>): Promise<T> {
   const kunci = process.env.GEMINI_API_KEY?.trim();
-  if (!kunci) throw gagal("AI belum dikonfigurasi (GEMINI_API_KEY kosong).");
+  if (!kunci) throw gagal("Gemini belum dikonfigurasi.");
 
   let pesan = PESAN_GAGAL;
   for (const model of new Set([MODEL_UTAMA, MODEL_CADANGAN])) {
@@ -70,7 +70,7 @@ export async function mintaTerstruktur<T>(prompt: string, schema: z.ZodType<T>):
       if (model !== MODEL_UTAMA) console.info("[Gemini] Draf berhasil dari model cadangan.");
       return hasil.data;
     }
-    pesan = "Draf AI tidak sesuai format. Coba lagi.";
+    pesan = "Draf otomatis tidak sesuai format. Coba lagi.";
   }
   throw gagal(pesan);
 }

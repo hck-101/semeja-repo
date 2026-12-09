@@ -39,7 +39,7 @@
 }
 
 .timerLayout {
-  grid-template-areas: "clock" "options" "start" "recent";
+  grid-template-areas: "clock" "options" "recent";
 }
 
 .runningLayout {
@@ -105,8 +105,14 @@
   grid-area: options;
 }
 
-.startTimer {
-  grid-area: start;
+.timerActions {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0 clamp(0.75rem, 3vw, 1.5rem) clamp(0.75rem, 3vw, 1.5rem);
+}
+
+.timerActions .secondary {
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 .recent {
@@ -247,16 +253,6 @@
   color: var(--panel-text);
 }
 
-.inlineButton {
-  min-block-size: 2.75rem;
-  color: var(--link);
-  font-weight: 600;
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-  cursor: pointer;
-}
-
 .primary:focus-visible,
 .secondary:focus-visible,
 .danger:focus-visible,
@@ -266,8 +262,7 @@
 }
 
 .form :is(button, input, textarea):focus-visible,
-.topicRow:focus-visible,
-.inlineButton:focus-visible {
+.topicRow:focus-visible {
   outline: 2px solid var(--panel-header);
   outline-offset: 2px;
 }
@@ -369,18 +364,42 @@
   font-weight: 400;
 }
 
-.interestSummary {
+.interestEditor,
+.interestRows,
+.interestEntry {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.interestEditor h3 {
+  font-weight: 600;
+}
+
+.interestRows li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding-block: 0.75rem;
-  border-block: 1px solid var(--divider);
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--divider);
+  background: var(--panel-alt);
 }
 
-.interestSummary h3 {
-  font-weight: 600;
+.interestRows li > span {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.interestEditor button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.interestEntry {
+  padding: 0.75rem;
+  border: 1px solid var(--divider);
 }
 
 .interestList {
@@ -396,40 +415,7 @@
   background: var(--highlight);
   font-size: 0.75rem;
   color: var(--highlight-text);
-}
-
-.interestOptions {
-  display: grid;
-  min-inline-size: 0;
-  gap: 0.5rem;
-}
-
-.interestOptions legend {
-  margin-block-end: 0.5rem;
-  font-weight: 600;
-}
-
-.interestOption {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-block-size: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
-  background: var(--panel);
-  cursor: pointer;
-  color: var(--panel-text);
-}
-
-.interestOption:has(input:checked) {
-  background: var(--highlight);
-  color: var(--highlight-text);
-}
-
-.interestOption input {
-  inline-size: 1rem;
-  block-size: 1rem;
-  accent-color: var(--panel-header);
+  overflow-wrap: anywhere;
 }
 
 .publicProfile {
@@ -679,7 +665,7 @@
   }
 
   .timerLayout {
-    grid-template-areas: "clock options" "start options" "recent options";
+    grid-template-areas: "clock options" "recent options";
   }
 
   .runningLayout {
@@ -701,11 +687,6 @@
 
   .clockInfo {
     font-size: 0.8125rem;
-  }
-
-  .startTimer {
-    justify-self: start;
-    padding-inline: 1.25rem;
   }
 
   .profileCard {

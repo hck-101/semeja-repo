@@ -39,7 +39,7 @@ export const POST = handle(async (req: Request, ctx: Konteks) => {
     type: QueryTypes.SELECT,
   });
   const profileId = profil[0]?.id;
-  if (!profileId) throw new HttpError("NOT_FOUND", "Username tidak ditemukan");
+  if (!profileId) throw new HttpError("NOT_FOUND", "Nama pengguna tidak ditemukan");
 
   await tambahAnggota(id, profileId);
   return ok(await ambilAnggota(id, profileId), 201);

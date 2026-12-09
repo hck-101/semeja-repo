@@ -17,7 +17,7 @@ const BATAS_WAKTU_AI_MS = 70_000;
 const PESAN_PER_KODE: Partial<Record<ErrorCode, string>> = {
   UNAUTHENTICATED: "Sesi Anda telah berakhir. Silakan masuk kembali, lalu coba sekali lagi.",
   CONTENT_LOCKED: "Konten sudah terkunci karena Meja sudah dimulai atau jam mulainya lewat.",
-  NOT_MEJA_HOST: "Hanya Host atau co-host Meja ini yang dapat melakukannya.",
+  NOT_MEJA_HOST: "Hanya pemandu atau pendamping pemandu Meja ini yang dapat melakukannya.",
 };
 
 type OpsiPanggil = { batasWaktuMs: number; pesanTimeout: string };
@@ -76,18 +76,18 @@ export async function simpanKonten(
   });
 }
 
-// ---------- Draf AI (POST /konten/generate milik Dev 5) ----------
+// ---------- Draf otomatis (POST /konten/generate milik Dev 5) ----------
 
 type BodyGenerate = z.input<typeof GenerateKontenBody>;
 export type CaraBedahSoalAi = Extract<BodyGenerate, { aktivitas: "bedah_soal" }>["cara"];
 
 const OPSI_AI: OpsiPanggil = {
   batasWaktuMs: BATAS_WAKTU_AI_MS,
-  pesanTimeout: "AI terlalu lama menjawab. Coba lagi atau tulis manual.",
+  pesanTimeout: "Waktu tunggu jawaban dari Gemini habis. Coba lagi atau tulis secara manual.",
 };
 
 // Server hanya membalas "Data tidak valid" untuk body yang salah, jadi dicek di sini dulu dengan skema yang sama.
-const PESAN_TOPIK_PENDEK = "Topik segmen terlalu pendek untuk AI. Ubah topiknya jadi minimal 3 karakter, atau tulis manual.";
+const PESAN_TOPIK_PENDEK = "Topik segmen terlalu pendek untuk membuat draf. Ubah topik menjadi minimal 3 karakter, atau tulis secara manual.";
 
 /** Hasilnya draf: belum tersimpan sampai Host menekan Simpan. */
 async function mintaDraf(segmenId: string, body: BodyGenerate, accessToken: string, pesanTidakValid: string) {
@@ -95,19 +95,19 @@ async function mintaDraf(segmenId: string, body: BodyGenerate, accessToken: stri
   const url = `/api/segmen/${encodeURIComponent(segmenId)}/konten/generate`;
   const payload = await panggil(url, accessToken, { method: "POST", body: JSON.stringify(body) }, OPSI_AI);
   const parsed = GenerateKontenRespons.safeParse(ambilData(payload));
-  if (!parsed.success) throw new Error("Draf AI tidak terbaca. Coba lagi.");
+  if (!parsed.success) throw new Error("Draf otomatis tidak terbaca. Coba lagi.");
   return parsed.data.draf;
 }
 
 export async function mintaDrafBedahSoal(segmenId: string, cara: CaraBedahSoalAi, accessToken: string): Promise<BedahSoalItemInput[]> {
-  const pesanTidakValid = cara.mode === "topik" ? PESAN_TOPIK_PENDEK : "Ada soal yang terlalu panjang untuk dijawab AI. Persingkat soalnya, lalu coba lagi.";
+  const pesanTidakValid = cara.mode === "topik" ? PESAN_TOPIK_PENDEK : "Ada soal yang terlalu panjang untuk dijawab secara otomatis. Persingkat soalnya, lalu coba lagi.";
   const draf = await mintaDraf(segmenId, { aktivitas: "bedah_soal", cara }, accessToken, pesanTidakValid);
-  if (draf.aktivitas !== "bedah_soal") throw new Error("Draf AI tidak cocok dengan segmen ini. Muat ulang halaman.");
+  if (draf.aktivitas !== "bedah_soal") throw new Error("Draf otomatis tidak cocok dengan segmen ini. Muat ulang halaman.");
   return draf.item;
 }
 
 export async function mintaDrafDiskusi(segmenId: string, topik: string, accessToken: string): Promise<PemantikInput[]> {
   const draf = await mintaDraf(segmenId, { aktivitas: "diskusi", topik }, accessToken, PESAN_TOPIK_PENDEK);
-  if (draf.aktivitas !== "diskusi") throw new Error("Draf AI tidak cocok dengan segmen ini. Muat ulang halaman.");
+  if (draf.aktivitas !== "diskusi") throw new Error("Draf otomatis tidak cocok dengan segmen ini. Muat ulang halaman.");
   return draf.pemantik;
 }

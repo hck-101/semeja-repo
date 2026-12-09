@@ -7,7 +7,7 @@ import { GagalKonten, HalamanKonten, useKontenSegmen, type PropsSegmen } from ".
 import { alasanKontenTerkunci } from "./jadwal-meja";
 import { useWaktuMeja } from "./use-waktu-meja";
 
-const judulEditor = { bedah_soal: "Editor Bedah soal", diskusi: "Editor Diskusi" } as const;
+const judulEditor = { bedah_soal: "Sunting bedah soal", diskusi: "Sunting diskusi" } as const;
 
 // Editor Bedah soal & Diskusi dengan data sungguhan: GET konten di sini, simpan (PUT) di dalam komponen editornya
 export function EditorBedahDiskusiLive({ meja, segmen, accessToken, onBack, onSimpan }: PropsSegmen & {

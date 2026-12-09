@@ -32,10 +32,10 @@ type UbahGrupInput = Partial<z.infer<typeof BuatGrupBody>>;
 const pesanKode: Partial<Record<ErrorCode, string>> = {
   NOT_FOUND: "Data tidak ditemukan. Mungkin sudah dihapus.",
   NOT_GROUP_MEMBER: "Anda belum menjadi anggota grup ini.",
-  NOT_GROUP_OWNER: "Hanya Owner grup yang dapat melakukan ini.",
+  NOT_GROUP_OWNER: "Hanya pemilik grup yang dapat melakukan ini.",
   ALREADY_MEMBER: "Sudah menjadi anggota grup ini.",
   GROUP_IS_PRIVATE: "Grup ini privat. Kirim permintaan bergabung atau gunakan kode undangan.",
-  REQUEST_ALREADY_PENDING: "Permintaanmu masih menunggu keputusan Owner.",
+  REQUEST_ALREADY_PENDING: "Permintaan Anda masih menunggu keputusan pemilik.",
   INVALID_INVITE_CODE: "Kode undangan tidak ditemukan. Periksa lagi kodenya.",
   FILE_TOO_LARGE: "Ukuran berkas melebihi 10 MB.",
   FILE_TYPE_NOT_ALLOWED: "Jenis berkas tidak didukung. Gunakan PDF, gambar, atau dokumen.",

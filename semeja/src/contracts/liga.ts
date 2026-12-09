@@ -3,7 +3,7 @@ import { ProfilRingkas } from "./akun";
 import { Timestamp } from "./common";
 
 export const KAPASITAS_LIGA = 20;
-export const NAMA_TINGKAT_LIGA = ["Bronze", "Silver", "Gold"] as const;
+export const NAMA_TINGKAT_LIGA = ["Perunggu", "Perak", "Emas"] as const;
 
 const BarisLiga = z.object({
   peringkat: z.number().int().positive(),

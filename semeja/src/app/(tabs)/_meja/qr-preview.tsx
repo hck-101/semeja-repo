@@ -23,10 +23,10 @@ export function ScannerQrPreview({ topik, onBack, onSuccess }: QrProps & { onSuc
         <div className={styles.body}>
           <div className={styles.copy}>
             <p className={styles.topic}>{topik}</p>
-            <h2>{gagal ? "QR belum terbaca" : "Pindai kode QR dari Host"}</h2>
+            <h2>{gagal ? "QR belum terbaca" : "Pindai kode QR dari pemandu"}</h2>
             <p>{gagal
               ? "Pastikan QR masih berlaku dan seluruh kode berada di dalam bingkai."
-              : "Arahkan kamera ke kode QR yang ditampilkan Host saat Anda tiba."}</p>
+              : "Arahkan kamera ke kode QR yang ditampilkan pemandu saat Anda tiba."}</p>
           </div>
           <div className={styles.viewfinder} data-gagal={gagal} aria-hidden="true"><span /></div>
           <div className={styles.actions}>
@@ -77,12 +77,12 @@ export function QrHostPreview({ mejaId, topik, onBack }: QrProps & { mejaId: str
     <div className={styles.page}>
       <TombolNavigasi onClick={onBack}>Kembali ke Meja</TombolNavigasi>
       <h1 className="page-title" ref={judul} tabIndex={-1}>Kode QR kehadiran</h1>
-      <p className={styles.hostContext}>{topik} · Tampilan Host / co-host</p>
+      <p className={styles.hostContext}>{topik} · Tampilan pemandu dan pendamping pemandu</p>
       <section className={`retro-panel ${styles.hostPanel}`} aria-labelledby="judul-qr-host">
         <h2 id="judul-qr-host" className="panel-title">QR kedatangan</h2>
         <div className={styles.body}>
           <Image src="/qr-checkin-demo.png" width={330} height={330} className={styles.qr} unoptimized alt="Contoh kode QR kehadiran" />
-          <p><strong>QR demo</strong></p>
+          <p><strong>QR simulasi</strong></p>
           <p>Tampilkan kode ini saat peserta tiba di lokasi Meja.</p>
           <p>{jumlahHadirPratinjau(meja)} peserta sudah mengonfirmasi kehadiran</p>
           {berhasil

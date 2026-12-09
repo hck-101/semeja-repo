@@ -15,7 +15,7 @@ export const POST = handle(async (req: Request, { params }: RouteContext<"/api/s
       transaction,
     });
     if (!aktif) throw new HttpError("NOT_FOUND", "Sesi tidak ditemukan.");
-    if (aktif.selesai_at) throw new HttpError("SESSION_NOT_ACTIVE", "Sesi Solo ini sudah selesai.");
+    if (aktif.selesai_at) throw new HttpError("SESSION_NOT_ACTIVE", "Sesi belajar mandiri ini sudah selesai.");
 
     const mulai = aktif.mulai_at.getTime();
     const sekarang = Date.now();

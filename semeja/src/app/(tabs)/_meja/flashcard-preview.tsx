@@ -18,7 +18,7 @@ export function FlashcardPreview({ daftar, topik, onBack }: { daftar: KartuChall
 
   return (
     <div className={styles.page} data-aksen="challenge">
-      <TombolNavigasi onClick={onBack}>Kembali ke rundown</TombolNavigasi>
+      <TombolNavigasi onClick={onBack}>Kembali ke susunan kegiatan</TombolNavigasi>
       <h1 className="page-title">{topik}</h1>
       <p className={styles.subtitle}>Flashcard · {index + 1} dari {daftar.length} kartu</p>
       <section className={`retro-panel ${styles.flashcard}`} data-jawaban={jawaban}>

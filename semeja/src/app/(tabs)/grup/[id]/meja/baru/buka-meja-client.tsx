@@ -69,7 +69,7 @@ export function BukaMejaClient({ grupId }: { grupId: string }) {
     return <Pesan judul="Belum bisa membuka Meja" teks={`Anda dibekukan di ${grup.nama} sampai ${formatTanggalMeja.format(sampai)} · ${formatJamMeja.format(sampai)} WIB.`} />;
   }
   if (!grup.saya.bolehBukaMeja) {
-    return <Pesan judul="Belum bisa membuka Meja" teks={`Minta Owner ${grup.nama} memberi izin buka Meja untukmu.`} />;
+    return <Pesan judul="Belum bisa membuka Meja" teks={`Minta pemilik ${grup.nama} memberi izin buka Meja untukmu.`} />;
   }
 
   return (

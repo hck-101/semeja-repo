@@ -34,7 +34,7 @@ export function QuizMejaPreview({ mejaId, segmenId, demo, labelKembali = "Kembal
   const bolehHasil = detail.status !== "dibatalkan" && (host || Boolean(peserta?.checkinAt));
   const papan = quiz && tertutup && bolehHasil && segmen.mulaiAt ? [
     ...(detail.saya.checkinAt ? [{ id: profil.id, nama: profil.nama, skor: skorQuiz(quiz, false) }] : []),
-    ...(pesertaDemo ? [{ id: "demo", nama: "Peserta demo", skor: skorQuiz(quiz, true) }] : []),
+    ...(pesertaDemo ? [{ id: "demo", nama: "Peserta simulasi", skor: skorQuiz(quiz, true) }] : []),
   ].sort((a, b) => b.skor - a.skor) : [];
   const judul = tertutup ? "Hasil Kuis" : "Kuis Meja";
 
@@ -90,7 +90,7 @@ export function QuizMejaPreview({ mejaId, segmenId, demo, labelKembali = "Kembal
                 {(detail.saya.checkinAt || pesertaDemo) ? (
                   <ul className={styles.quizList}>
                     {detail.saya.checkinAt && <li><strong>{profil.nama}</strong> · {Object.keys(quiz.jawabanSaya).length} / {quiz.soal.length} soal dijawab</li>}
-                    {pesertaDemo && <li><strong>Peserta demo</strong> · {Object.keys(quiz.jawabanDemo).length} / {quiz.soal.length} soal dijawab</li>}
+                    {pesertaDemo && <li><strong>Peserta simulasi</strong> · {Object.keys(quiz.jawabanDemo).length} / {quiz.soal.length} soal dijawab</li>}
                   </ul>
                 ) : <p>Belum ada peserta yang mengonfirmasi kehadiran.</p>}
                 <p>Skor dan pembahasan tersedia saat segmen Kuis ditutup.</p>

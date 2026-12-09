@@ -89,6 +89,10 @@ export const BuatGrupBody = z.object({
 export const UbahGrupBody = BuatGrupBody.partial();
 
 export const GabungKodeBody = z.object({ code: z.string().min(6).max(32) });
+export const UndanganGrup = GrupRingkas.pick({ id: true, nama: true, visibilitas: true })
+  .extend({ isAnggota: z.boolean() });
+export type UndanganGrup = z.infer<typeof UndanganGrup>;
+
 export const PermintaanBody = z.object({ pesan: z.string().min(1).max(300) });
 export const PutuskanPermintaanBody = z.object({ status: z.enum(["diterima", "ditolak"]) });
 export const TambahAnggotaBody = z.object({ username: z.string() });

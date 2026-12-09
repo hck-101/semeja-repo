@@ -1,9 +1,7 @@
 // Route Handler `POST /api/groups/join-by-code` (Dev 2): gabung lewat link undangan.
-import { QueryTypes } from "sequelize";
 import { GabungKodeBody } from "@/contracts";
-import { handle, HttpError, ok, parseBody, requireUser } from "@/lib/api";
-import { sequelize } from "@/lib/db";
-import { ambilGrupDetail, tambahAnggota } from "@/lib/grup";
+import { handle, ok, parseBody, requireUser } from "@/lib/api";
+import { ambilGrupDetail, ambilUndanganGrup, tambahAnggota } from "@/lib/grup";
 
 /**
  * POST /api/groups/join-by-code — gabung Grup memakai kode undangan.
@@ -17,13 +15,7 @@ export const POST = handle(async (req: Request) => {
   const user = await requireUser(req);
   const { code } = await parseBody(req, GabungKodeBody);
 
-  const grup = await sequelize.query<{ id: string }>("select id from grup where invite_code = $1", {
-    bind: [code],
-    type: QueryTypes.SELECT,
-  });
-  const grupId = grup[0]?.id;
-  if (!grupId) throw new HttpError("INVALID_INVITE_CODE");
-
+  const { id: grupId } = await ambilUndanganGrup(code, user.id);
   await tambahAnggota(grupId, user.id);
   return ok(await ambilGrupDetail(grupId, user.id));
 });

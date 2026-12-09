@@ -424,6 +424,16 @@ Skema: `TemukanGrupQuery` dan `GrupTemuan` (= `GrupRingkas` + `deskripsi`, `owne
 - `permintaanPending: true` → saya sudah minta gabung dan masih menunggu Owner.
 - `GET /api/groups` tanpa `mine=1` atau `discover=1` → 400 `VALIDATION_FAILED`.
 
+### 10c. `POST /api/groups/invite-preview` (Dev 2)
+
+```jsonc
+// Memerlukan sesi login dan profil lengkap
+{ "code": "ABCD2345" }
+{ "data": { "id": "g-12...", "nama": "Klub Fisika", "visibilitas": "privat", "isAnggota": false } }
+```
+
+Kode yang tidak ditemukan menghasilkan `404 INVALID_INVITE_CODE`. Pengguna bergabung setelah mengonfirmasi undangan melalui `POST /api/groups/join-by-code`.
+
 ### Liga Mingguan (Dev 1, P2)
 
 `GET /api/liga` membaca Liga minggu berjalan. `POST /api/liga` tanpa body mendaftarkan profil yang login ke Liga minggu berjalan dan mengembalikan respons yang sama. Permintaan gabung berulang mengembalikan tempat yang sudah dimiliki. Kedua endpoint memerlukan sesi dan profil lengkap.

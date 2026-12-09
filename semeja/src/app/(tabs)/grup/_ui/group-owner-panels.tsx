@@ -5,8 +5,10 @@ import { useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { PEMBEKUAN_HARI, type LaporanUntukOwner, type TindakLaporanBody } from "@/contracts/moderasi";
 import { Username } from "@/contracts/akun";
+import { tautanUndanganGrup } from "@/lib/grup-client";
 import { akunContoh, anggotaContoh, profilPublikContoh, type GrupPreviewData, type PermintaanGrup } from "./group-data";
-import { LaporkanTarget, labelAlasan } from "./moderasi-actions";
+import { labelAlasanLaporan } from "./alasan-laporan";
+import { LaporkanTarget } from "./moderasi-actions";
 import { formatPembekuan, useGrupPreview } from "./grup-preview-store";
 import { useMejaPreview } from "../../_meja/meja-preview-store";
 import { batalkanMejaOlehOwnerContoh, keluarkanPesertaTerjadwal, mejaBerakhir } from "../../_meja/jalankan-meja";
@@ -251,7 +253,7 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
           {laporanTerlihat.map(item => (
             <article key={item.id} className={styles.entry}>
               <h3>{item.targetLabel}</h3>
-              <p>{labelAlasan[item.alasan]} · Pelapor @{item.pelapor.username}</p>
+              <p>{labelAlasanLaporan(item.targetJenis, item.alasan)} · Pelapor @{item.pelapor.username}</p>
               {item.detail && <p>{item.detail}</p>}
               {item.tindakan ? <p className={styles.feedback}>{tindakanLabel[item.tindakan]}</p> : (
                 konfirmasi?.id === item.id ? (
@@ -298,9 +300,9 @@ export function ModerasiPanel({ group, onUpdate }: { group: GrupPreviewData; onU
   );
 }
 
-export function UndanganPanel({ kode, onOpen }: { kode: string; onOpen: () => void }) {
+export function UndanganPanel({ kode }: { kode: string }) {
   const [status, setStatus] = useState("");
-  const path = `/grup?undangan=${encodeURIComponent(kode)}`;
+  const path = tautanUndanganGrup(kode);
   async function salin(link: boolean) {
     const nilai = link ? new URL(path, window.location.origin).href : kode;
     try {
@@ -321,7 +323,6 @@ export function UndanganPanel({ kode, onOpen }: { kode: string; onOpen: () => vo
         <div className={styles.actions}>
           <button type="button" className={styles.primary} onClick={() => salin(true)}>Salin tautan</button>
           <button type="button" className={styles.secondary} onClick={() => salin(false)}>Salin kode</button>
-          <Link className={styles.inline} href={path} onNavigate={onOpen}>Buka tautan undangan</Link>
         </div>
         {status && <p role="status" className={styles.feedback}>{status}</p>}
       </div>

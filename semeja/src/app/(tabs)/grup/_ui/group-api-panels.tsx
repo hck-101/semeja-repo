@@ -20,7 +20,7 @@ import { useWaktuMeja } from "../../_meja/use-waktu-meja";
 import { useStudyPreview } from "../../_study/study-preview";
 import { formatPembekuan } from "./grup-preview-store";
 import { MateriPreview, tipeMateri, ukuranMateri } from "./materi-preview";
-import { labelAlasan } from "./moderasi-actions";
+import { labelAlasanLaporan } from "./alasan-laporan";
 import { LaporkanLive } from "./moderasi-live";
 import styles from "./group.module.css";
 
@@ -770,7 +770,7 @@ export function ModerasiPanelApi({ grupId }: { grupId: string }) {
             return (
               <article key={item.id} className={styles.entry}>
                 <h3>{item.targetLabel}</h3>
-                <p>{labelAlasan[item.alasan]} · Pelapor @{item.pelapor.username} · Terlapor @{item.penanggungJawab.username}</p>
+                <p>{labelAlasanLaporan(item.targetJenis, item.alasan)} · Pelapor @{item.pelapor.username} · Terlapor @{item.penanggungJawab.username}</p>
                 {item.detail && <p>{item.detail}</p>}
                 {item.tindakan ? <p className={styles.feedback}>{labelTindakan[item.tindakan]}</p>
                   : konfirmasi?.id === item.id ? (

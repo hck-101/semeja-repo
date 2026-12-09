@@ -40,6 +40,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | GET | `/api/groups/:id` | — | Detail Grup + peran saya. Meja akan datang dan riwayat diambil terpisah lewat `GET /api/groups/:id/meja` | P0 |
 | PATCH | `/api/groups/:id` | `nama?, deskripsi?, foto?, visibilitas?` | Hanya Owner | P0 |
 | POST | `/api/groups/:id/join` | — | Grup publik: langsung jadi anggota. Privat: 403, gunakan requests | P0 |
+| POST | `/api/groups/invite-preview` | `code` | Pengguna login melihat nama, visibilitas, dan status keanggotaan Grup dari kode undangan sebelum memilih bergabung | P0 |
 | POST | `/api/groups/join-by-code` | `code` | Gabung lewat link undangan (privat pun langsung masuk) | P0 |
 | POST | `/api/groups/:id/requests` | `pesan` | Permintaan gabung Grup privat; notifikasi ke Owner | P0 |
 | GET | `/api/groups/:id/requests` | `status=pending` | Hanya Owner | P0 |

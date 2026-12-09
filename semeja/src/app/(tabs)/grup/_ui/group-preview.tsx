@@ -6,9 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { Id } from "@/contracts/common";
-import { GabungKodeBody, GrupDetail, GrupRingkas, PermintaanBody, type GrupTemuan } from "@/contracts/grup";
+import { GabungKodeBody, GrupDetail, GrupRingkas, PermintaanBody, type GrupTemuan, type UndanganGrup } from "@/contracts/grup";
 import {
-  ambilGrup, gabungGrup as gabungGrupApi, gabungLewatKode, hapusAnggotaGrup, kirimPermintaan, pesanGagalGrup, temukanGrupApi, ubahGrup,
+  ambilGrup, ambilUndanganGrupApi, gabungGrup as gabungGrupApi, gabungLewatKode, hapusAnggotaGrup, kirimPermintaan, pesanGagalGrup,
+  tautanUndanganGrup, temukanGrupApi, ubahGrup,
 } from "@/lib/grup-client";
 import { pesanGagal, requestMeja } from "@/lib/meja-client";
 import { formatJamMeja, formatTanggalMeja } from "../../_meja/jadwal-meja";
@@ -67,17 +68,11 @@ function KartuGrup({ detail, onOpen }: { detail: GrupDetail; onOpen: () => void 
   </button>;
 }
 
-/**
- * Gabung lewat kode undangan. Hasil `onJoin` = pesan error, atau null jika berhasil.
- * @param onJoin Mencoba kode contoh dulu, lalu `POST /api/groups/join-by-code`.
- */
-function FormKode({ onJoin }: { onJoin: GabungKode }) {
+function FormKode() {
   const [error, setError] = useState("");
-  const [proses, setProses] = useState(false);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (proses) return;
     const fields = new FormData(event.currentTarget);
     // Kode dari server selalu huruf besar, jadi input pengguna disamakan dulu.
     const result = GabungKodeBody.safeParse({ code: String(fields.get("kode") ?? "").trim().toUpperCase() });
@@ -85,59 +80,71 @@ function FormKode({ onJoin }: { onJoin: GabungKode }) {
       setError("Kode undangan berisi 6–32 karakter.");
       return;
     }
-    setProses(true);
-    const gagal = await onJoin(result.data.code);
-    setProses(false);
-    if (gagal) setError(gagal);
+    setError("");
+    const path = tautanUndanganGrup(result.data.code);
+    if (window.location.pathname + window.location.search !== path) window.history.pushState(null, "", path);
+    window.scrollTo(0, 0);
   }
 
   return (
     <section className="retro-panel" aria-labelledby="grup-gabung-kode-title">
       <h2 id="grup-gabung-kode-title" className="panel-title">Bergabung dengan kode</h2>
       <form className={styles.panelBody} method="post" onSubmit={submit}>
-        <label className={styles.field}>Kode undangan<input name="kode" placeholder="UTBK-CONTOH" maxLength={32} required disabled={proses} onChange={() => setError("")} /></label>
+        <label className={styles.field}>Kode undangan<input name="kode" placeholder="UTBK-CONTOH" maxLength={32} required onChange={() => setError("")} /></label>
         {error && <p role="alert" className={styles.error}>{error}</p>}
-        <button className={styles.primary} type="submit" disabled={proses}>{proses ? "Memeriksa kode…" : "Bergabung dengan kode"}</button>
+        <button className={styles.primary} type="submit">Lihat undangan</button>
       </form>
     </section>
   );
 }
 
-/**
- * Kartu undangan saat halaman dibuka lewat link `/grup?undangan=KODE`.
- * Kode contoh menampilkan nama grup contoh; kode lain dikirim ke API saat tombol ditekan
- * (belum ada endpoint untuk mengintip nama Grup dari kode).
- */
-function UndanganMasuk({ groups, onJoin }: { groups: GrupPreviewData[]; onJoin: GabungKode }) {
-  const kode = useSearchParams().get("undangan");
+function UndanganMasuk({ kode, contoh, onJoin }: { kode: string; contoh?: GrupPreviewData; onJoin: GabungKode }) {
+  const { accessToken } = useStudyPreview();
+  const [hasil, setHasil] = useState<{ data: UndanganGrup } | { gagal: string }>();
+  const [ulangan, setUlangan] = useState(0);
   const [error, setError] = useState("");
   const [proses, setProses] = useState(false);
-  if (kode === null) return null;
-  const grup = groups.find(item => item.kodeContoh === kode);
+  const kodeValid = GabungKodeBody.safeParse({ code: kode }).success;
 
-  async function terima(kodeUndangan: string) {
+  useEffect(() => {
+    if (!kodeValid || contoh) return;
+    const controller = new AbortController();
+    ambilUndanganGrupApi(kode, { token: accessToken, signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setHasil({ data }); })
+      .catch(err => { if (!controller.signal.aborted) setHasil({ gagal: pesanGagalGrup(err) }); });
+    return () => controller.abort();
+  }, [accessToken, contoh, kode, kodeValid, ulangan]);
+
+  const grup = contoh
+    ? { ...contoh.detail, isAnggota: contoh.detail.saya.isAnggota }
+    : hasil && "data" in hasil ? hasil.data : undefined;
+
+  async function terima() {
     setProses(true);
-    const gagal = await onJoin(kodeUndangan);
+    setError("");
+    const gagal = await onJoin(kode);
     setProses(false);
-    if (gagal) {
-      setError(gagal);
-      return;
-    }
-    // Hapus ?undangan dari URL supaya kartu ini tidak muncul lagi setelah bergabung.
-    const url = new URL(window.location.href);
-    url.searchParams.delete("undangan");
-    window.history.replaceState(null, "", url);
+    if (gagal) setError(gagal);
   }
 
   return (
     <section className="retro-panel" aria-labelledby="grup-undangan-masuk">
-      <h2 id="grup-undangan-masuk" className="panel-title">Undangan Grup</h2>
+      <h2 id="grup-undangan-masuk" className="panel-title">{grup ? `Undangan dari ${grup.nama}` : "Undangan Grup"}</h2>
       <div className={styles.panelBody}>
-        <p>{grup ? `${grup.detail.nama} · ${visibilitasLabel(grup.detail.visibilitas)}` : `Kode undangan: ${kode}`}</p>
+        {!kodeValid && <p role="alert" className={styles.error}>Kode undangan berisi 6–32 karakter.</p>}
+        {kodeValid && !grup && !hasil && <p role="status">Memeriksa undangan…</p>}
+        {hasil && "gagal" in hasil && <GagalMuatGrup pesan={hasil.gagal} ulang={() => {
+          setHasil(undefined);
+          setUlangan(n => n + 1);
+        }} />}
+        {grup && <p>{visibilitasLabel(grup.visibilitas)}</p>}
         {error && <p role="alert" className={styles.error}>{error}</p>}
-        <button type="button" className={styles.primary} disabled={proses} onClick={() => terima(kode.trim().toUpperCase())}>
-          {proses ? "Memproses…" : grup?.detail.saya.isAnggota ? "Buka grup" : "Terima undangan"}
-        </button>
+        {grup && (grup.isAnggota && !contoh
+          ? <Link className={styles.primary} href={`/grup?grup=${grup.id}`}>Buka grup</Link>
+          : <button type="button" className={styles.primary} disabled={proses} onClick={terima}>
+            {proses ? "Memproses…" : grup.isAnggota ? "Buka grup" : "Terima undangan"}
+          </button>
+        )}
       </div>
     </section>
   );
@@ -207,6 +214,7 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
   onJoinCode: GabungKode;
 }) {
   const { accessToken } = useStudyPreview();
+  const kodeUndangan = useSearchParams().get("undangan")?.trim().toUpperCase();
   const [tersimpan, setTersimpan] = useState<{ data: GrupRingkas[] } | { gagal: string }>();
   const [ulangan, setUlangan] = useState(0);
   const mine = groups.filter(group => group.detail.saya.isAnggota);
@@ -229,7 +237,9 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
         </div>
         <Link className={styles.primary} href="/grup/buat-grup">+ Buat grup</Link>
       </header>
-      <UndanganMasuk groups={groups} onJoin={onJoinCode} />
+      {kodeUndangan !== undefined && (
+        <UndanganMasuk key={kodeUndangan} kode={kodeUndangan} contoh={groups.find(grup => grup.kodeContoh === kodeUndangan)} onJoin={onJoinCode} />
+      )}
       <div className={styles.columns}>
         <div className={styles.stack}>
           <section aria-labelledby="grup-saya-title" className={styles.sectionStack}>
@@ -274,7 +284,7 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
               </div>
             </section>
           )}
-          <FormKode onJoin={onJoinCode} />
+          <FormKode />
         </aside>
       </div>
     </>
@@ -532,7 +542,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
             {panel === "leaderboard" && <LeaderboardPanelApi grupId={id} />}
             {panel === "permintaan" && <PermintaanPanelApi grupId={id} onBerubah={muatUlang} />}
             {isOwner && panel === "moderasi" && <ModerasiPanelApi grupId={id} />}
-            {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} onOpen={() => {}} />}
+            {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} />}
           </div>
 
           {/* Kolom kanan: akses Host dan Owner/keanggotaan */}
@@ -550,7 +560,6 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
               <section className="retro-panel" aria-labelledby="grup-owner-title">
                 <h2 id="grup-owner-title" className="panel-title">Panel pemilik</h2>
                 <div className={styles.panelBody}>
-                  <button className={styles.secondary} type="button" aria-pressed={panel === "anggota"} onClick={() => setPanel("anggota")}>Anggota</button>
                   {privat && <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => setPanel("permintaan")}>Permintaan bergabung</button>}
                   <button className={styles.secondary} type="button" aria-pressed={panel === "undangan"} onClick={() => setPanel("undangan")}>Undang teman</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "moderasi"} onClick={() => setPanel("moderasi")}>Laporan & pembekuan</button>
@@ -640,7 +649,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
             {panel === "anggota" && <AnggotaPanel group={group} onUpdate={onUpdate} />}
             {isOwner && privat && panel === "permintaan" && <PermintaanPanel group={group} onUpdate={onUpdate} />}
             {isOwner && panel === "moderasi" && <ModerasiPanel group={group} onUpdate={onUpdate} />}
-            {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} onOpen={onBack} />}
+            {isOwner && panel === "undangan" && detail.inviteCode && <UndanganPanel kode={detail.inviteCode} />}
           </div>
           <aside className={styles.stack} aria-label="Akses grup saya">
             {detail.saya.bolehBukaMeja && !dibekukanSampai && (
@@ -736,13 +745,14 @@ function IsiGrup() {
   async function joinCode(kode: string): Promise<string | null> {
     const found = groups.find(item => item.kodeContoh === kode);
     if (found) {
+      window.history.replaceState(null, "", "/grup");
       if (found.detail.saya.isAnggota) open(found.detail.id);
       else join(found.detail.id);
       return null;
     }
     try {
       const grup = await gabungLewatKode(kode, { token: accessToken });
-      router.push(`/grup?grup=${grup.id}`);
+      router.replace(`/grup?grup=${grup.id}`);
       return null;
     } catch (err) {
       return pesanGagalGrup(err);

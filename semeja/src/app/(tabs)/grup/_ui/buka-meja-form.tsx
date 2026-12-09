@@ -7,7 +7,7 @@ import { pesanGagal, unggahFotoPatokan } from "@/lib/meja-client";
 import type { Tempat } from "@/contracts/tempat";
 import { buatMejaPratinjau, hariIniWib, ubahMejaPratinjau, type RencanaMejaPreview } from "../../_meja/buka-meja-contoh";
 import { formatJamMeja, formatTanggalMeja, jadwalFormMeja, labelAktivitas, MAKS_MENIT_RUNDOWN, totalMenitRundown, type SegmenDraft } from "../../_meja/jadwal-meja";
-import { minatContoh, type MejaContoh, type MejaDetailPreview } from "../../_meja/meja-contoh";
+import type { MejaContoh, MejaDetailPreview } from "../../_meja/meja-contoh";
 import { useMejaPreview } from "../../_meja/meja-preview-store";
 import { QrHostPreview } from "../../_meja/qr-preview";
 import { bisaKelolaMeja, mejaBerakhir } from "../../_meja/jalankan-meja";
@@ -157,9 +157,9 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
               <div className={styles.pair}>
                 <label className={styles.field}>
                   Mata pelajaran
-                  <input required list="saran-mapel-meja" value={mapel} maxLength={60} onChange={(event) => setMapel(event.target.value)} placeholder="Bahasa Inggris" />
+                  <input type="text" name="mapel" required autoComplete="off" value={mapel} maxLength={60}
+                    onChange={(event) => setMapel(event.target.value)} placeholder="Contoh: Bahasa Inggris" />
                 </label>
-                <datalist id="saran-mapel-meja">{minatContoh.map((item) => <option key={item.id}>{item.nama}</option>)}</datalist>
                 <label className={styles.field}>
                   Topik
                   <input required value={topik} maxLength={120} onChange={(event) => setTopik(event.target.value)} placeholder="Speaking practice" />

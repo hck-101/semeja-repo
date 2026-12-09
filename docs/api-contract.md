@@ -205,7 +205,7 @@ Log server mencatat saat pemakaian melewati 80%, 90%, dan 100%. Cek pemakaian le
 ```sql
 select tanggal, jenis, jumlah from geoapify_pemakaian order by tanggal desc, jenis;
 ```
-`POST /api/places/resolve` menggunakan `placeId` dari hasil autocomplete, memeriksa cache berdasarkan `external_place_id`, lalu menyimpan detail baru beserta koordinat pusat kecamatan bila belum ada.
+`POST /api/places/resolve` menggunakan `placeId` dari hasil autocomplete dan memeriksa cache berdasarkan `external_place_id`. Detail tempat baru menyimpan koordinat pusat kecamatan serta kota/kabupaten dan provinsi yang dapat dikenali dari metadata penyedia atau komponen alamatnya. Tempat dalam cache dengan wilayah yang belum lengkap dicoba dilengkapi saat dipilih lagi. Jika penyedia tidak tersedia, tempat masih dapat dipilih dari cache.
 
 Tanpa rundown, klien mengirim satu segmen `{ "aktivitas": "belajar_mandiri", "durasiRencanaMenit": <durasi pilihan Host> }`.
 
@@ -330,6 +330,7 @@ Server juga membuat baris `study_sessions` dengan `sumber: "meja"`, sehingga oto
 
 ```
 GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=hari_ini&minatTeks=kalkulus&area=Kebayoran%20Baru
+GET /api/discover/map?waktu=hari_ini&minatTeks=kalkulus&area=Jakarta%20Selatan
 ```
 
 ```jsonc
@@ -347,14 +348,14 @@ GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=ha
 
 Aturan yang dipakai server:
 
-- Perlu login. Batas layar wajib valid: `swLat < neLat`, `swLng < neLng`, maksimal 20 id minat per permintaan → 400 `VALIDATION_FAILED`.
+- Perlu login. Kirim keempat batas layar yang valid (`swLat < neLat`, `swLng < neLng`) untuk menjelajah peta. Jika pencarian mengirim `minatTeks`, `area`, atau keduanya, keempat batas boleh dikosongkan agar semua lokasi yang cocok dapat ditemukan. Maksimal 20 ID minat per permintaan.
 - Meja berstatus `selesai` dan `dibatalkan` tidak pernah ikut. `waktu=sekarang` hanya Meja yang jamnya hidup; `hari_ini` memakai batas hari WIB; `minggu_ini` berarti **7 hari ke depan** (beda dari leaderboard yang memakai minggu kalender).
 - Alamat persis hanya ikut jika Grup publik, saya anggota Grup, atau saya sudah bergabung di Meja itu. Selain itu kolomnya dikosongkan di SQL dan Meja masuk ke `area[]` (ADR-0005). `label` dibentuk sebagai `"Area <kecamatan>"`.
 - Meja disaring jika saya saling blokir dengan Host, co-host, atau peserta mana pun.
 - `minatTeks` bersifat opsional. Setelah spasi di awal dan akhir dibuang, nilainya harus 1–120 karakter. Kata kunci dicocokkan sebagai bagian teks di `mapel` atau `topik` tanpa membedakan huruf besar dan kecil.
 - `minat` menerima daftar UUID minat yang dipisahkan koma. Jika dikirim bersama `minatTeks`, Meja harus memenuhi kedua filter.
 - Batas layar diterapkan pada titik yang benar-benar ditampilkan: lokasi tempat untuk `titik[]`, pusat kecamatan untuk `area[]`.
-- Jika `area` diisi, Meja di dalam batas layar disaring berdasarkan nama kecamatan tanpa membedakan huruf besar dan kecil, sama seperti di Daftar.
+- `area` mencocokkan nama kecamatan, kota/kabupaten, atau provinsi tanpa membedakan huruf besar dan kecil. Pencarian `Jakarta Selatan` mencakup semua kecamatan di kota itu, sedangkan `DKI Jakarta` mencakup semua kota/kabupaten di provinsi itu. Jika `area` dan `minatTeks` diisi bersama, Meja harus memenuhi keduanya.
 
 ### 9. `GET /api/discover/list` (Dev 4)
 
@@ -373,11 +374,11 @@ GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini&minatTeks=kalkulus
 
 `jarakPerkiraan: true` → tampilkan "±2 km" (dihitung dari pusat kecamatan).
 
-- Wajib isi `area` (nama kecamatan, huruf besar/kecil bebas) atau `lat`+`lng`; boleh keduanya. Tabel `tempat` belum menyimpan kota, jadi "Jakarta Selatan" belum bisa dipakai sebagai `area`.
+- Isi minimal salah satu dari `area` (nama kecamatan, kota/kabupaten, atau provinsi), `minatTeks`, atau pasangan `lat`+`lng`.
 - Dengan `lat`+`lng`: Grup diurutkan dari Meja terdekatnya, Meja di dalam Grup dari yang terdekat. Tanpa lokasi: `jarakMeter: null` dan urutan mengikuti `mulaiRencana`.
 - Satu halaman = 10 Grup utuh (Meja satu Grup tidak terbelah). `cursor` diambil apa adanya dari `nextCursor`.
 - `minatTeks` dan `minat` memakai aturan yang sama seperti pada Peta.
-- `area` dicocokkan ke kecamatan saja, bukan alamat, supaya pencarian tidak membocorkan letak Meja privat (ADR-0005).
+- `area` hanya mencocokkan tiga komponen administratif tersebut. Pengguna yang belum punya akses ke lokasi persis Meja privat menerima area kecamatan (ADR-0005).
 
 ### 10. `GET /api/groups/:id/leaderboard?range=week` (Dev 2)
 

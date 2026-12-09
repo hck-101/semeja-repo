@@ -11,6 +11,7 @@ type FilterDaftar = {
   minatTeks: string;
   area: string | null;
   lokasi: LatLng | null;
+  versi: number;
 };
 
 /** Hasil selalu dicatat bersama kunci permintaannya; hasil untuk kunci lama dianggap belum ada. */
@@ -46,9 +47,9 @@ async function ambilHalaman(query: string, token: string, signal: AbortSignal): 
   return hasil.data;
 }
 
-/** Query halaman pertama, atau null jika belum ada kecamatan maupun lokasi (API butuh salah satunya). */
+/** Query halaman pertama saat ada kecamatan, kata kunci, atau lokasi perangkat. */
 function paramsAwal(filter: FilterDaftar): string | null {
-  if (!filter.area && !filter.lokasi) return null;
+  if (!filter.area && !filter.minatTeks && !filter.lokasi) return null;
   const params = new URLSearchParams({ waktu: filter.waktu });
   if (filter.area) params.set("area", filter.area);
   if (filter.lokasi) {
@@ -68,7 +69,7 @@ export function useDaftarMeja(accessToken: string, filter: FilterDaftar) {
   const controllerRef = useRef<AbortController | null>(null);
 
   const params = paramsAwal(filter);
-  const kunci = params === null ? null : `${params}#${ulangan}`;
+  const kunci = params === null ? null : `${params}#${filter.versi}:${ulangan}`;
 
   useEffect(() => {
     if (params === null || kunci === null) return;

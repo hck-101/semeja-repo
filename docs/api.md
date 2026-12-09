@@ -60,7 +60,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
 | GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?` | `{ saran, sumber }`. Proxy Geoapify Address Autocomplete, dibatasi ke Indonesia; mulai 90% kuota harian, saran diambil dari tempat tersimpan (`sumber: "cache"`). sessionToken opsional untuk kompatibilitas klien | P0 |
-| POST | `/api/places/resolve` | `{ placeId, sessionToken? }` | Autentikasi, cek cache `tempat`, ambil Place Details bila perlu, geocode pusat kecamatan, simpan hasil dan kembalikan kategori/`isPublik` | P0 |
+| POST | `/api/places/resolve` | `{ placeId, sessionToken? }` | Autentikasi, cek cache `tempat`, ambil Place Details bila perlu, simpan kecamatan, pusat kecamatan, kota/kabupaten, dan provinsi. Respons memuat kategori dan `isPublik` | P0 |
 | GET | `/api/groups/:id/meja` | — | Hanya anggota. `{ akanDatang: MejaRingkas[], riwayat: MejaRingkas[] }`: akan datang = belum selesai/dibatalkan, mulai paling awal dulu; riwayat = selesai/dibatalkan, terbaru dulu (maks. 20). Meja yang melibatkan pengguna yang saling blokir disembunyikan | P0 |
 | POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?, topik?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?, materiRakIds?` | Hanya Owner/anggota berizin. Pengguna yang dibekukan di Grup ini → 403 `FROZEN_IN_GROUP`. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
 | POST | `/api/groups/:id/meja/patokan-upload-url` | `mime, ukuran` | Anggota Grup; signed upload URL foto patokan ke bucket privat `patokan-meja` (JPG/PNG/WebP, maks. 2 MB) → `{ path, token }`; `path` dikirim sebagai `patokanFotoPath`. Tipe/ukuran salah → 422 | P0 |
@@ -100,8 +100,8 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng), waktu=sekarang\|hari_ini\|minggu_ini, minat?, minatTeks?, area?` | `titik[]` per tempat (lokasi persis) + `area[]` per kecamatan (Meja privat non-anggota: hanya pusat kecamatan dan jumlah Meja). `area` menyaring nama kecamatan di dalam batas layar. Meja yang melibatkan pengguna yang saling memblokir disaring. Perlu login | P0 |
-| GET | `/api/discover/list` | `area? \| lat,lng, waktu, minat?, minatTeks?, cursor` | `{ data: KelompokGrup[], nextCursor }`, 10 Grup per halaman. `area` = nama kecamatan. Dengan lat,lng urut jarak; tanpa lokasi `jarakMeter: null`, urut waktu mulai. Privat: area + jarak kira-kira dari pusat kecamatan. Perlu login | P0 |
+| GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng)` atau `minatTeks` dan/atau `area`, `waktu`, `minat?` | `titik[]` per tempat dan `area[]` per kecamatan. Pencarian tanpa batas layar mencocokkan semua lokasi yang memenuhi `minatTeks` dan `area` yang dikirim. Alamat privat disaring sesuai izin. Perlu login | P0 |
+| GET | `/api/discover/list` | `area` atau `minatTeks` atau pasangan `lat,lng`, `waktu`, `minat?`, `cursor?` | `{ data: KelompokGrup[], nextCursor }`, 10 Grup per halaman. `area` mencocokkan kecamatan, kota/kabupaten, atau provinsi. Dengan lat,lng urut jarak; tanpa lokasi urut waktu mulai. Privat: area + jarak kira-kira dari pusat kecamatan. Perlu login | P0 |
 | GET | `/api/notifications` | `cursor` | Notifikasi sendiri, terbaru dulu, 20 per halaman: `{ data: Notifikasi[], nextCursor }` | P1 |
 | GET | `/api/notifications/unread` | — | `{ jumlah }` notifikasi belum dibaca, untuk lonceng di header | P1 |
 | PATCH | `/api/notifications/read` | `ids[]` (1–100) | Tandai dibaca; id milik orang lain diabaikan. `{ diperbarui }` | P1 |

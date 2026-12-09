@@ -21,25 +21,37 @@ const DaftarId = z
 
 const Lintang = z.coerce.number().finite().min(-90).max(90);
 const Bujur = z.coerce.number().finite().min(-180).max(180);
-const Kecamatan = z.string().trim().min(1).max(80).optional();
+export const MAKS_PANJANG_DAERAH = 80;
+const Daerah = z.string().trim().min(1).max(MAKS_PANJANG_DAERAH)
+  .refine((nilai) => !nilai.includes("\0"), "Nama daerah tidak valid")
+  .optional();
 const MinatTeks = z.string().trim().min(1).max(MAKS_PANJANG_MINAT_TEKS)
   .refine((nilai) => !nilai.includes("\0"), "Kata kunci minat tidak valid")
   .optional();
 
-/** GET /api/discover/map */
-export const PetaQuery = z
-  .object({
+const FilterPeta = z.object({
+  area: Daerah,
+  waktu: RentangWaktu.default("hari_ini"),
+  minat: DaftarId,
+  minatTeks: MinatTeks,
+});
+
+/** GET /api/discover/map — gunakan batas layar atau cari dengan nama daerah atau kata kunci. */
+export const PetaQuery = z.union([
+  FilterPeta.extend({
     swLat: Lintang,
     swLng: Bujur,
     neLat: Lintang,
     neLng: Bujur,
-    area: Kecamatan,
-    waktu: RentangWaktu.default("hari_ini"),
-    minat: DaftarId,
-    minatTeks: MinatTeks,
   })
-  .refine((q) => q.swLat < q.neLat, { message: "Batas selatan harus di bawah batas utara", path: ["neLat"] })
-  .refine((q) => q.swLng < q.neLng, { message: "Batas barat harus di sebelah kiri batas timur", path: ["neLng"] });
+    .refine((q) => q.swLat < q.neLat, { message: "Batas selatan harus di bawah batas utara", path: ["neLat"] })
+    .refine((q) => q.swLng < q.neLng, { message: "Batas barat harus di sebelah kiri batas timur", path: ["neLng"] }),
+  FilterPeta.extend({ swLat: z.never().optional(), swLng: z.never().optional(), neLat: z.never().optional(), neLng: z.never().optional() })
+    .refine((q) => q.area !== undefined || q.minatTeks !== undefined, {
+      message: "Isi daerah atau kata kunci untuk mencari tanpa batas layar",
+      path: ["area"],
+    }),
+]);
 export type PetaQuery = z.infer<typeof PetaQuery>;
 
 /** Satu titik = satu tempat umum, berisi semua Meja publik (atau Meja privat yang saya ikuti) di sana. */
@@ -65,13 +77,13 @@ export const PetaRespons = z.object({
 export type PetaRespons = z.infer<typeof PetaRespons>;
 
 /**
- * GET /api/discover/list — isi area ATAU lat+lng ("Sekitar saya"), boleh keduanya.
- * `area` = nama kecamatan (tabel tempat belum menyimpan kota). Dengan lat+lng daftar diurutkan dari yang
+ * GET /api/discover/list — isi area, kata kunci minat/topik, atau lat+lng ("Sekitar saya").
+ * `area` = nama kecamatan, kota/kabupaten, atau provinsi. Dengan lat+lng daftar diurutkan dari yang
  * terdekat; hanya area → `jarakMeter` null dan urutan mengikuti waktu mulai.
  */
 export const DaftarQuery = z
   .object({
-    area: Kecamatan,
+    area: Daerah,
     lat: Lintang.optional(),
     lng: Bujur.optional(),
     waktu: RentangWaktu.default("hari_ini"),
@@ -79,8 +91,8 @@ export const DaftarQuery = z
     minatTeks: MinatTeks,
     cursor: z.string().max(200).optional(),
   })
-  .refine((q) => q.area !== undefined || (q.lat !== undefined && q.lng !== undefined), {
-    message: "Isi kecamatan atau aktifkan lokasi",
+  .refine((q) => q.area !== undefined || q.minatTeks !== undefined || (q.lat !== undefined && q.lng !== undefined), {
+    message: "Isi daerah atau kata kunci, atau aktifkan lokasi",
     path: ["area"],
   });
 export type DaftarQuery = z.infer<typeof DaftarQuery>;
@@ -113,13 +125,13 @@ export const MAKS_REKOMENDASI = 5;
  */
 export const RekomendasiQuery = z
   .object({
-    area: Kecamatan,
+    area: Daerah,
     lat: Lintang.optional(),
     lng: Bujur.optional(),
     waktu: RentangWaktu.default("hari_ini"),
   })
   .refine((q) => q.area !== undefined || (q.lat !== undefined && q.lng !== undefined), {
-    message: "Isi kecamatan atau aktifkan lokasi",
+    message: "Isi daerah atau aktifkan lokasi",
     path: ["area"],
   });
 export type RekomendasiQuery = z.infer<typeof RekomendasiQuery>;

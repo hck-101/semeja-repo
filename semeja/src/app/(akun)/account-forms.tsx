@@ -3,10 +3,11 @@
 import { type AuthError, isAuthRetryableFetchError, isAuthWeakPasswordError } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { EditorMinat } from "@/components/akun/EditorMinat";
 import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { BuatProfilBody, NamaMinatProfil, ProfilSaya } from "@/contracts/akun";
-import { AkunApiError, bacaNamaMinat, pesanKonfigurasiAkun, requestAkun, tujuanSetelahMasuk } from "@/lib/akun-client";
+import { AkunApiError, pesanKonfigurasiAkun, requestAkun, tujuanSetelahMasuk } from "@/lib/akun-client";
 import { getSupabasePendaftaran, supabase } from "@/lib/supabase";
 import { cukupUsia } from "@/lib/tanggal-lahir";
 import { useSesiAkun } from "../akun-session";
@@ -92,7 +93,7 @@ function CredentialsFields({ registration = false }: { registration?: boolean })
     <>
       <label className={styles.field}>
         Alamat surel
-        <input name="email" type="email" autoComplete="email" placeholder="nara@contoh.id" required />
+        <input name="email" type="email" autoComplete={registration ? "off" : "email"} placeholder="nara@contoh.id" required />
       </label>
       <label className={styles.field}>
         Kata sandi
@@ -121,25 +122,28 @@ function MasukForm({ onSubmit, sibuk, gagal }: { onSubmit: (data: Credentials) =
 }
 
 function DaftarForm({ onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
-  onSubmit: (data: Registration) => void;
+  onSubmit: (data: Registration, onBerhasil: () => void) => void;
   lengkapi: boolean;
   sudahMasuk: boolean;
   sibuk: boolean;
   gagal: string;
 }) {
   const [errors, setErrors] = useState<RegisterErrors>({});
+  const [minat, setMinat] = useState<string[]>([]);
+  const [sedangMengubahMinat, setSedangMengubahMinat] = useState(false);
+  const tombolTambahMinat = useRef<HTMLButtonElement>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sibuk || sedangMengubahMinat) return;
     const form = event.currentTarget;
     const values = new FormData(form);
     const tanggalLahir = String(values.get("tanggalLahir") ?? "");
-    const minat = NamaMinatProfil.min(1, "Isi minimal satu minat untuk melanjutkan.")
-      .safeParse(bacaNamaMinat(String(values.get("minat") ?? "")));
+    const daftarMinat = NamaMinatProfil.min(1, "Tambahkan minimal satu minat untuk melanjutkan.").safeParse(minat);
     const nextErrors: RegisterErrors = {};
 
     if (!cukupUsia(tanggalLahir)) nextErrors.tanggalLahir = "Pendaftaran tersedia untuk usia 18 tahun ke atas.";
-    if (!minat.success) nextErrors.minat = minat.error.issues[0].message;
+    if (!daftarMinat.success) nextErrors.minat = daftarMinat.error.issues[0].message;
 
     const profil = BuatProfilBody.safeParse({
       nama: String(values.get("nama") ?? "").trim(),
@@ -147,14 +151,14 @@ function DaftarForm({ onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
       tanggalLahir,
       pendidikan: String(values.get("pendidikan") ?? "").trim() || undefined,
       bio: String(values.get("bio") ?? "").trim() || undefined,
-      minatNama: minat.data,
+      minatNama: daftarMinat.data,
     });
 
     if (nextErrors.tanggalLahir || nextErrors.minat) {
       setErrors(nextErrors);
-      const firstInvalid = form.querySelector<HTMLElement>(
-        nextErrors.tanggalLahir ? '[name="tanggalLahir"]' : '[name="minat"]',
-      );
+      const firstInvalid = nextErrors.tanggalLahir
+        ? form.querySelector<HTMLInputElement>('[name="tanggalLahir"]')
+        : tombolTambahMinat.current;
       firstInvalid?.focus();
       return;
     }
@@ -165,21 +169,23 @@ function DaftarForm({ onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
     }
 
     setErrors({});
-    onSubmit({ ...getCredentials(values), profil: profil.data });
+    onSubmit({ ...getCredentials(values), profil: profil.data }, () => {
+      form.reset();
+      setMinat([]);
+    });
   }
 
   return (
-    <form className={styles.form} method="post" onSubmit={handleSubmit}>
+    <form className={styles.form} method="post" autoComplete="off" onSubmit={handleSubmit}>
       <div className={styles.fields}>
         <label className={styles.field}>
           Nama
-          <input name="nama" autoComplete="name" placeholder="Nara Putri" maxLength={60} required />
+          <input name="nama" placeholder="Nara Putri" maxLength={60} required />
         </label>
         <label className={styles.field}>
           Nama pengguna
           <input
             name="username"
-            autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
             placeholder="nara"
@@ -197,7 +203,6 @@ function DaftarForm({ onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
             id="account-birth-date"
             name="tanggalLahir"
             type="date"
-            autoComplete="bday"
             aria-invalid={Boolean(errors.tanggalLahir)}
             aria-describedby={errors.tanggalLahir ? "account-birth-error" : undefined}
             onChange={() => setErrors(current => ({ ...current, tanggalLahir: undefined }))}
@@ -210,13 +215,17 @@ function DaftarForm({ onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
           <input name="pendidikan" placeholder="SMA / sederajat" maxLength={60} />
         </label>
       </div>
-      <label className={styles.field}>Minat belajar
-        <textarea name="minat" rows={3} required aria-invalid={Boolean(errors.minat)}
-          aria-describedby={errors.minat ? "account-interest-hint account-interest-error" : "account-interest-hint"}
-          onChange={() => setErrors(current => ({ ...current, minat: undefined }))} />
-        <small id="account-interest-hint">Tulis satu minat per baris, minimal satu minat.</small>
-      </label>
-      {errors.minat && <p className={styles.error} id="account-interest-error" role="alert">{errors.minat}</p>}
+      <EditorMinat
+        minat={minat}
+        sibuk={sibuk}
+        error={errors.minat}
+        tombolTambahRef={tombolTambahMinat}
+        onStatusEdit={setSedangMengubahMinat}
+        onUbah={(berikutnya) => {
+          setMinat(berikutnya);
+          setErrors(current => ({ ...current, minat: undefined }));
+        }}
+      />
       <label className={styles.field}>
         Biografi (opsional)
         <textarea name="bio" rows={3} maxLength={160} placeholder="Ceritakan hal yang sedang Anda pelajari." />
@@ -224,7 +233,7 @@ function DaftarForm({ onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
       {errors.form && <p className={styles.error} role="alert">{errors.form}</p>}
       {gagal && <p className={styles.error} role="alert">{gagal}</p>}
       <div className={styles.actions}>
-        <button type="submit" className={styles.submit} disabled={sibuk}>
+        <button type="submit" className={styles.submit} disabled={sibuk || sedangMengubahMinat}>
           {sibuk ? "Menyimpan…" : lengkapi ? "Simpan profil" : "Daftar"}
         </button>
         {!sudahMasuk && (lengkapi
@@ -279,7 +288,7 @@ export function AkunDaftar() {
   const [gagal, setGagal] = useState("");
   const [tokenPendaftaran, setTokenPendaftaran] = useState<string>();
 
-  async function daftar({ profil, email, password }: Registration) {
+  async function daftar({ profil, email, password }: Registration, onBerhasil: () => void) {
     if (!supabase || sibuk) return;
     setSibuk(true);
     setGagal("");
@@ -298,12 +307,15 @@ export function AkunDaftar() {
         }
         token = result.data.session?.access_token;
         if (!token) {
+          onBerhasil();
           router.replace(tujuanSetelahDaftar("verifikasi"));
           return;
         }
         setTokenPendaftaran(token);
       }
       await requestAkun("/api/profile", ProfilSaya, { token, method: "POST", body: profil });
+      onBerhasil();
+      setTokenPendaftaran(undefined);
       router.replace(session ? tujuanSetelahMasuk() : tujuanSetelahDaftar("berhasil"));
     } catch (error) {
       setGagal(error instanceof AkunApiError ? error.message : "Profil belum tersimpan. Coba lagi.");

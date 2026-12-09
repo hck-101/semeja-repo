@@ -15,12 +15,14 @@ type Props = {
   initialZoom?: number;
   setupBasemap?: (map: L.Map, api: typeof L) => void;
   focusLocation: LatLng | null;
+  sesuaikanDenganHasil?: boolean;
   onBoundsChange?: (bounds: Bounds) => void;
   onSelectPlace: (point: PetaRespons["titik"][number]) => void;
   onSelectArea: (area: PetaRespons["area"][number]) => void;
 };
 
 const DEFAULT_CENTER: LatLng = { lat: -6.2615, lng: 106.8106 };
+const ZOOM_MIN_JELAJAH = 10;
 
 function createCountIcon(count: number): L.DivIcon {
   return L.divIcon({
@@ -49,7 +51,7 @@ function activateAreaOnKeyboard(event: KeyboardEvent, onSelect: () => void) {
   onSelect();
 }
 
-export default function DiscoverMapCanvas({ data, focusLocation, initialZoom = 12, setupBasemap, onBoundsChange, onSelectPlace, onSelectArea }: Props) {
+export default function DiscoverMapCanvas({ data, focusLocation, sesuaikanDenganHasil, initialZoom = 12, setupBasemap, onBoundsChange, onSelectPlace, onSelectArea }: Props) {
   const elementRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerClusterRef = useRef<MarkerClusterGroup | null>(null);
@@ -68,7 +70,7 @@ export default function DiscoverMapCanvas({ data, focusLocation, initialZoom = 1
     const element = elementRef.current;
     if (!element) return;
 
-    const map = L.map(element, { center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], zoom: initialZoom, minZoom: 10, maxZoom: 19, zoomControl: false });
+    const map = L.map(element, { center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], zoom: initialZoom, minZoom: ZOOM_MIN_JELAJAH, maxZoom: 19, zoomControl: false });
     if (setupBasemap) {
       setupBasemap(map, L);
     } else {
@@ -163,6 +165,23 @@ export default function DiscoverMapCanvas({ data, focusLocation, initialZoom = 1
     if (!focusLocation || !mapRef.current) return;
     mapRef.current.flyTo([focusLocation.lat, focusLocation.lng], 14, { duration: 0.6 });
   }, [focusLocation, initialZoom, setupBasemap]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!sesuaikanDenganHasil) {
+      map.setMinZoom(ZOOM_MIN_JELAJAH);
+      return;
+    }
+    if (!data) return;
+
+    const lokasi = [...data.titik.map(({ lokasi }) => lokasi), ...data.area.map(({ pusat }) => pusat)];
+    if (lokasi.length === 0) return;
+    map.setMinZoom(2);
+    map.fitBounds(L.latLngBounds(lokasi.map(({ lat, lng }) => L.latLng(lat, lng))), {
+      padding: [28, 28], maxZoom: 14, animate: false,
+    });
+  }, [data, initialZoom, sesuaikanDenganHasil, setupBasemap]);
 
   return <div ref={elementRef} className="leaflet-map-canvas" role="application" aria-label="Peta lokasi Meja" />;
 }

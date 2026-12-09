@@ -1,3 +1,5 @@
+import Image from "next/image";
+import logoSemeja from "@/app/icon.png";
 import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import type { ReactNode } from "react";
 import styles from "./account.module.css";
@@ -10,7 +12,7 @@ type AccountScreenProps = {
 function AccountBrand() {
   return (
     <div className={styles.brand}>
-      <span className="brand-mark" aria-hidden="true">S</span>
+      <Image src={logoSemeja} className="brand-mark" alt="" width={32} height={32} unoptimized />
       <span className="brand-name">Semeja</span>
     </div>
   );

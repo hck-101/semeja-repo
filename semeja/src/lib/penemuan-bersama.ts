@@ -2,6 +2,7 @@ import "server-only";
 import { QueryTypes } from "sequelize";
 import type { AktivitasRundown, MejaRingkas, RentangWaktu, StatusMeja } from "@/contracts";
 import { sequelize } from "./db";
+import { variasiNamaDaerah } from "./daerah-tempat.cjs";
 import { rentangPenemuan } from "./penemuan-waktu";
 
 /** Status Meja yang jamnya sedang hidup; dipakai filter "sekarang" dan selalu ikut di filter lain. */
@@ -86,8 +87,11 @@ export async function kandidatPenemuan(
 
   let syaratArea = "";
   if (area) {
-    bind.push(area);
-    syaratArea = `and lower(t.kecamatan) = lower($${bind.length})`;
+    const daerah = variasiNamaDaerah(area);
+    const n = bind.push(daerah.kecamatan, daerah.kotaKabupaten, daerah.provinsi);
+    syaratArea = `and (lower(t.kecamatan) = $${n - 2}
+      or lower(t.kota_kabupaten) = any($${n - 1}::text[])
+      or lower(t.provinsi) = any($${n}::text[]))`;
   }
 
   const sql = `kandidat as (

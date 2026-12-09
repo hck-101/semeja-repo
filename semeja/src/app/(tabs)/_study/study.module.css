@@ -364,44 +364,6 @@
   font-weight: 400;
 }
 
-.interestEditor,
-.interestRows,
-.interestEntry {
-  display: grid;
-  gap: 0.625rem;
-}
-
-.interestEditor h3 {
-  font-weight: 600;
-}
-
-.interestRows li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid var(--divider);
-  background: var(--panel-alt);
-}
-
-.interestRows li > span {
-  flex: 1 1 8rem;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-.interestEditor button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.interestEntry {
-  padding: 0.75rem;
-  border: 1px solid var(--divider);
-}
-
 .interestList {
   display: flex;
   flex-wrap: wrap;

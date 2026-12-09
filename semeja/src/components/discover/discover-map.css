@@ -160,15 +160,36 @@
   color: var(--map-ink);
 }
 
-.discover-map__interest-input {
-  flex: 1 1 10rem;
-  min-inline-size: 0;
-  max-inline-size: 18rem;
-  text-align: left;
+.discover-map__search-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-top: 8px;
 }
 
-.discover-map__interest-input::placeholder {
+.discover-map__search-field {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.discover-map__search-field input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.discover-map__search-field input::placeholder {
   color: var(--panel-text-muted);
+}
+
+.discover-map__search-submit {
+  background: var(--aksen-peta);
+  color: var(--warm-text);
+  cursor: pointer;
 }
 
 .discover-map__locate {
@@ -743,9 +764,7 @@
     box-shadow: 2px 2px 0 var(--shadow);
   }
 
-  .discover-map__interest-input {
-    flex-basis: 100%;
-    max-inline-size: none;
+  .discover-map__search-field input {
     font-size: 16px;
   }
 
@@ -762,18 +781,4 @@
   .discover-map__canvas-loading {
     animation: none;
   }
-}
-
-/* Pencarian kecamatan di tampilan Daftar memakai gaya kontrol filter yang sama. */
-.discover-map__area-form {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.discover-map__area-input {
-  flex: 1;
-  min-width: 0;
-  justify-content: flex-start;
-  text-align: left;
 }

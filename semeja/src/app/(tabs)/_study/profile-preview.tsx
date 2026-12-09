@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { NamaMinatProfil, UbahProfilBody, ProfilSaya, Statistik } from "@/contracts/akun";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { EditorMinat } from "@/components/akun/EditorMinat";
+import { UbahProfilBody, ProfilSaya, Statistik } from "@/contracts/akun";
 import { AkunApiError, requestAkun } from "@/lib/akun-client";
 import { supabase } from "@/lib/supabase";
 import { tanggalWib } from "@/lib/waktu-wib";
@@ -79,37 +80,11 @@ function EditProfil({ profil, onSave, onCancel }: {
   onCancel: () => void;
 }) {
   const [error, setError] = useState("");
-  const [errorMinat, setErrorMinat] = useState("");
   const [draft, setDraft] = useState(profil);
   const [minat, setMinat] = useState(() => profil.minat.map(({ nama }) => nama));
-  const [editorMinat, setEditorMinat] = useState<{ indeks: number | null; nama: string } | null>(null);
+  const [sedangMengubahMinat, setSedangMengubahMinat] = useState(false);
   const [sibuk, setSibuk] = useState(false);
-  const inputMinat = useRef<HTMLInputElement>(null);
-  const sedangMengubahMinat = editorMinat !== null;
   const minatBerubah = minat.length !== profil.minat.length || minat.some((nama, indeks) => nama !== profil.minat[indeks]?.nama);
-
-  useEffect(() => {
-    if (sedangMengubahMinat) inputMinat.current?.focus();
-  }, [sedangMengubahMinat]);
-
-  function simpanMinat() {
-    if (!editorMinat) return;
-    const { indeks, nama: isian } = editorMinat;
-    const nama = isian.trim();
-    const berikutnya = indeks === null ? [...minat, nama] : minat.map((item, i) => i === indeks ? nama : item);
-    const hasil = NamaMinatProfil.safeParse(berikutnya);
-    if (!hasil.success) {
-      setErrorMinat(hasil.error.issues[0].message);
-      return;
-    }
-    if (minat.some((item, i) => i !== indeks && item.toLowerCase() === nama.toLowerCase())) {
-      setErrorMinat("Minat ini sudah ada di daftar.");
-      return;
-    }
-    setMinat(hasil.data);
-    setEditorMinat(null);
-    setErrorMinat("");
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -159,57 +134,8 @@ function EditProfil({ profil, onSave, onCancel }: {
             <textarea name="bio" value={draft.bio ?? ""} maxLength={160} rows={3}
               onChange={event => setDraft({ ...draft, bio: event.currentTarget.value })} />
           </label>
-          <section className={styles.interestEditor} aria-labelledby="profil-minat-judul">
-            <h3 id="profil-minat-judul">Minat belajar</h3>
-            {minat.length ? (
-              <ul className={styles.interestRows}>
-                {minat.map((nama, indeks) => (
-                  <li key={nama}>
-                    <span>{nama}</span>
-                    <div className={styles.actions}>
-                      <button type="button" className={styles.secondary} aria-label={`Ubah minat ${nama}`} disabled={sibuk || sedangMengubahMinat}
-                        onClick={() => setEditorMinat({ indeks, nama })}>Ubah</button>
-                      <button type="button" className={styles.danger} aria-label={`Hapus minat ${nama}`} disabled={sibuk || sedangMengubahMinat}
-                        onClick={() => setMinat((daftar) => daftar.filter((_, i) => i !== indeks))}>Hapus</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className={styles.muted}>Belum ada minat belajar.</p>}
-            {editorMinat ? (
-              <div className={styles.interestEntry}>
-                <label className={styles.field}>
-                  {editorMinat.indeks === null ? "Minat baru" : "Nama minat"}
-                  <input ref={inputMinat} autoComplete="off" value={editorMinat.nama} maxLength={40}
-                    aria-invalid={Boolean(errorMinat)} aria-describedby={errorMinat ? "profil-minat-gagal" : undefined}
-                    onChange={(event) => {
-                      setEditorMinat({ ...editorMinat, nama: event.currentTarget.value });
-                      setErrorMinat("");
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-                      event.preventDefault();
-                      simpanMinat();
-                    }} />
-                </label>
-                {errorMinat && <p className={styles.error} id="profil-minat-gagal" role="alert">{errorMinat}</p>}
-                <div className={styles.actions}>
-                  <button type="button" className={styles.primary} onClick={simpanMinat}>
-                    {editorMinat.indeks === null ? "Tambahkan" : "Terapkan perubahan"}
-                  </button>
-                  <button type="button" className={styles.secondary} aria-label="Batalkan perubahan minat" onClick={() => {
-                    setEditorMinat(null);
-                    setErrorMinat("");
-                  }}>Batal</button>
-                </div>
-              </div>
-            ) : (
-              <div className={styles.actions}>
-                <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => setEditorMinat({ indeks: null, nama: "" })}>+ Tambah minat</button>
-              </div>
-            )}
-            {minatBerubah && !sedangMengubahMinat && <small className={styles.muted}>Pilih Simpan profil untuk menyimpan perubahan minat.</small>}
-          </section>
+          <EditorMinat minat={minat} onUbah={setMinat} onStatusEdit={setSedangMengubahMinat} sibuk={sibuk} />
+          {minatBerubah && !sedangMengubahMinat && <small className={styles.muted}>Pilih Simpan profil untuk menyimpan perubahan minat.</small>}
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.actions}>
             <button type="submit" className={styles.primary} disabled={sibuk || sedangMengubahMinat}>{sibuk ? "Menyimpan…" : "Simpan profil"}</button>

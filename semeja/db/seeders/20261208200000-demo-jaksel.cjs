@@ -263,6 +263,7 @@ module.exports = {
         return {
           id: idTempat[kode], external_place_id: "seed-" + kode, nama, alamat, tipe_utama: tipe, is_publik: true,
           lokasi: titik(lat, lng), kecamatan, kecamatan_pusat: titik(...KECAMATAN[kecamatan]),
+          kota_kabupaten: "Kota Administrasi Jakarta Selatan", provinsi: "DKI Jakarta",
         };
       }));
 

@@ -1,25 +1,20 @@
 "use client";
 
-import { MAKS_PANJANG_MINAT_TEKS } from "@/contracts/discover";
 import { RentangWaktu } from "@/contracts/enums";
 
 type WaktuFilter = "sekarang" | "hari_ini" | "minggu_ini";
 type Props = {
   waktu: WaktuFilter;
-  minat: string;
   isLocating: boolean;
   onWaktuChange: (waktu: WaktuFilter) => void;
-  onMinatChange: (minat: string) => void;
   onLocate?: () => void;
   locationActive?: boolean;
 };
 
 export function DiscoverMapFilters({
   waktu,
-  minat,
   isLocating,
   onWaktuChange,
-  onMinatChange,
   onLocate,
   locationActive,
 }: Props) {
@@ -54,16 +49,6 @@ export function DiscoverMapFilters({
         </button>
       )}
 
-      <input
-        type="search"
-        aria-label="Cari minat atau topik"
-        placeholder="Cari minat atau topik"
-        autoComplete="off"
-        maxLength={MAKS_PANJANG_MINAT_TEKS}
-        value={minat}
-        onChange={(event) => onMinatChange(event.target.value)}
-        className="discover-map__filter-control discover-map__interest-input"
-      />
     </div>
   );
 }

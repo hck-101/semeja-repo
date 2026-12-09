@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { ERROR_STATUS, type ErrorCode } from "@/contracts";
 import { Profile } from "@/models/profile";
@@ -27,6 +28,9 @@ export const handle =
     try {
       return await fn(req, ctx);
     } catch (e) {
+      // Error internal Next (mis. bail-out prerender saat build karena membaca headers,
+      // redirect, notFound) harus dilempar ulang agar ditangani Next, bukan jadi 500.
+      unstable_rethrow(e);
       if (e instanceof HttpError) return fail(e.code, e.message, e.fields);
       console.error(e);
       return fail("INTERNAL", "Terjadi kesalahan");

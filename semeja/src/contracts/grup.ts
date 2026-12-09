@@ -39,6 +39,38 @@ export const GrupDetail = GrupRingkas.extend({
 });
 export type GrupDetail = z.infer<typeof GrupDetail>;
 
+// ---------- Temukan Grup ----------
+
+/** Batas jumlah Grup dalam satu respons Temukan Grup. Daftar ini belum berhalaman. */
+export const MAKS_GRUP_TEMUAN = 30;
+
+/**
+ * Query `GET /api/groups?discover=1&q=`.
+ * `q` opsional: potongan nama Grup (tidak peka huruf besar/kecil). String kosong dianggap tidak ada.
+ */
+export const TemukanGrupQuery = z.object({
+  discover: z.literal("1"),
+  q: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .transform((nilai) => nilai || undefined),
+});
+export type TemukanGrupQuery = z.infer<typeof TemukanGrupQuery>;
+
+/**
+ * Satu Grup di daftar Temukan Grup: Grup yang belum saya ikuti.
+ * `owner` dan `deskripsi` membantu memilih sebelum membuka detail;
+ * `permintaanPending` = saya sudah minta gabung (Grup privat) dan masih menunggu Owner.
+ */
+export const GrupTemuan = GrupRingkas.extend({
+  deskripsi: z.string().nullable(),
+  owner: ProfilRingkas,
+  permintaanPending: z.boolean(),
+});
+export type GrupTemuan = z.infer<typeof GrupTemuan>;
+
 export const Anggota = z.object({
   profil: ProfilRingkas,
   peran: PeranGrup,

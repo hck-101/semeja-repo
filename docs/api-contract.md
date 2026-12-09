@@ -18,7 +18,7 @@ Kontrak ini melengkapi [daftar endpoint](api.md) dengan bentuk data persis untuk
 | `common.ts` | Dev 5 | `Id`, `Timestamp`, `LatLng`, format `ok()`/`page()`, `ErrorCode`, `ERROR_STATUS` | Semua |
 | `enums.ts` | Dev 5 | Enum yang sama dengan enum Postgres | Semua |
 | `akun.ts` | Dev 1 | `ProfilRingkas`, `ProfilSaya`, `Topik`, `Sesi`, `Statistik` | Semua (`ProfilRingkas`) |
-| `grup.ts` | Dev 2 | `GrupRingkas`, `GrupDetail`, `KeanggotaanSaya` (+ `dibekukanSampai`), Rak, `RakItemRingkas`, `Leaderboard` | Dev 3, Dev 4 |
+| `grup.ts` | Dev 2 | `GrupRingkas`, `GrupDetail`, `TemukanGrupQuery`, `GrupTemuan`, `KeanggotaanSaya` (+ `dibekukanSampai`), Rak, `RakItemRingkas`, `Leaderboard` | Dev 3, Dev 4 |
 | `tempat.ts` | Dev 4 | `Tempat`, `AreaPrivat`, `LokasiMeja`, `SaranTempat`, `ResolvePlaceBody`, `TIPE_TEMPAT_UMUM` | Dev 3 |
 | `meja.ts` | Dev 3 | `MejaRingkas`, `MejaDetail` (+ `materi`), `JamMeja`, `Segmen` (+ `jumlahKonten`), body Meja & segmen, `MejaRealtimeEvent`, `ReviewMeja` | Dev 1, Dev 2, Dev 4, Dev 5 |
 | `challenge.ts` | Dev 5 (+ Dev 1, Dev 4) | Konten lima Challenge: `SimpanKontenBody`, `GenerateKontenBody`, `KontenSegmen`, `kontenTerkunci()`, `TampilanBody`, quiz (`JawabQuizBody`, `HasilQuiz`) | Dev 1, Dev 3, Dev 4, Dev 5 |
@@ -384,6 +384,34 @@ GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini
 ```
 
 `mulai` = Senin 00:00 WIB dalam UTC.
+
+### 10b. `GET /api/groups?discover=1&q=` — Temukan Grup (Dev 2)
+
+```
+GET /api/groups?discover=1&q=matematika
+```
+
+```jsonc
+{ "data": [
+  { "id": "g-40...", "nama": "Teman Matematika", "fotoUrl": null, "visibilitas": "publik", "jumlahAnggota": 18,
+    "deskripsi": "Latihan soal dan diskusi konsep bareng.",
+    "owner": { "id": "b2c3...", "username": "budi", "nama": "Budi Aditya" },
+    "permintaanPending": false },
+  { "id": "g-30...", "nama": "Matematika UTBK", "fotoUrl": null, "visibilitas": "privat", "jumlahAnggota": 6,
+    "deskripsi": null,
+    "owner": { "id": "c3d4...", "username": "sari", "nama": "Sari Maharani" },
+    "permintaanPending": true }
+] }
+```
+
+Skema: `TemukanGrupQuery` dan `GrupTemuan` (= `GrupRingkas` + `deskripsi`, `owner`, `permintaanPending`) di `grup.ts`.
+
+- Perlu login. `q` opsional, maks. 60 karakter, dicocokkan sebagai potongan nama Grup tanpa peka huruf besar/kecil; string kosong = tanpa pencarian. `q` terlalu panjang → 400 `VALIDATION_FAILED`.
+- Isinya Grup publik **dan** privat yang belum saya ikuti. Grup privat ikut supaya bisa dibuka lalu diminta gabung; tidak ada alamat Meja di respons ini.
+- Grup yang Owner-nya saling blokir dengan saya tidak ikut.
+- Urutan: anggota terbanyak lebih dulu, lalu yang terbaru dibuat. Maks. 30 Grup (`MAKS_GRUP_TEMUAN`), belum berhalaman.
+- `permintaanPending: true` → saya sudah minta gabung dan masih menunggu Owner.
+- `GET /api/groups` tanpa `mine=1` atau `discover=1` → 400 `VALIDATION_FAILED`.
 
 ### 11. Konten Challenge (Dev 5, Dev 1, Dev 4)
 

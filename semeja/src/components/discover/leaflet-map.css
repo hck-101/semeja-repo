@@ -4,8 +4,8 @@
   height: 100%;
   min-height: 320px;
   overflow: hidden;
-  background: #283d43;
-  font-family: var(--font-plex-mono, "IBM Plex Mono", ui-monospace, monospace);
+  background: var(--bg);
+  font-family: var(--font-body), monospace;
 }
 
 .leaflet-map-canvas::after {
@@ -13,8 +13,8 @@
   z-index: 350;
   inset: 0;
   background-image:
-    linear-gradient(rgb(36 28 54 / 14%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(36 28 54 / 14%) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--border) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 14%, transparent) 1px, transparent 1px);
   background-size: 22px 22px;
   content: "";
   pointer-events: none;
@@ -25,37 +25,37 @@
 }
 
 .leaflet-map-canvas .leaflet-control-attribution {
-  border: 1px solid #19152a;
-  background: #f5e8c5;
+  border: 1px solid var(--border);
+  background: var(--panel);
   padding: 2px 5px;
-  color: #302044;
-  font-size: 9px;
+  color: var(--link);
+  font-size: 12px;
 }
 
 .leaflet-map-canvas .leaflet-control-attribution a {
-  color: #302044;
+  color: var(--link);
 }
 
 .leaflet-map-canvas .leaflet-control-zoom {
   overflow: hidden;
-  border: 2px solid #19152a;
+  border: 2px solid var(--border);
   border-radius: 0;
-  box-shadow: 3px 3px 0 #100d1a;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .leaflet-map-canvas .leaflet-control-zoom a {
   width: 32px;
   height: 32px;
-  border-color: #c6b78f;
-  background: #f5e8c5;
-  color: #19152a;
-  font-family: var(--font-plex-mono, ui-monospace, monospace);
+  border-color: var(--divider);
+  background: var(--panel);
+  color: var(--panel-text);
+  font-family: var(--font-body), monospace;
   line-height: 30px;
 }
 
 .leaflet-map-canvas .leaflet-control-zoom a:hover {
-  background: #cbb7ed;
-  color: #19152a;
+  background: var(--panel-alt);
+  color: var(--panel-text);
 }
 
 .discover-pin {
@@ -70,19 +70,19 @@
   width: 38px;
   height: 38px;
   place-items: center;
-  border: 2px solid #19152a;
+  border: 2px solid var(--border);
   border-radius: 2px;
-  background: #ffa65b;
-  color: #19152a;
+  background: var(--accent);
+  color: var(--accent-text);
   font-size: 14px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  box-shadow: 3px 3px 0 #19152a;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .leaflet-marker-icon:hover .discover-pin__count {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #19152a;
+  box-shadow: 4px 4px 0 var(--border);
 }
 
 .marker-cluster-small,
@@ -98,29 +98,29 @@
   width: 38px;
   height: 38px;
   place-items: center;
-  border: 2px solid #19152a;
+  border: 2px solid var(--border);
   border-radius: 2px;
-  background: #cbb7ed;
-  color: #19152a;
-  font-family: var(--font-plex-mono, ui-monospace, monospace);
+  background: var(--panel-alt);
+  color: var(--panel-text);
+  font-family: var(--font-body), monospace;
   font-size: 13px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   line-height: 34px;
-  box-shadow: 3px 3px 0 #19152a;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .discover-area-label {
-  border: 2px solid #46315f;
+  border: 2px solid var(--panel-header);
   border-radius: 0;
-  background: #cbb7ed;
+  background: var(--panel-alt);
   padding: 3px 6px;
-  color: #19152a;
-  font-family: var(--font-plex-mono, "IBM Plex Mono", ui-monospace, monospace);
-  font-size: 10px;
+  color: var(--panel-text);
+  font-family: var(--font-body), monospace;
+  font-size: 12px;
   font-weight: 900;
   white-space: nowrap;
-  box-shadow: 3px 3px 0 #19152a;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .discover-area-label::before {

@@ -11,7 +11,7 @@
   border: 0;
   padding: 0.25rem 0;
   background: transparent;
-  color: var(--teal);
+  color: var(--title);
   font-size: 0.8125rem;
   text-align: left;
   text-decoration: underline;
@@ -22,10 +22,10 @@
 .hero {
   display: grid;
   gap: 0.625rem;
-  border: 2px solid var(--line);
-  background: var(--frame);
+  border: 2px solid var(--border);
+  background: var(--sidebar);
   padding: clamp(1rem, 3vw, 1.75rem);
-  box-shadow: 4px 4px #080713;
+  box-shadow: 4px 4px var(--border);
 }
 
 .hero h1,
@@ -36,7 +36,7 @@
 }
 
 .eyebrow {
-  color: var(--teal);
+  color: var(--title);
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -53,20 +53,22 @@
 }
 
 .tags span {
-  border: 1px solid var(--line);
-  background: var(--foreground);
+  border: 1px solid var(--border);
+  background: var(--panel);
   padding: 0.18rem 0.5rem;
-  color: var(--ink);
-  font-size: 0.6875rem;
+  color: var(--panel-text);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .tags .tagPublic {
-  background: var(--teal);
+  background: var(--success-bg);
+  color: var(--panel-text);
 }
 
 .tags .tagPrivate {
-  background: #cbb7ed;
+  background: var(--panel-alt);
+  color: var(--panel-text);
 }
 
 .columns {
@@ -85,22 +87,25 @@
 }
 
 .place {
-  font-family: var(--font-pixelify), monospace;
-  font-size: clamp(1.375rem, 4vw, 1.85rem);
-  font-weight: 700;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: clamp(1.875rem, 5.5vw, 2.5rem);
   line-height: 1.12;
 }
 
 .patokan,
 .feedback {
-  border: 1px solid var(--line);
-  border-inline-start: 4px solid var(--panel-bar);
-  background: #e0d3f0;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--panel-header);
+  background: var(--panel-alt);
   padding: 0.625rem 0.75rem;
+  color: var(--panel-text);
 }
 
 .feedback {
-  background: #cfebe0;
+  background: var(--success-bg);
+  color: var(--panel-text);
 }
 
 .patokan img {
@@ -123,11 +128,12 @@
   inline-size: 100%;
   min-block-size: 2.75rem;
   padding: 0.5rem 0.65rem;
-  border: 1px solid var(--line);
-  background: #fbefd1;
+  border: 1px solid var(--border);
+  background: var(--panel);
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
+  color: var(--panel-text);
 }
 
 .materiLink:hover strong {
@@ -147,7 +153,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.6rem;
-  border-bottom: 1px solid #a496aa;
+  border-bottom: 1px solid var(--divider);
   padding: 0.65rem 0.3rem;
 }
 
@@ -156,13 +162,14 @@
 }
 
 .rundown li[data-istirahat="true"] {
-  background: #e0d3f0;
+  background: var(--panel-alt);
+  color: var(--panel-text);
 }
 
 .rundown time,
 .rundown span,
 .rundown p {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .actions {
@@ -185,9 +192,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.4rem 0.75rem;
-  border: 1px solid var(--line);
-  background: #fbefd1;
+  border: 1px solid var(--border);
+  background: var(--panel);
   padding: 0.5rem 0.65rem;
+  color: var(--panel-text);
 }
 
 .pesertaList li > div:first-child {
@@ -197,7 +205,7 @@
 }
 
 .pesertaList small {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .inline {
@@ -205,7 +213,7 @@
   border: 0;
   padding-inline: 0.25rem;
   background: transparent;
-  color: #483568;
+  color: var(--link);
   font-size: 0.75rem;
   font-weight: 600;
   text-decoration: underline;
@@ -220,27 +228,30 @@
   justify-content: center;
   min-block-size: 2.625rem;
   padding: 0.5rem 0.75rem;
-  border: 2px solid var(--ink);
-  background: var(--orange);
-  color: var(--ink);
+  border: 2px solid var(--panel-text);
+  background: var(--accent);
+  color: var(--accent-text);
   font-size: 0.8125rem;
   font-weight: 700;
   text-align: center;
-  box-shadow: 2px 2px 0 var(--line);
+  box-shadow: 2px 2px 0 var(--border);
   cursor: pointer;
 }
 
 .secondary {
-  background: var(--foreground);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .danger {
-  background: #ffb4a9;
+  background: var(--danger-bg);
+  color: var(--panel-text);
 }
 
 .primary:hover,
 .secondary:hover {
-  background: var(--teal);
+  background: var(--highlight);
+  color: var(--highlight-text);
 }
 
 @media (min-width: 60rem) {

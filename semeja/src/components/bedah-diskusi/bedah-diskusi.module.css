@@ -44,24 +44,24 @@ fieldset.daftar {
 
 .field textarea {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 0;
   padding: 0.625rem;
-  background: #fff4d7;
-  color: var(--ink);
+  background: var(--field);
+  color: var(--panel-text);
   font: inherit;
   font-weight: 400;
   resize: vertical;
 }
 
 .field textarea:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
 .hitungan {
-  color: #6b617d;
-  font-size: 0.6875rem;
+  color: var(--panel-text-muted);
+  font-size: 0.75rem;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   justify-self: end;
@@ -80,25 +80,27 @@ fieldset.daftar {
   min-block-size: 2.75rem;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--panel-text);
   padding: 0.5rem 0.875rem;
-  background: var(--orange);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--accent-text);
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 700;
-  box-shadow: 2px 2px 0 var(--line);
+  box-shadow: 2px 2px 0 var(--border);
   cursor: pointer;
   transition: background-color 150ms ease-out, transform 150ms ease-out;
 }
 
 .secondary {
-  background: var(--foreground);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .primary:hover:not(:disabled),
 .secondary:hover:not(:disabled) {
-  background: var(--teal);
+  background: var(--highlight);
+  color: var(--highlight-text);
 }
 
 .primary:active:not(:disabled),
@@ -114,13 +116,13 @@ fieldset.daftar {
 
 .primary:focus-visible,
 .secondary:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .jumlah {
   margin: 0 0 0 auto;
-  color: var(--foreground);
+  color: var(--text);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
@@ -128,23 +130,26 @@ fieldset.daftar {
 .pesan,
 .error {
   margin: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   padding: 0.5rem 0.75rem;
-  color: var(--ink);
+  color: var(--panel-text);
   font-size: 0.8125rem;
 }
 
 .pesan {
-  background: var(--teal);
+  background: var(--success-bg);
+  color: var(--panel-text);
 }
 
 .error {
-  background: #f8cfb7;
+  background: var(--danger-bg);
+  color: var(--panel-text);
 }
 
 /* Warna sama dengan panel AI Flashcard/Quiz (challenge.module.css .ai) supaya Host mengenali bagian AI. */
 .panelAi .body {
-  background: #decff1;
+  background: var(--panel-alt);
+  color: var(--panel-text);
 }
 
 .aksiAi {
@@ -154,20 +159,21 @@ fieldset.daftar {
 }
 
 .catatanAi {
-  color: #4b4458;
+  color: var(--panel-text-muted);
   font-size: 0.75rem;
 }
 
 .nomor {
   justify-self: start;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--panel-text);
   padding: 0.25rem 0.5rem;
-  background: #d4c6f7;
-  font-size: 0.6875rem;
+  background: var(--panel-alt);
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
   text-transform: uppercase;
+  color: var(--panel-text);
 }
 
 .utama {
@@ -180,22 +186,23 @@ fieldset.daftar {
 .jawaban {
   display: grid;
   gap: 0.25rem;
-  border-inline-start: 4px solid var(--teal);
+  border-inline-start: 4px solid var(--success);
   padding: 0.5rem 0.75rem;
-  background: #fff4d7;
+  background: var(--panel);
   white-space: pre-wrap;
+  color: var(--panel-text);
 }
 
 .jawaban strong {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .tertutup {
-  border: 1px dashed var(--line);
+  border: 1px dashed var(--border);
   padding: 0.5rem 0.75rem;
-  color: #4b4458;
+  color: var(--panel-text-muted);
 }
 
 .bacaSaja {

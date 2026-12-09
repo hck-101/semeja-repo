@@ -1,9 +1,9 @@
 .shell {
   min-block-size: 100dvh;
-  background-color: var(--background);
+  background-color: var(--bg);
   background-image:
-    linear-gradient(#bba8ee0d 1px, transparent 1px),
-    linear-gradient(90deg, #bba8ee0d 1px, transparent 1px);
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
@@ -12,8 +12,8 @@
   align-items: center;
   min-block-size: 3.75rem;
   padding: calc(0.75rem + env(safe-area-inset-top)) 1.125rem 0.75rem;
-  border-block-end: 2px solid var(--line);
-  background: var(--frame);
+  border-block-end: 2px solid var(--border);
+  background: var(--sidebar);
 }
 
 .brand {
@@ -40,10 +40,10 @@
   place-items: center;
   inline-size: 2rem;
   block-size: 2rem;
-  border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 #100d20;
-  background: var(--foreground);
-  color: var(--ink);
+  border: 1px solid var(--panel-text);
+  box-shadow: 2px 2px 0 var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
   font-size: 1.125rem;
 }
 
@@ -61,10 +61,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
   padding: 0.875rem;
-  border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 #100d20;
-  background: var(--foreground);
-  color: var(--ink);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .registrationIntro {
@@ -74,19 +74,23 @@
 .tagline,
 .title {
   margin: 0;
-  color: var(--ink);
-  font-family: var(--font-pixelify), monospace;
-  font-weight: 700;
+  color: var(--panel-text);
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
   line-height: 1.05;
+  overflow-wrap: anywhere;
 }
 
+/* Judul halaman akun; Jersey 10 tampak kecil sehingga ukurannya dinaikkan. */
 .tagline {
-  font-size: clamp(1.625rem, 6.5vw, 2.125rem);
+  /* Jersey 10 tampak kecil, jadi ukuran dinaikkan ±1.3–1.5x. */
+  font-size: clamp(2.25rem, 7vw, 2.75rem);
 }
 
 .introText {
   margin-block-start: 0.625rem;
-  color: #514366;
+  color: var(--panel-text-muted);
   font-size: 0.75rem;
   line-height: 1.6;
 }
@@ -98,12 +102,13 @@
   place-items: center;
   order: -1;
   aspect-ratio: 5 / 2;
-  border: 1px solid var(--line);
-  background-color: #302344;
+  border: 1px solid var(--border);
+  background-color: var(--panel-header);
   background-image:
-    linear-gradient(#d1b5fc12 1px, transparent 1px),
-    linear-gradient(90deg, #d1b5fc12 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--panel-header-text) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--panel-header-text) 8%, transparent) 1px, transparent 1px);
   background-size: 12px 12px;
+  color: var(--panel-header-text);
 }
 
 .computer {
@@ -115,20 +120,21 @@
 .monitor {
   aspect-ratio: 5 / 3;
   padding: 6%;
-  border: 2px solid #110d20;
-  box-shadow: 3px 3px 0 #100d20;
-  background: var(--foreground);
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .monitor > span {
   display: block;
   block-size: 100%;
-  border: 2px solid #142238;
+  border: 2px solid var(--border);
   background:
-    linear-gradient(#8fddca, #8fddca) 18% 26% / 58% 11% no-repeat,
-    linear-gradient(#8fddca, #8fddca) 18% 48% / 43% 9% no-repeat,
-    linear-gradient(#8fddca, #8fddca) 18% 68% / 32% 8% no-repeat,
-    #326970;
+    linear-gradient(var(--timer-text), var(--timer-text)) 18% 26% / 58% 11% no-repeat,
+    linear-gradient(var(--timer-text), var(--timer-text)) 18% 48% / 43% 9% no-repeat,
+    linear-gradient(var(--timer-text), var(--timer-text)) 18% 68% / 32% 8% no-repeat,
+    var(--timer-bg);
 }
 
 .monitorStand {
@@ -136,7 +142,8 @@
   inline-size: 22%;
   aspect-ratio: 2;
   margin-inline: auto;
-  background: var(--foreground);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .monitorStand::after {
@@ -145,9 +152,10 @@
   inset-inline-start: -65%;
   inline-size: 230%;
   block-size: 80%;
-  box-shadow: 2px 2px 0 #100d20;
-  background: var(--foreground);
+  box-shadow: 2px 2px 0 var(--border);
+  background: var(--panel);
   content: "";
+  color: var(--panel-text);
 }
 
 .artSpark,
@@ -160,8 +168,9 @@
   inset-inline-start: 10%;
   inline-size: 5%;
   aspect-ratio: 1;
-  background: #cfb9e9;
+  background: var(--panel-alt);
   clip-path: polygon(36% 0, 64% 0, 64% 36%, 100% 36%, 100% 64%, 64% 64%, 64% 100%, 36% 100%, 36% 64%, 0 64%, 0 36%, 36% 36%);
+  color: var(--panel-text);
 }
 
 .artBubble {
@@ -169,30 +178,31 @@
   inset-inline-end: 6%;
   inline-size: 12%;
   aspect-ratio: 1.2;
-  background: var(--orange);
+  background: var(--accent);
   clip-path: polygon(0 0, 100% 0, 100% 75%, 33% 75%, 33% 100%, 12% 75%, 0 75%);
+  color: var(--accent-text);
 }
 
 .window {
-  --field-border: #80708a;
-  --link-color: #483568;
-  --error-color: #8e1638;
+  --field-border: var(--divider);
+  --link-color: var(--link);
+  --error-color: var(--panel-danger);
   min-inline-size: 0;
   padding: clamp(0.875rem, 3vw, 1.5rem);
-  border: 2px solid var(--line);
-  border-block-start: 0.5rem solid var(--panel-bar);
-  box-shadow: 4px 4px 0 #100d20;
-  background: var(--foreground);
-  color: var(--ink);
+  border: 2px solid var(--border);
+  border-block-start: 0.5rem solid var(--panel-header);
+  box-shadow: 4px 4px 0 var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .title {
-  font-size: clamp(1.875rem, 7vw, 2.5rem);
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
 }
 
 .previewNote {
   margin: 0.5rem 0 1.25rem;
-  color: #5d4e66;
+  color: var(--panel-text-muted);
   font-size: 0.75rem;
 }
 
@@ -219,8 +229,8 @@
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--field-border);
   border-radius: 0;
-  background: #fff2d2;
-  color: var(--ink);
+  background: var(--field);
+  color: var(--panel-text);
   font-size: 1rem;
   font-weight: 400;
 }
@@ -243,7 +253,7 @@
 }
 
 .backLink:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -269,7 +279,7 @@
 .chip {
   position: relative;
   display: inline-flex;
-  color: var(--ink);
+  color: var(--panel-text);
 }
 
 .chip input {
@@ -287,16 +297,18 @@
   align-items: center;
   min-block-size: 2.75rem;
   padding-inline: 0.625rem;
-  border: 1px solid var(--line);
-  background: var(--foreground);
+  border: 1px solid var(--border);
+  background: var(--panel);
   font-size: 0.75rem;
   font-weight: 600;
+  color: var(--panel-text);
 }
 
 .chip input:checked + span {
-  border-color: var(--ink);
-  box-shadow: 2px 2px 0 var(--panel-bar);
-  background: var(--teal);
+  border-color: var(--panel-text);
+  box-shadow: 2px 2px 0 var(--panel-header);
+  background: var(--success-bg);
+  color: var(--panel-text);
 }
 
 .error {
@@ -320,10 +332,10 @@
   inline-size: 100%;
   min-block-size: 3rem;
   padding: 0.625rem 1rem;
-  border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0 #100d20;
-  background: var(--orange);
-  color: var(--ink);
+  border: 2px solid var(--panel-text);
+  box-shadow: 3px 3px 0 var(--border);
+  background: var(--accent);
+  color: var(--accent-text);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -363,17 +375,17 @@
     border: 0;
     box-shadow: none;
     background: transparent;
-    color: var(--foreground);
+    color: var(--text);
   }
 
   .tagline {
-    color: var(--orange);
-    font-size: clamp(2.25rem, 3.9vw, 3.625rem);
+    color: var(--title);
+    font-size: clamp(3rem, 5vw, 4.5rem);
   }
 
   .introText {
     margin-block-start: 0.875rem;
-    color: #d2c9df;
+    color: var(--text-muted);
     font-size: 0.875rem;
   }
 
@@ -381,8 +393,8 @@
     max-inline-size: 29rem;
     aspect-ratio: 16 / 9;
     margin-block-start: 1.5rem;
-    border: 2px solid var(--line);
-    box-shadow: 4px 4px 0 #100d20;
+    border: 2px solid var(--border);
+    box-shadow: 4px 4px 0 var(--border);
     background-size: 20px 20px;
   }
 
@@ -393,7 +405,7 @@
 
   .monitor {
     border-width: 4px;
-    box-shadow: 5px 5px 0 #100d20;
+    box-shadow: 5px 5px 0 var(--border);
   }
 
   .monitor > span {

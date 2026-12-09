@@ -13,11 +13,11 @@
 
 .heading .secondary {
   padding-inline: 0.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .heading p {
-  color: #d4c8df;
+  color: var(--text-muted);
   font-size: 0.8125rem;
   line-height: 1.5;
 }
@@ -65,13 +65,17 @@
   text-align: center;
 }
 
+/*
+ * Jersey 10: "25:00" = 1.71em, "1:00:00" = 2.04em. Ukuran dibatasi supaya angka tetap muat
+ * di dalam lingkaran .clockFace (lebar 28vw dikurangi border 10px).
+ */
 .clockFace time {
-  font-size: clamp(1.75rem, 7vw, 2.75rem);
+  font-size: clamp(2.5rem, 12vw, 4rem);
   font-variant-numeric: tabular-nums;
 }
 
 .clockFace .longTime {
-  font-size: clamp(1.125rem, 5vw, 2.25rem);
+  font-size: clamp(2rem, 10vw, 3.5rem);
 }
 
 .clockInfo {
@@ -87,13 +91,14 @@
 .profileCard h2,
 .successCard h2,
 .chartTotal {
-  font-family: var(--font-pixelify), monospace;
-  font-weight: 700;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
   line-height: 1.1;
 }
 
 .clockTopic {
-  font-size: clamp(1.125rem, 4vw, 1.625rem);
+  font-size: clamp(1.5rem, 5.5vw, 2.25rem);
 }
 
 .timerOptions {
@@ -132,9 +137,9 @@
 .statsStrip,
 .profileCard,
 .successCard {
-  border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 #080713;
-  color: var(--ink);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--border);
+  color: var(--panel-text);
 }
 
 .statsStrip {
@@ -142,14 +147,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  background: #cab8e8;
+  background: var(--highlight);
   padding: 0.625rem 0.875rem;
   font-size: 0.75rem;
+  color: var(--highlight-text);
 }
 
 .statsStrip strong {
-  font-family: var(--font-pixelify), monospace;
-  font-size: 1.625rem;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 2.25rem;
 }
 
 .topicChoices {
@@ -165,20 +173,22 @@
   gap: 0.625rem;
   min-block-size: 2.875rem;
   padding: 0.375rem 0.625rem;
-  border: 1px solid var(--line);
-  background: #fbf0d2;
-  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
   text-align: start;
-  font-size: 0.8125rem;
+  /* Nama topik: IBM Plex Mono 600, 15px. */
+  font-size: 0.9375rem;
   font-weight: 600;
   overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .topicRow[aria-pressed="true"] {
-  border-color: #287d71;
-  box-shadow: inset 3px 0 0 #287d71;
-  background: #e7ecd2;
+  border-color: var(--success);
+  box-shadow: inset 3px 0 0 var(--success);
+  background: var(--success-bg);
+  color: var(--panel-text);
 }
 
 .topicMark {
@@ -186,12 +196,14 @@
   place-items: center;
   inline-size: 1.875rem;
   block-size: 1.875rem;
-  border: 1px solid #100d2040;
+  border: 1px solid var(--divider);
 }
 
+/* Info topik (mis. "Topik aktif"): 400, 13px, sedikit diredupkan. */
 .topicRow small {
-  font-size: 0.625rem;
+  font-size: 0.8125rem;
   font-weight: 400;
+  opacity: 0.78;
 }
 
 .primary,
@@ -202,8 +214,8 @@
   justify-content: center;
   min-block-size: 2.75rem;
   padding: 0.5625rem 0.75rem;
-  border: 1px solid var(--ink);
-  color: var(--ink);
+  border: 1px solid var(--panel-text);
+  color: var(--panel-text);
   text-align: center;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -212,8 +224,9 @@
 }
 
 .primary {
-  box-shadow: 3px 3px 0 #100d20;
-  background: var(--orange);
+  box-shadow: 3px 3px 0 var(--border);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .primary:disabled {
@@ -222,17 +235,19 @@
 }
 
 .secondary {
-  border-color: var(--line);
-  background: var(--foreground);
+  border-color: var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .danger {
-  background: #ffb4a9;
+  background: var(--danger-bg);
+  color: var(--panel-text);
 }
 
 .inlineButton {
   min-block-size: 2.75rem;
-  color: #483568;
+  color: var(--link);
   font-weight: 600;
   text-align: start;
   text-decoration: underline;
@@ -244,14 +259,14 @@
 .secondary:focus-visible,
 .danger:focus-visible,
 .segmented button:focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .form :is(button, input, textarea):focus-visible,
 .topicRow:focus-visible,
 .inlineButton:focus-visible {
-  outline: 2px solid var(--panel-bar);
+  outline: 2px solid var(--panel-header);
   outline-offset: 2px;
 }
 
@@ -268,10 +283,10 @@
 .notice {
   margin: 0 0 1rem;
   padding: 0.75rem 0.875rem;
-  border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--teal);
-  background: var(--frame);
-  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  background: var(--sidebar);
+  color: var(--text);
   font-size: 0.8125rem;
   line-height: 1.6;
 }
@@ -284,16 +299,17 @@
   display: grid;
   gap: 0.375rem;
   padding: 1rem;
-  background: var(--teal);
+  background: var(--success-bg);
+  color: var(--panel-text);
 }
 
 .successCard h2 {
-  font-size: 1.75rem;
+  font-size: 2.5rem;
   overflow-wrap: anywhere;
 }
 
 .eyebrow {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.075em;
   text-transform: uppercase;
@@ -322,9 +338,9 @@
   min-block-size: 2.75rem;
   inline-size: 100%;
   padding: 0.5rem 0.625rem;
-  border: 1px solid var(--line);
-  background: #fff3d4;
-  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--panel-text);
   font-size: 1rem;
   font-weight: 400;
 }
@@ -344,9 +360,9 @@
   min-block-size: 2.75rem;
   margin: 0;
   padding: 0.5rem 0.625rem;
-  border: 1px solid #c5b8a2;
-  background: #e8dbba;
-  color: #514366;
+  border: 1px solid var(--divider);
+  background: var(--panel-alt);
+  color: var(--panel-text-muted);
   overflow-wrap: anywhere;
   font-weight: 400;
 }
@@ -358,7 +374,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-block: 0.75rem;
-  border-block: 1px solid #c5b8a2;
+  border-block: 1px solid var(--divider);
 }
 
 .interestSummary h3 {
@@ -374,9 +390,10 @@
 
 .interestList li {
   padding: 0.1875rem 0.5rem;
-  border: 1px solid #514366;
-  background: #cab8e8;
+  border: 1px solid var(--divider);
+  background: var(--highlight);
   font-size: 0.75rem;
+  color: var(--highlight-text);
 }
 
 .interestOptions {
@@ -396,19 +413,21 @@
   gap: 0.625rem;
   min-block-size: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--line);
-  background: #fff3d4;
+  border: 1px solid var(--border);
+  background: var(--panel);
   cursor: pointer;
+  color: var(--panel-text);
 }
 
 .interestOption:has(input:checked) {
-  background: #cab8e8;
+  background: var(--highlight);
+  color: var(--highlight-text);
 }
 
 .interestOption input {
   inline-size: 1rem;
   block-size: 1rem;
-  accent-color: var(--panel-bar);
+  accent-color: var(--panel-header);
 }
 
 .publicProfile {
@@ -425,17 +444,19 @@
   align-items: center;
   gap: 0.75rem;
   padding-block-end: 0.875rem;
-  border-block-end: 1px solid #c5b8a2;
+  border-block-end: 1px solid var(--divider);
 }
 
 .publicIdentity .avatar {
-  background: var(--orange);
+  background: var(--highlight);
+  color: var(--highlight-text);
 }
 
 .publicIdentity h3 {
-  font-family: var(--font-pixelify), monospace;
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 2.25rem;
 }
 
 @media (min-width: 36rem) {
@@ -445,7 +466,7 @@
 }
 
 .error {
-  color: #8e1638;
+  color: var(--panel-danger);
   font-weight: 600;
 }
 
@@ -457,8 +478,8 @@
 .segmented {
   display: flex;
   gap: 1px;
-  border: 1px solid var(--line);
-  background: var(--line);
+  border: 1px solid var(--border);
+  background: var(--border);
 }
 
 .segmented button {
@@ -466,18 +487,23 @@
   min-inline-size: 0;
   min-block-size: 2.75rem;
   padding: 0.375rem;
-  background: var(--frame);
-  color: var(--foreground);
-  font-size: 0.75rem;
-  font-weight: 600;
+  background: var(--sidebar);
+  color: var(--text);
+  /* Label tab (Hari/Minggu/Bulan, mode timer) pakai font pixel di 16px agar tajam. */
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  /* Label tab (Hari/Minggu/Bulan, mode timer) pakai font pixel, 21px karena Jersey 10 tampak kecil. */
+  font-size: 1.3125rem;
   text-align: center;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .segmented button[aria-pressed="true"] {
-  background: #cab8e8;
-  color: var(--ink);
-  box-shadow: inset 0 -2px var(--orange);
+  background: var(--highlight);
+  color: var(--highlight-text);
+  box-shadow: inset 0 -2px var(--accent);
 }
 
 .segmented button:focus-visible {
@@ -491,8 +517,9 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.875rem;
-  background: #cab8e8;
+  background: var(--highlight);
   overflow-wrap: anywhere;
+  color: var(--highlight-text);
 }
 
 .avatar {
@@ -501,16 +528,18 @@
   align-self: start;
   inline-size: 2.875rem;
   block-size: 2.875rem;
-  border: 1px solid var(--ink);
-  background: var(--foreground);
-  font-family: var(--font-pixelify), monospace;
-  font-size: 1.5rem;
-  font-weight: 700;
+  border: 1px solid var(--panel-text);
+  background: var(--panel);
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 2.25rem;
+  color: var(--panel-text);
 }
 
 .profileCard h2 {
   margin-block-end: 0.25rem;
-  font-size: clamp(1.375rem, 5vw, 2rem);
+  font-size: clamp(2rem, 7vw, 2.75rem);
 }
 
 .profileCard p {
@@ -529,7 +558,7 @@
 
 .chartTotal {
   margin-block: 0.25rem 0.75rem;
-  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  font-size: clamp(2.5rem, 9vw, 3.5rem);
 }
 
 .chart {
@@ -553,8 +582,8 @@
   justify-content: center;
   align-items: end;
   gap: 0.1875rem;
-  border-block-end: 1px solid #826d8f;
-  background-image: repeating-linear-gradient(0deg, transparent 0 23%, #57407520 24% 25%);
+  border-block-end: 1px solid var(--divider);
+  background-image: repeating-linear-gradient(0deg, transparent 0 23%, color-mix(in srgb, var(--panel-text) 12%, transparent) 24% 25%);
 }
 
 .bars > span {
@@ -564,15 +593,15 @@
 
 .chartLabel {
   text-align: center;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
 }
 
 .mejaBar {
-  background: #735499;
+  background: var(--chart-bar);
 }
 
 .soloBar {
-  background: #df8238;
+  background: var(--panel-header);
 }
 
 .chartLegend {
@@ -598,20 +627,33 @@
   display: grid;
   gap: 0.5rem;
   padding: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 
 .topicTotals li {
   display: flex;
   justify-content: space-between;
+  /* Sejajarkan nama (Plex Mono) dengan angka durasi (font pixel) di garis dasar teks. */
+  align-items: baseline;
   gap: 0.75rem;
   padding: 0.5rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   overflow-wrap: anywhere;
 }
 
+/* Nama topik di "Per topik": 600. */
+.topicTotals span {
+  font-weight: 600;
+}
+
+/* Angka durasi (mis. "18 dtk") tetap font pixel; Jersey 10 tampak kecil jadi 20px. */
 .topicTotals strong {
   flex-shrink: 0;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 1.25rem;
+  font-weight: 400;
 }
 
 @media (min-width: 60rem) {
@@ -646,12 +688,13 @@
     inline-size: clamp(7.5rem, 14vw, 12rem);
   }
 
+  /* Lingkaran desktop 14vw (maks 12rem): 4em/5.25em × ukuran ini tetap di bawah lebar dalamnya. */
   .clockFace time {
-    font-size: clamp(2rem, 4vw, 3.75rem);
+    font-size: clamp(3.5rem, 6vw, 4.5rem);
   }
 
   .clockFace .longTime {
-    font-size: clamp(1.625rem, 2.8vw, 2.75rem);
+    font-size: clamp(2.5rem, 5vw, 3.5rem);
   }
 
   .clockInfo {

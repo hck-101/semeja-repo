@@ -29,6 +29,6 @@
   min-block-size: 2.5rem;
   border: 2px solid var(--ink);
   padding: 0.4rem 0.6rem;
-  background: var(--paper);
+  background: var(--foreground);
   font: inherit;
 }

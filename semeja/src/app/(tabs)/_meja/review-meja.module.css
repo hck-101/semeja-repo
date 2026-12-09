@@ -26,7 +26,7 @@
 .historyInfo { overflow-wrap: anywhere; }
 
 .heading > p {
-  color: var(--lilac-soft);
+  color: #decff1;
   font-size: 0.8125rem;
 }
 
@@ -62,13 +62,13 @@
   gap: 0.4rem;
   padding: clamp(0.5rem, 2vw, 0.9rem);
   border: 2px solid var(--line);
-  background: var(--paper);
+  background: var(--foreground);
   color: var(--ink);
-  box-shadow: 3px 3px var(--shadow);
+  box-shadow: 3px 3px #080713;
   overflow-wrap: anywhere;
 }
 
-.stats div:nth-child(2) { background: var(--lilac-soft); }
+.stats div:nth-child(2) { background: #decff1; }
 
 .stats dt {
   font-size: 0.6875rem;
@@ -99,7 +99,7 @@
   color: var(--ink);
   font-size: 0.8125rem;
   font-weight: 700;
-  box-shadow: 3px 3px var(--shadow);
+  box-shadow: 3px 3px #080713;
 }
 
 .columns { align-items: start; }
@@ -136,7 +136,7 @@
 }
 
 .plan { background: var(--panel-bar); }
-.actual { background: var(--orange-strong); }
+.actual { background: #c56829; }
 
 .chart,
 .notes,
@@ -156,7 +156,7 @@
   display: grid;
   gap: 0.25rem;
   padding-block-end: 0.55rem;
-  border-block-end: 1px solid var(--line-paper-soft);
+  border-block-end: 1px solid #a793ad;
 }
 
 .chartRow:last-child {
@@ -171,7 +171,7 @@
 
 .chartLabels span,
 .hint {
-  color: var(--ink-muted);
+  color: #554663;
   font-size: 0.6875rem;
 }
 
@@ -195,7 +195,7 @@
 
 .notes li {
   border-inline-start: 3px solid var(--line);
-  background: var(--lilac-soft);
+  background: #dfd1ed;
   padding: 0.5rem 0.6rem;
 }
 
@@ -231,7 +231,7 @@
 }
 
 .secondary,
-.switcher button { background: var(--paper); }
+.switcher button { background: var(--foreground); }
 .switcher button[aria-pressed="true"] { background: var(--teal); }
 
 .primary:hover,
@@ -249,7 +249,7 @@
 .field select {
   width: 100%;
   border: 1px solid var(--line);
-  background: var(--paper-bright);
+  background: #fff4d7;
   padding: 0.65rem;
   color: var(--ink);
   font: inherit;
@@ -258,7 +258,7 @@
 }
 
 .error,
-.cancelled { background: var(--orange-soft); }
+.cancelled { background: #f8cfb7; }
 
 .error {
   border: 1px solid var(--line);
@@ -306,7 +306,7 @@
   min-block-size: 2.75rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line);
-  background: var(--paper-bright);
+  background: #fbefd1;
   text-align: start;
   overflow-wrap: anywhere;
 }
@@ -335,12 +335,12 @@ button.quizSegment:hover strong {
   align-items: center;
   padding: 0.7rem 0.8rem;
   border: 2px solid var(--line);
-  background: var(--paper);
+  background: var(--foreground);
   color: var(--ink);
-  box-shadow: 3px 3px var(--shadow);
+  box-shadow: 3px 3px #080713;
 }
 
-.historyRow:hover { background: var(--lilac-soft); }
+.historyRow:hover { background: #e5d8f0; }
 
 .historyInfo { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
 .historyInfo small { font-size: 0.6875rem; }
@@ -351,14 +351,14 @@ button.quizSegment:hover strong {
   inline-size: 2rem;
   block-size: 2rem;
   border: 1px solid var(--line);
-  background: var(--orange-soft);
+  background: #f7ceb5;
   font-weight: 700;
 }
 
 .historyIcon[data-selesai="true"] { background: var(--teal); }
 
 .page :is(a, button, textarea):focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid #a475ce;
   outline-offset: 2px;
 }
 

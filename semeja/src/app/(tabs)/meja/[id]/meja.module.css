@@ -25,7 +25,7 @@
   border: 2px solid var(--line);
   background: var(--frame);
   padding: clamp(1rem, 3vw, 1.75rem);
-  box-shadow: 4px 4px var(--shadow);
+  box-shadow: 4px 4px #080713;
 }
 
 .hero h1,
@@ -54,7 +54,7 @@
 
 .tags span {
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--foreground);
   padding: 0.18rem 0.5rem;
   color: var(--ink);
   font-size: 0.6875rem;
@@ -66,7 +66,7 @@
 }
 
 .tags .tagPrivate {
-  background: var(--lilac);
+  background: #cbb7ed;
 }
 
 .columns {
@@ -95,12 +95,12 @@
 .feedback {
   border: 1px solid var(--line);
   border-inline-start: 4px solid var(--panel-bar);
-  background: var(--lilac-soft);
+  background: #e0d3f0;
   padding: 0.625rem 0.75rem;
 }
 
 .feedback {
-  background: var(--teal-soft);
+  background: #cfebe0;
 }
 
 .patokan img {
@@ -124,7 +124,7 @@
   min-block-size: 2.75rem;
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--line);
-  background: var(--paper-bright);
+  background: #fbefd1;
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -147,7 +147,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.6rem;
-  border-bottom: 1px solid var(--line-paper-soft);
+  border-bottom: 1px solid #a496aa;
   padding: 0.65rem 0.3rem;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .rundown li[data-istirahat="true"] {
-  background: var(--lilac-soft);
+  background: #e0d3f0;
 }
 
 .rundown time,
@@ -186,7 +186,7 @@
   justify-content: space-between;
   gap: 0.4rem 0.75rem;
   border: 1px solid var(--line);
-  background: var(--paper-bright);
+  background: #fbefd1;
   padding: 0.5rem 0.65rem;
 }
 
@@ -205,7 +205,7 @@
   border: 0;
   padding-inline: 0.25rem;
   background: transparent;
-  color: var(--panel-bar);
+  color: #483568;
   font-size: 0.75rem;
   font-weight: 600;
   text-decoration: underline;
@@ -231,11 +231,11 @@
 }
 
 .secondary {
-  background: var(--paper);
+  background: var(--foreground);
 }
 
 .danger {
-  background: var(--danger);
+  background: #ffb4a9;
 }
 
 .primary:hover,

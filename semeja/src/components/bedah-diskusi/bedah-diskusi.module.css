@@ -47,7 +47,7 @@ fieldset.daftar {
   border: 1px solid var(--line);
   border-radius: 0;
   padding: 0.625rem;
-  background: var(--paper-bright);
+  background: #fff4d7;
   color: var(--ink);
   font: inherit;
   font-weight: 400;
@@ -60,7 +60,7 @@ fieldset.daftar {
 }
 
 .hitungan {
-  color: var(--ink-muted);
+  color: #6b617d;
   font-size: 0.6875rem;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -93,7 +93,7 @@ fieldset.daftar {
 }
 
 .secondary {
-  background: var(--paper);
+  background: var(--foreground);
 }
 
 .primary:hover:not(:disabled),
@@ -139,12 +139,12 @@ fieldset.daftar {
 }
 
 .error {
-  background: var(--orange-soft);
+  background: #f8cfb7;
 }
 
 /* Warna sama dengan panel AI Flashcard/Quiz (challenge.module.css .ai) supaya Host mengenali bagian AI. */
 .panelAi .body {
-  background: var(--lilac-soft);
+  background: #decff1;
 }
 
 .aksiAi {
@@ -154,7 +154,7 @@ fieldset.daftar {
 }
 
 .catatanAi {
-  color: var(--ink-muted);
+  color: #4b4458;
   font-size: 0.75rem;
 }
 
@@ -162,7 +162,7 @@ fieldset.daftar {
   justify-self: start;
   border: 2px solid var(--ink);
   padding: 0.25rem 0.5rem;
-  background: var(--lilac-soft);
+  background: #d4c6f7;
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -182,7 +182,7 @@ fieldset.daftar {
   gap: 0.25rem;
   border-inline-start: 4px solid var(--teal);
   padding: 0.5rem 0.75rem;
-  background: var(--paper-bright);
+  background: #fff4d7;
   white-space: pre-wrap;
 }
 
@@ -195,7 +195,7 @@ fieldset.daftar {
 .tertutup {
   border: 1px dashed var(--line);
   padding: 0.5rem 0.75rem;
-  color: var(--ink-muted);
+  color: #4b4458;
 }
 
 .bacaSaja {

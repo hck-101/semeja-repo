@@ -1,6 +1,10 @@
 .shell {
   min-block-size: 100dvh;
   background-color: var(--background);
+  background-image:
+    linear-gradient(#bba8ee0d 1px, transparent 1px),
+    linear-gradient(90deg, #bba8ee0d 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 .mobileHeader {
@@ -37,8 +41,8 @@
   inline-size: 2rem;
   block-size: 2rem;
   border: 1px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--shadow-soft);
-  background: var(--paper);
+  box-shadow: 2px 2px 0 #100d20;
+  background: var(--foreground);
   color: var(--ink);
   font-size: 1.125rem;
 }
@@ -58,8 +62,8 @@
   gap: 0.875rem;
   padding: 0.875rem;
   border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 var(--shadow-soft);
-  background: var(--paper);
+  box-shadow: 4px 4px 0 #100d20;
+  background: var(--foreground);
   color: var(--ink);
 }
 
@@ -82,7 +86,7 @@
 
 .introText {
   margin-block-start: 0.625rem;
-  color: var(--ink-muted);
+  color: #514366;
   font-size: 0.75rem;
   line-height: 1.6;
 }
@@ -95,7 +99,11 @@
   order: -1;
   aspect-ratio: 5 / 2;
   border: 1px solid var(--line);
-  background-color: var(--surface);
+  background-color: #302344;
+  background-image:
+    linear-gradient(#d1b5fc12 1px, transparent 1px),
+    linear-gradient(90deg, #d1b5fc12 1px, transparent 1px);
+  background-size: 12px 12px;
 }
 
 .computer {
@@ -107,15 +115,15 @@
 .monitor {
   aspect-ratio: 5 / 3;
   padding: 6%;
-  border: 2px solid var(--shadow-soft);
-  box-shadow: 3px 3px 0 var(--shadow-soft);
-  background: var(--paper);
+  border: 2px solid #110d20;
+  box-shadow: 3px 3px 0 #100d20;
+  background: var(--foreground);
 }
 
 .monitor > span {
   display: block;
   block-size: 100%;
-  border: 2px solid var(--screen);
+  border: 2px solid #142238;
   background:
     linear-gradient(#8fddca, #8fddca) 18% 26% / 58% 11% no-repeat,
     linear-gradient(#8fddca, #8fddca) 18% 48% / 43% 9% no-repeat,
@@ -128,7 +136,7 @@
   inline-size: 22%;
   aspect-ratio: 2;
   margin-inline: auto;
-  background: var(--paper);
+  background: var(--foreground);
 }
 
 .monitorStand::after {
@@ -137,8 +145,8 @@
   inset-inline-start: -65%;
   inline-size: 230%;
   block-size: 80%;
-  box-shadow: 2px 2px 0 var(--shadow-soft);
-  background: var(--paper);
+  box-shadow: 2px 2px 0 #100d20;
+  background: var(--foreground);
   content: "";
 }
 
@@ -152,7 +160,7 @@
   inset-inline-start: 10%;
   inline-size: 5%;
   aspect-ratio: 1;
-  background: var(--lilac);
+  background: #cfb9e9;
   clip-path: polygon(36% 0, 64% 0, 64% 36%, 100% 36%, 100% 64%, 64% 64%, 64% 100%, 36% 100%, 36% 64%, 0 64%, 0 36%, 36% 36%);
 }
 
@@ -166,15 +174,15 @@
 }
 
 .window {
-  --field-border: var(--line-paper);
-  --link-color: var(--panel-bar);
-  --error-color: var(--danger-ink);
+  --field-border: #80708a;
+  --link-color: #483568;
+  --error-color: #8e1638;
   min-inline-size: 0;
   padding: clamp(0.875rem, 3vw, 1.5rem);
   border: 2px solid var(--line);
   border-block-start: 0.5rem solid var(--panel-bar);
-  box-shadow: 4px 4px 0 var(--shadow-soft);
-  background: var(--paper);
+  box-shadow: 4px 4px 0 #100d20;
+  background: var(--foreground);
   color: var(--ink);
 }
 
@@ -184,7 +192,7 @@
 
 .previewNote {
   margin: 0.5rem 0 1.25rem;
-  color: var(--ink-muted);
+  color: #5d4e66;
   font-size: 0.75rem;
 }
 
@@ -211,7 +219,7 @@
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--field-border);
   border-radius: 0;
-  background: var(--paper-bright);
+  background: #fff2d2;
   color: var(--ink);
   font-size: 1rem;
   font-weight: 400;
@@ -280,7 +288,7 @@
   min-block-size: 2.75rem;
   padding-inline: 0.625rem;
   border: 1px solid var(--line);
-  background: var(--paper);
+  background: var(--foreground);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -313,7 +321,7 @@
   min-block-size: 3rem;
   padding: 0.625rem 1rem;
   border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0 var(--shadow-soft);
+  box-shadow: 3px 3px 0 #100d20;
   background: var(--orange);
   color: var(--ink);
   font-size: 0.875rem;
@@ -365,7 +373,7 @@
 
   .introText {
     margin-block-start: 0.875rem;
-    color: var(--text-muted);
+    color: #d2c9df;
     font-size: 0.875rem;
   }
 
@@ -374,7 +382,7 @@
     aspect-ratio: 16 / 9;
     margin-block-start: 1.5rem;
     border: 2px solid var(--line);
-    box-shadow: 4px 4px 0 var(--shadow-soft);
+    box-shadow: 4px 4px 0 #100d20;
     background-size: 20px 20px;
   }
 
@@ -385,7 +393,7 @@
 
   .monitor {
     border-width: 4px;
-    box-shadow: 5px 5px 0 var(--shadow-soft);
+    box-shadow: 5px 5px 0 #100d20;
   }
 
   .monitor > span {

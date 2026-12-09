@@ -58,7 +58,7 @@
 }
 
 .note {
-  color: var(--ink-muted);
+  color: #544665;
 }
 
 .hostPanel {
@@ -80,7 +80,7 @@
 .feedback {
   border: 1px solid var(--line);
   padding: 0.6rem;
-  background: var(--teal-soft);
+  background: #cfebe0;
 }
 
 .actions {
@@ -107,7 +107,7 @@
 }
 
 .secondary {
-  background: var(--paper);
+  background: var(--foreground);
 }
 
 .primary:hover,
@@ -123,7 +123,7 @@
   border: 2px solid var(--ink);
   background:
     repeating-linear-gradient(0deg, #779baa22 0 1px, transparent 1px 7px),
-    var(--screen);
+    #171e32;
 }
 
 .viewfinder > span {
@@ -143,5 +143,5 @@
 }
 
 .viewfinder[data-gagal="true"] > span {
-  --corner: var(--danger);
+  --corner: #fa9595;
 }

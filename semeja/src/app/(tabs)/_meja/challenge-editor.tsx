@@ -30,13 +30,14 @@ type EditorDaftarProps<T> = {
   validasi: z.ZodType<T[]>;
   rapikan?: (item: T) => T;
   topik: string;
+  mapel?: string;
   terkunci: string | null;
   saran?: (topik: string) => T[] | Promise<T[]>; // bisa async: Meja asli memanggil AI lewat API
   simpan: (daftar: T[], sumber: AsalKonten) => string | undefined | Promise<string | undefined>;
 };
 
 function EditorDaftar<T>({
-  aktivitas, awal, sumberAwal, kosong, isi, validasi, rapikan, topik, terkunci, saran, simpan,
+  aktivitas, awal, sumberAwal, kosong, isi, validasi, rapikan, topik, mapel, terkunci, saran, simpan,
 }: EditorDaftarProps<T>) {
   const [draf, setDraf] = useState<DrafEditor<T>>({ daftar: awal?.length ? awal : [kosong], sumber: sumberAwal ?? "manual" });
   const [sebelumAi, setSebelumAi] = useState<DrafEditor<T> | null>(null);
@@ -138,7 +139,8 @@ function EditorDaftar<T>({
           {saran && <section className="retro-panel" aria-labelledby="judul-ai-challenge">
             <h2 className="panel-title" id="judul-ai-challenge">Draf otomatis</h2>
             <div className={`${review.body} ${styles.ai}`}>
-              <p>Topik segmen <strong>{topik}</strong></p>
+              {mapel && <p>Mata pelajaran <strong>{mapel}</strong></p>}
+              <p>{mapel ? "Topik Meja" : "Topik segmen"} <strong>{topik}</strong></p>
               <button type="button" className={review.primary} disabled={membuatDraf} onClick={() => void mintaSaran(saran)}>
                 {membuatDraf ? "Membuat draf…" : "Buat draf otomatis"}
               </button>
@@ -174,11 +176,11 @@ function Teks({ label, value, ubah, batas, opsional = false, baris = 2 }: {
 function IsianPresentasi({ item, ubah }: { item: SlideChallenge; ubah: (item: SlideChallenge) => void }) {
   return (
     <>
-      <label className={review.field}>Judul salindia
+      <label className={review.field}>Judul slide
         <input required maxLength={200} value={item.judul} onChange={event => ubah({ ...item, judul: event.target.value })} />
       </label>
       <div className={styles.isian}>
-        <p>Poin salindia ({item.poin.length}/6)</p>
+        <p>Poin slide ({item.poin.length}/6)</p>
         {item.poin.map((poin, index) => (
           <label key={index} className={review.field}>Poin {index + 1}
             <input required maxLength={300} value={poin} onChange={event => {
@@ -200,7 +202,7 @@ function IsianPresentasi({ item, ubah }: { item: SlideChallenge; ubah: (item: Sl
   );
 }
 
-export function EditorSlide(props: Pick<EditorDaftarProps<SlideInput>, "awal" | "sumberAwal" | "topik" | "terkunci" | "saran" | "simpan">) {
+export function EditorSlide(props: Pick<EditorDaftarProps<SlideInput>, "awal" | "sumberAwal" | "topik" | "mapel" | "terkunci" | "saran" | "simpan">) {
   return <EditorDaftar<SlideInput> {...props} aktivitas="presentasi"
     kosong={{ judul: "", poin: [""], catatanPembicara: null }} validasi={SimpanPresentasiBody.shape.slide}
     isi={(item, ubah) => <IsianPresentasi item={item} ubah={ubah} />} />;

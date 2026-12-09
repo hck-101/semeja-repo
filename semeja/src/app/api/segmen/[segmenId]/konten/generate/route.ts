@@ -24,5 +24,5 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/segmen/[
     throw new HttpError("CONTENT_LOCKED", "Konten terkunci karena Meja sudah dimulai atau jam mulainya sudah lewat.");
   }
 
-  return ok({ draf: await buatDrafKonten(body, { topikMeja: meja.topik, topikSegmen: segmen.topik }) });
+  return ok({ draf: await buatDrafKonten(body, { mapelMeja: meja.mapel, topikMeja: meja.topik, topikSegmen: segmen.topik }) });
 });

@@ -2,7 +2,7 @@ import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useState, type FormEvent } from "react";
 import { AktivitasRundown } from "@/contracts/enums";
 import { SegmenRencana } from "@/contracts/meja";
-import { AiRundownRespons } from "@/contracts/moderasi";
+import { AiRundownBody, AiRundownRespons } from "@/contracts/moderasi";
 import { pesanGagal, requestMeja } from "@/lib/meja-client";
 import {
   butuhTopikChallenge, formatJamMeja, formatTanggalMeja, labelAktivitas, MAKS_MENIT_RUNDOWN,
@@ -15,6 +15,8 @@ type AturRundownProps = {
   durasiMandiri: number;
   mapel: string;
   topik: string;
+  onUbahMapel: (nilai: string) => void;
+  onUbahTopik: (nilai: string) => void;
   suasana: string;
   mulai: number;
   accessToken?: string; // diisi = mode sungguhan: saran diminta ke AI lewat POST /api/ai/rundown
@@ -50,15 +52,17 @@ export function RingkasanWaktuRencana({ mulai, total }: { mulai: number; total: 
   );
 }
 
-export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai, accessToken, onSimpan }: AturRundownProps) {
+export function AturRundown({
+  awal, durasiMandiri, mapel, topik, onUbahMapel, onUbahTopik, suasana, mulai, accessToken, onSimpan,
+}: AturRundownProps) {
   const [manual, setManual] = useState(awal);
   const [ai, setAi] = useState<SegmenDraft[] | null>(null);
   const [durasiAi, setDurasiAi] = useState(Math.min(MAKS_MENIT_RUNDOWN, Math.max(15, totalMenitRundown(awal) || durasiMandiri)));
   const [error, setError] = useState("");
+  const [errorAi, setErrorAi] = useState("");
   const [membuatSaran, setMembuatSaran] = useState(false);
   const daftar = ai ?? manual;
   const total = daftar.length === 0 ? durasiMandiri : totalMenitRundown(daftar);
-  const bisaBuatDraf = Boolean(mapel.trim() && topik.trim());
 
   function ubah(berikut: SegmenDraft[]) {
     if (ai) setAi(berikut);
@@ -79,21 +83,31 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
 
   async function buatSaran(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!bisaBuatDraf) return;
+    if (membuatSaran) return;
+    const body = AiRundownBody.safeParse({
+      mapel, topik, durasiMenit: durasiAi, suasana: suasana.trim() || undefined,
+    });
+    if (!body.success) {
+      setErrorAi(!mapel.trim() || !topik.trim()
+        ? "Isi mata pelajaran dan topik untuk membuat saran."
+        : "Periksa mata pelajaran, topik, durasi, dan suasana Meja.");
+      return;
+    }
+    setErrorAi("");
     setError("");
     if (!accessToken) {
-      setAi(saranRundownContoh(topik.trim(), suasana.trim(), durasiAi));
+      setAi(saranRundownContoh(body.data.topik, body.data.suasana ?? "", body.data.durasiMenit));
       return;
     }
     setMembuatSaran(true);
     try {
       const { segmen } = await requestMeja("/api/ai/rundown", AiRundownRespons, {
         token: accessToken, method: "POST",
-        body: { mapel: mapel.trim(), topik: topik.trim(), durasiMenit: durasiAi, suasana: suasana.trim() || undefined },
+        body: body.data,
       });
       setAi(segmen.map((item) => ({ ...item, id: crypto.randomUUID() })));
     } catch (e) {
-      setError(pesanGagal(e));
+      setErrorAi(pesanGagal(e));
     } finally {
       setMembuatSaran(false);
     }
@@ -127,12 +141,20 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
             </div>
           ) : (
             <form className={styles.aiBody} onSubmit={(event) => void buatSaran(event)}>
-              <p className={styles.hint}>{bisaBuatDraf ? `${mapel.trim()} · ${topik.trim()}` : "Isi mata pelajaran dan topik di form Meja untuk membuat draf."}</p>
-              <label className={styles.field}>Durasi rencana (menit)
-                <input type="number" required min={15} max={MAKS_MENIT_RUNDOWN} value={durasiAi || ""}
-                  onChange={(event) => setDurasiAi(Number(event.target.value))} />
+              <label className={styles.field}>Mata pelajaran
+                <input type="text" required maxLength={60} value={mapel} disabled={membuatSaran}
+                  onChange={(event) => { onUbahMapel(event.target.value); setErrorAi(""); }} />
               </label>
-              <button type="submit" className={styles.primary} disabled={!bisaBuatDraf || membuatSaran}>
+              <label className={styles.field}>Topik
+                <input type="text" required maxLength={120} value={topik} disabled={membuatSaran}
+                  onChange={(event) => { onUbahTopik(event.target.value); setErrorAi(""); }} />
+              </label>
+              <label className={styles.field}>Durasi rencana (menit)
+                <input type="number" required min={15} max={MAKS_MENIT_RUNDOWN} value={durasiAi || ""} disabled={membuatSaran}
+                  onChange={(event) => { setDurasiAi(Number(event.target.value)); setErrorAi(""); }} />
+              </label>
+              {errorAi && <p className={styles.error} role="alert">{errorAi}</p>}
+              <button type="submit" className={styles.primary} disabled={membuatSaran}>
                 {membuatSaran ? "Membuat saran…" : "Buat saran susunan kegiatan otomatis"}
               </button>
               <p className={styles.hint}>{accessToken ? "Tinjau dan ubah saran otomatis sebelum disimpan." : "Draf contoh untuk pratinjau."}</p>

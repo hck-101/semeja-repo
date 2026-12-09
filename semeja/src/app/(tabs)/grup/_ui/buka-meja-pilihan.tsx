@@ -10,6 +10,8 @@ import { butuhTopikChallenge, labelAktivitas, type SegmenDraft } from "../../_me
 import { pilihanTempatContoh } from "../../_meja/meja-contoh";
 import styles from "./buka-meja.module.css";
 
+const petunjukTempatUmum = "Untuk Grup publik, pilih tempat umum seperti kafe, restoran, atau perpustakaan.";
+
 export function PilihTempat({ visibilitas, terpilih, onPilih }: {
   visibilitas: GrupDetail["visibilitas"];
   terpilih: Tempat | null;
@@ -26,7 +28,7 @@ export function PilihTempat({ visibilitas, terpilih, onPilih }: {
         Nama atau alamat
         <input type="search" value={cari} onChange={(event) => setCari(event.target.value)} placeholder="Cari tempat di Jakarta Selatan" />
       </label>
-      {visibilitas === "publik" && <p className={styles.hint}>Grup publik hanya dapat menggunakan tempat umum.</p>}
+      {visibilitas === "publik" && <p className={styles.hint}>{petunjukTempatUmum}</p>}
       {hasil.length > 0 ? (
         <div className={styles.choices} role="group" aria-label="Hasil pencarian tempat">
           {hasil.map((item) => (
@@ -56,6 +58,7 @@ export function CariTempat({ accessToken, visibilitas, terpilih, onPilih }: {
   onPilih: (tempat: Tempat) => void;
 }) {
   const picker = usePlacePicker({ accessToken, grupVisibilitas: visibilitas, hasValue: false, onChange: (tempat) => tempat && onPilih(tempat) });
+  const umum = visibilitas === "publik";
 
   return (
     <div className={styles.body}>
@@ -63,9 +66,10 @@ export function CariTempat({ accessToken, visibilitas, terpilih, onPilih }: {
       <label className={styles.field}>
         Nama atau alamat
         <input type="search" autoComplete="off" value={picker.query} onChange={(event) => picker.changeQuery(event.target.value)}
-          placeholder="Cari nama tempat atau alamat" aria-busy={picker.searchState === "loading" || picker.resolving} />
+          placeholder={umum ? "Cari nama tempat umum" : "Cari nama tempat atau alamat"} disabled={picker.resolving}
+          aria-busy={picker.searchState === "loading" || picker.resolving} />
       </label>
-      {visibilitas === "publik" && <p className={styles.hint}>Grup publik hanya dapat menggunakan tempat umum.</p>}
+      {umum && <p className={styles.hint}>{petunjukTempatUmum}</p>}
       {picker.dariCache && <p className={styles.hint}>Kuota pencarian hari ini hampir habis; hasil diambil dari tempat yang pernah dipakai.</p>}
       {picker.searchState === "loading" && <p role="status">Mencari tempat…</p>}
       {picker.resolving && <p role="status">Memuat detail tempat…</p>}
@@ -85,7 +89,9 @@ export function CariTempat({ accessToken, visibilitas, terpilih, onPilih }: {
           ))}
         </div>
       )}
-      {picker.searchState === "success" && picker.suggestions.length === 0 && <p role="status">Tempat belum ditemukan. Coba kata kunci lain.</p>}
+      {picker.searchState === "success" && picker.suggestions.length === 0 && (
+        <p role="status">{umum ? "Tempat umum belum ditemukan. Coba nama tempat lain." : "Tempat belum ditemukan. Coba kata kunci lain."}</p>
+      )}
     </div>
   );
 }

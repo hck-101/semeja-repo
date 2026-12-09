@@ -136,7 +136,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
         <section className={`retro-panel ${styles.editor}`} aria-label={judul}>
           <h2 className="panel-title">{grup.nama}</h2>
           {layar === "tempat" && (accessToken
-            ? <CariTempat accessToken={accessToken} visibilitas={grup.visibilitas} terpilih={tempat} onPilih={(item) => { setTempat(item); keForm(); }} />
+            ? <CariTempat key={grup.visibilitas} accessToken={accessToken} visibilitas={grup.visibilitas} terpilih={tempat} onPilih={(item) => { setTempat(item); keForm(); }} />
             : <PilihTempat visibilitas={grup.visibilitas} terpilih={tempat} onPilih={(item) => { setTempat(item); keForm(); }} />)}
           {layar === "patokan" && <IsiPatokan patokan={patokan} unggah={unggahFoto} onSimpan={(item) => { setPatokan(item); keForm(); }} />}
           {layar === "cohost" && <PilihCohost anggota={anggota} cohost={cohost} onPilih={(item) => { setCohost(item); keForm(); }} />}

@@ -8,6 +8,7 @@ export const GET = handle(async (request: Request) => {
   const url = new URL(request.url);
   const query = AutocompleteQuery.safeParse({
     q: url.searchParams.get("q")?.trim() ?? "",
+    umum: url.searchParams.get("umum") ?? undefined,
     sessionToken: url.searchParams.get("sessionToken") ?? undefined,
     lat: url.searchParams.get("lat") ?? undefined,
     lng: url.searchParams.get("lng") ?? undefined,

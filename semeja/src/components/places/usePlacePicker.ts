@@ -21,8 +21,10 @@ async function pesanError(response: Response, fallback: string): Promise<string>
   return parsed.success ? parsed.data.error.message : fallback;
 }
 
-async function cariSaran(accessToken: string, q: string, signal: AbortSignal): Promise<Hasil<AutocompleteRespons>> {
-  const response = await fetch(`/api/places/autocomplete?${new URLSearchParams({ q })}`, {
+async function cariSaran(accessToken: string, q: string, umum: boolean, signal: AbortSignal): Promise<Hasil<AutocompleteRespons>> {
+  const params = new URLSearchParams({ q });
+  if (umum) params.set("umum", "1");
+  const response = await fetch(`/api/places/autocomplete?${params}`, {
     headers: { authorization: `Bearer ${accessToken}` },
     cache: "no-store",
     signal,
@@ -67,6 +69,7 @@ export function usePlacePicker({
   const [searchAttempt, setSearchAttempt] = useState(0);
   const [retrySuggestion, setRetrySuggestion] = useState<SaranTempat | null>(null);
   const canSearch = query.trim().length >= PANJANG_MIN_PENCARIAN && !hasValue;
+  const umum = grupVisibilitas === "publik";
 
   useEffect(() => {
     const normalizedQuery = query.trim();
@@ -77,7 +80,8 @@ export function usePlacePicker({
       setSearchState("loading");
       setMessage(null);
       try {
-        const result = await cariSaran(accessToken, normalizedQuery, controller.signal);
+        const result = await cariSaran(accessToken, normalizedQuery, umum, controller.signal);
+        if (controller.signal.aborted) return;
         if (!result.ok) {
           setMessage(result.message);
           setSearchState("error");
@@ -88,7 +92,7 @@ export function usePlacePicker({
         setDariCache(result.data.sumber === "cache");
         setSearchState("success");
       } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
         setMessage("Koneksi terputus. Periksa jaringan lalu coba lagi.");
         setSearchState("error");
       }
@@ -98,7 +102,7 @@ export function usePlacePicker({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [accessToken, query, searchAttempt, hasValue]);
+  }, [accessToken, query, searchAttempt, hasValue, umum]);
 
   function changeQuery(value: string) {
     setQuery(value);
@@ -120,8 +124,8 @@ export function usePlacePicker({
         setRetrySuggestion(suggestion);
         return;
       }
-      if (grupVisibilitas === "publik" && !result.data.isPublik) {
-        setMessage("Grup publik hanya dapat menggunakan tempat umum.");
+      if (umum && !result.data.isPublik) {
+        setMessage("Lokasi ini tidak terdaftar sebagai tempat umum untuk Meja publik. Pilih tempat lain, seperti kafe atau perpustakaan.");
         return;
       }
       onChange(result.data);

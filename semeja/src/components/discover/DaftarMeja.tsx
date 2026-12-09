@@ -15,16 +15,18 @@ type Props = {
 };
 
 export function DaftarMeja({ accessToken, filter, onViewChange }: Props) {
+  const { minatTeks, area, versi } = filter.pencarian;
   const daftar = useDaftarMeja(accessToken, {
     waktu: filter.waktu,
-    minatTeks: filter.minatTeks,
-    area: filter.area,
+    minatTeks,
+    area,
     lokasi: filter.lokasiSaya,
+    versi,
   });
   const rekomendasi = useRekomendasiMeja(accessToken, {
     waktu: filter.waktu,
-    area: filter.area,
-    lokasi: filter.lokasiSaya,
+    area: minatTeks ? null : area,
+    lokasi: minatTeks ? null : filter.lokasiSaya,
   });
 
   return (
@@ -33,7 +35,7 @@ export function DaftarMeja({ accessToken, filter, onViewChange }: Props) {
       <PenemuanToolbar filter={filter} />
 
       <div className="discover-map__list-stage">
-        <RekomendasiMeja keadaan={rekomendasi.keadaan} onRetry={rekomendasi.muatUlang} />
+        {!minatTeks && <RekomendasiMeja keadaan={rekomendasi.keadaan} onRetry={rekomendasi.muatUlang} />}
         <DiscoverListView
           data={daftar.data}
           fetchState={daftar.status}

@@ -5,7 +5,8 @@ import type { LatLng } from "@/contracts/common";
 import type { AktivitasRundown, RentangWaktu } from "@/contracts/enums";
 import type { GrupRingkas, KeanggotaanSaya } from "@/contracts/grup";
 import type { MejaDetail, MejaRingkas, Segmen } from "@/contracts/meja";
-import type { Tempat } from "@/contracts/tempat";
+import { kunciAreaPeta, type Tempat } from "@/contracts/tempat";
+import { daerahDariAlamatLama, variasiNamaDaerah } from "@/lib/daerah-tempat.cjs";
 import { kartuDiskusiContoh, type KontenChallengeDisimpan, type TampilanChallenge } from "./challenge-preview-data";
 import type { QuizContoh } from "./quiz-meja-data";
 
@@ -59,8 +60,6 @@ export const minatContoh = [
   { id: "desain-ui", nama: "Desain UI" },
   { id: "utbk", nama: "UTBK" },
 ];
-
-export const areaContoh = ["Kebayoran Baru", "Mampang Prapatan", "Cilandak", "Tebet"];
 
 const pusatAreaContoh: Record<string, LatLng> = {
   "Kebayoran Baru": areaBlokM.pusat,
@@ -231,6 +230,7 @@ export function hasilContoh(waktu: WaktuMeja, minat: string, area: string, semua
   const daftar: DaftarRespons = { data: [], nextCursor: null };
   let jumlah = 0;
   const kataKunci = minat.trim().toLowerCase();
+  const daerahDicari = area.trim() ? variasiNamaDaerah(area) : null;
 
   const calon = semuaMeja.map(contoh => {
     const { lokasi } = contoh.ringkas;
@@ -242,7 +242,13 @@ export function hasilContoh(waktu: WaktuMeja, minat: string, area: string, semua
     const { ringkas, grup } = contoh;
     const { lokasi, status } = ringkas;
     const kecamatan = lokasi.tingkat === "persis" ? lokasi.tempat.kecamatan : lokasi.area.kecamatan;
-    if (area && kecamatan !== area) continue;
+    if (daerahDicari) {
+      const alamatContoh = contoh.detail.lokasi.tingkat === "persis" ? contoh.detail.lokasi.tempat.alamat : "";
+      const { kotaKabupaten, provinsi } = daerahDariAlamatLama(alamatContoh, kecamatan);
+      if (kecamatan.toLowerCase() !== daerahDicari.kecamatan
+        && !daerahDicari.kotaKabupaten.includes(kotaKabupaten?.toLowerCase() ?? "")
+        && !daerahDicari.provinsi.includes(provinsi?.toLowerCase() ?? "")) continue;
+    }
     if (sekitar && jarak > radiusSekitarMeter) continue;
     if (kataKunci && !ringkas.mapel.toLowerCase().includes(kataKunci) && !ringkas.topik.toLowerCase().includes(kataKunci)) continue;
     if (status === "selesai" || status === "dibatalkan") continue;
@@ -261,7 +267,8 @@ export function hasilContoh(waktu: WaktuMeja, minat: string, area: string, semua
       if (titik) titik.meja.push(ringkas);
       else peta.titik.push({ tempatId, nama, lokasi: koordinat, meja: [ringkas] });
     } else {
-      const item = peta.area.find((item) => item.kecamatan === lokasi.area.kecamatan);
+      const kunci = kunciAreaPeta(lokasi.area);
+      const item = peta.area.find((item) => kunciAreaPeta(item) === kunci);
       if (item) {
         item.meja.push(ringkas);
         item.jumlahMeja += 1;

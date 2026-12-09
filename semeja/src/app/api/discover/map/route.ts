@@ -1,4 +1,4 @@
-// Route Handler `/api/discover/map` (Dev 4): Meja yang terlihat di dalam batas layar peta.
+// Route Handler `/api/discover/map` (Dev 4): Meja untuk jelajah peta dan pencarian.
 import { PetaQuery } from "@/contracts";
 import { handle, ok, parseQuery, requireUser } from "@/lib/api";
 import { ambilPeta } from "@/lib/penemuan-peta";

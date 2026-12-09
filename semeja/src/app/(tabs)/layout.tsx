@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import logoSemeja from "@/app/icon.png";
 import { NotifikasiBell } from "@/components/notifikasi/NotifikasiBell";
 import { ThemeToggle } from "@/components/tema/ThemeToggle";
 import { TabNavigation } from "./tab-navigation";
@@ -21,7 +23,7 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
               <div className="app-navigation">
                 <header className="app-header">
                   <Link href="/" className="brand-link" aria-label="Semeja, halaman timer">
-                    <span className="brand-mark" aria-hidden="true">S</span>
+                    <Image src={logoSemeja} className="brand-mark" alt="" width={32} height={32} unoptimized />
                     <span className="brand-name">Semeja</span>
                   </Link>
                   <NotifikasiBell />

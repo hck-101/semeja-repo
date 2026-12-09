@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { kunciAreaPeta } from "@/contracts/tempat";
 import { DiscoverHeader } from "./DiscoverHeader";
 import { DiscoverMapSelectionSheet, type Selection } from "./DiscoverMapSelectionSheet";
 import { PenemuanToolbar } from "./PenemuanToolbar";
@@ -18,8 +19,7 @@ const PetaKanvas = dynamic(() => import("./DiscoverMapCanvas"), {
   ),
 });
 
-/** Kunci pilihan: id tempat untuk titik, nama kecamatan untuk area privat. */
-type KunciPilihan = { jenis: "tempat"; id: string } | { jenis: "area"; kecamatan: string };
+type KunciPilihan = { jenis: "tempat" | "area"; id: string };
 
 type Props = {
   accessToken: string;
@@ -28,7 +28,7 @@ type Props = {
 };
 
 export function PetaMeja({ accessToken, filter, onViewChange }: Props) {
-  const peta = usePetaMeja(accessToken, filter.waktu, filter.minatTeks, filter.area);
+  const peta = usePetaMeja(accessToken, filter.waktu, filter.pencarian);
   const [kunci, setKunci] = useState<KunciPilihan | null>(null);
 
   // Pilihan diturunkan dari data terbaru: kalau Meja-nya hilang setelah peta digeser, panelnya ikut tertutup.
@@ -45,7 +45,7 @@ export function PetaMeja({ accessToken, filter, onViewChange }: Props) {
       };
     }
 
-    const area = peta.data.area.find((item) => item.kecamatan === kunci.kecamatan);
+    const area = peta.data.area.find((item) => kunciAreaPeta(item) === kunci.id);
     if (!area) return null;
     return {
       title: area.label,
@@ -65,9 +65,10 @@ export function PetaMeja({ accessToken, filter, onViewChange }: Props) {
         <PetaKanvas
           data={peta.data}
           focusLocation={filter.lokasiSaya}
+          sesuaikanDenganHasil={Boolean(filter.pencarian.minatTeks || filter.pencarian.area)}
           onBoundsChange={peta.setBatas}
           onSelectPlace={(titik) => setKunci({ jenis: "tempat", id: titik.tempatId })}
-          onSelectArea={(area) => setKunci({ jenis: "area", kecamatan: area.kecamatan })}
+          onSelectArea={(area) => setKunci({ jenis: "area", id: kunciAreaPeta(area) })}
         />
 
         {peta.pesan && (
@@ -83,7 +84,7 @@ export function PetaMeja({ accessToken, filter, onViewChange }: Props) {
         {kosong && !peta.pesan && (
           <div role="status" className="discover-map__notice discover-map__notice--empty">
             <p className="discover-map__notice-title">Belum ada Meja di sini</p>
-            <p>Geser peta atau ubah penyaring kecamatan, waktu, dan minat.</p>
+            <p>Geser peta atau ubah penyaring daerah, waktu, dan minat.</p>
           </div>
         )}
       </div>

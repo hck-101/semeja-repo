@@ -28,7 +28,7 @@ export function DiscoverListView({
     return (
       <div className="discover-map__list-notice">
         <p className="discover-map__notice-title">Cari Meja di sekitar Anda</p>
-        <p>Masukkan kecamatan atau aktifkan lokasi perangkat untuk mengurutkan dari yang terdekat.</p>
+        <p>Cari berdasarkan minat, topik, atau daerah. Gunakan lokasi perangkat untuk mengurutkan dari yang terdekat.</p>
       </div>
     );
   }
@@ -57,7 +57,7 @@ export function DiscoverListView({
     return (
       <div className="discover-map__list-notice">
         <p className="discover-map__notice-title">Belum ada Meja yang cocok.</p>
-        <p>Coba kecamatan, waktu, atau minat lain.</p>
+        <p>Coba daerah, waktu, atau minat lain.</p>
       </div>
     );
   }

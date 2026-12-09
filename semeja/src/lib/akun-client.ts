@@ -51,7 +51,3 @@ export async function requestAkun<T>(
   if (!result.success) throw new Error("Respons akun tidak valid. Coba lagi.");
   return result.data.data;
 }
-
-export function bacaNamaMinat(teks: string) {
-  return teks.split(/\r?\n/).map((nama) => nama.trim()).filter(Boolean);
-}

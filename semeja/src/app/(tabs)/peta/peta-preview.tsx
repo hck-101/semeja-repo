@@ -3,12 +3,14 @@
 import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
 import type { LatLng } from "@/contracts/common";
+import { kunciAreaPeta } from "@/contracts/tempat";
 import { DiscoverHeader } from "@/components/discover/DiscoverHeader";
 import { DiscoverListView } from "@/components/discover/DiscoverListView";
 import { DiscoverMapFilters } from "@/components/discover/DiscoverMapFilters";
 import { DiscoverMapSelectionSheet, type Selection } from "@/components/discover/DiscoverMapSelectionSheet";
+import { PencarianMeja, type IsianPencarianMeja } from "@/components/discover/PencarianMeja";
 import "@/components/discover/discover-map.css";
-import { areaContoh, hasilContoh, lokasiContoh, lokasiUntukPengunjung, radiusSekitarMeter, type WaktuMeja } from "../_meja/meja-contoh";
+import { hasilContoh, lokasiContoh, lokasiUntukPengunjung, radiusSekitarMeter, type WaktuMeja } from "../_meja/meja-contoh";
 import { useMejaPreview } from "../_meja/meja-preview-store";
 import { mejaDiblokir, useGrupPreview } from "../grup/_ui/grup-preview-store";
 import { gambarPetaContoh } from "./peta-contoh";
@@ -22,6 +24,7 @@ const DiscoverMapCanvas = dynamic(() => import("@/components/discover/DiscoverMa
 export function PetaPreview() {
   const [view, setView] = useState<"peta" | "daftar">("peta");
   const [waktu, setWaktu] = useState<WaktuMeja>("minggu_ini");
+  const [isian, setIsian] = useState<IsianPencarianMeja>({ minatTeks: "", daerah: "" });
   const [minat, setMinat] = useState("");
   const [area, setArea] = useState("");
   const [sekitar, setSekitar] = useState<{ lokasi: LatLng; contoh: boolean } | null>(null);
@@ -48,7 +51,7 @@ export function PetaPreview() {
       meja: point.meja,
     })),
     ...peta.area.map((item) => ({
-      id: item.kecamatan,
+      id: kunciAreaPeta(item),
       title: item.label,
       detail: "Alamat persis tersedia untuk anggota Grup.",
       meja: item.meja,
@@ -57,14 +60,19 @@ export function PetaPreview() {
   const selection = pilihan === "awal" ? lokasi[0] : lokasi.find((item) => item.id === pilihan);
   const adaFilter = area || sekitar || mencariLokasi || pesanLokasi || minat.trim() || waktu !== "minggu_ini";
 
-  function ubahMinat(value: string) {
-    setMinat(value);
+  function cariMeja() {
+    const minatTeks = isian.minatTeks.trim();
+    const daerah = isian.daerah.trim();
+    setIsian({ minatTeks, daerah });
+    setMinat(minatTeks);
+    if (area !== daerah) ubahArea(daerah);
     setPilihan("awal");
   }
 
   function resetFilter() {
     setWaktu("minggu_ini");
     setMinat("");
+    setIsian({ minatTeks: "", daerah: "" });
     ubahArea("");
   }
 
@@ -79,6 +87,7 @@ export function PetaPreview() {
 
   function pakaiLokasi(lokasi: LatLng, contoh = false) {
     ubahArea("");
+    setIsian((nilai) => ({ ...nilai, daerah: "" }));
     setSekitar({ lokasi, contoh });
   }
 
@@ -104,22 +113,14 @@ export function PetaPreview() {
     <div className={`discover-map-shell ${styles.preview}`}>
       <DiscoverHeader view={view} fetchState="success" totalMeja={jumlah} onViewChange={setView} />
       <div className={styles.toolbar}>
-        <label className={`discover-map__filter-control ${styles.areaControl}`}>
-          <span className="discover-map__sr-only">Saring area Meja</span>
-          <select className="discover-map__select" value={area} onChange={(event) => ubahArea(event.target.value)}>
-            <option value="">Semua area</option>
-            {areaContoh.map((nama) => <option key={nama}>{nama}</option>)}
-          </select>
-        </label>
         <DiscoverMapFilters
           waktu={waktu}
-          minat={minat}
           isLocating={mencariLokasi}
           onWaktuChange={(value) => { setWaktu(value); setPilihan("awal"); }}
-          onMinatChange={ubahMinat}
           onLocate={cariLokasi}
           locationActive={Boolean(sekitar)}
         />
+        <PencarianMeja isian={isian} onUbah={setIsian} onCari={cariMeja} />
       </div>
       {adaFilter && (
         <div className={styles.filterStatus}>
@@ -141,10 +142,11 @@ export function PetaPreview() {
               <DiscoverMapCanvas
                 data={peta}
                 focusLocation={jumlah ? sekitar?.lokasi ?? null : null}
+                sesuaikanDenganHasil={Boolean(minat || area)}
                 initialZoom={13}
                 setupBasemap={gambarPetaContoh}
                 onSelectPlace={(point) => setPilihan(point.tempatId)}
-                onSelectArea={(item) => setPilihan(item.kecamatan)}
+                onSelectArea={(item) => setPilihan(kunciAreaPeta(item))}
               />
             </div>
             <p className={styles.caption}>

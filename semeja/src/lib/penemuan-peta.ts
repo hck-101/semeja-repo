@@ -1,11 +1,12 @@
 import "server-only";
 import { QueryTypes } from "sequelize";
 import type { AreaPeta, PetaQuery, PetaRespons, TitikPeta } from "@/contracts";
+import { kunciAreaPeta } from "@/contracts/tempat";
 import { sequelize } from "./db";
 import { type BarisMeja, KOLOM_MEJA, kandidatPenemuan, keMejaRingkas, LOKASI_TERLIHAT } from "./penemuan-bersama";
 
 /**
- * Meja yang boleh dilihat di dalam batas layar peta. Aturan privasi, area, waktu, minat, dan blokir
+ * Meja yang boleh dilihat saat menjelajah peta atau mencari. Aturan privasi, area, waktu, minat, dan blokir
  * ada di kandidatPenemuan(); di sini hanya batas layar dan pengelompokan titik/area.
  * Meja privat non-anggota diuji terhadap pusat kecamatan, supaya posisi aslinya tidak bisa
  * ditebak dengan menggeser batas layar.
@@ -14,17 +15,21 @@ export async function ambilPeta(query: PetaQuery, userId: string): Promise<PetaR
   const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat, query.area, query.minatTeks);
   if (!kandidat) return { titik: [], area: [] };
 
-  const bind = [...kandidat.bind, query.swLng, query.swLat, query.neLng, query.neLat];
-  const n = bind.length;
+  const bind = [...kandidat.bind];
+  let syaratBatas = "";
+  if (query.swLng !== undefined) {
+    const n = bind.push(query.swLng, query.swLat, query.neLng, query.neLat);
+    syaratBatas = `where extensions.st_intersects(
+       ${LOKASI_TERLIHAT},
+       extensions.st_makeenvelope($${n - 3}, $${n - 2}, $${n - 1}, $${n}, 4326)::extensions.geography
+     )`;
+  }
 
   const baris = await sequelize.query<BarisMeja>(
     `with ${kandidat.sql}
      select ${KOLOM_MEJA}
      from kandidat
-     where extensions.st_intersects(
-       ${LOKASI_TERLIHAT},
-       extensions.st_makeenvelope($${n - 3}, $${n - 2}, $${n - 1}, $${n}, 4326)::extensions.geography
-     )
+     ${syaratBatas}
      order by mulai_rencana`,
     { bind, type: QueryTypes.SELECT },
   );
@@ -54,16 +59,18 @@ function kelompokkan(baris: BarisMeja[]): PetaRespons {
       continue;
     }
 
-    const ada = area.get(row.kecamatan);
+    const pusat = { lat: row.pusat_lat, lng: row.pusat_lng };
+    const kunci = kunciAreaPeta({ kecamatan: row.kecamatan, pusat });
+    const ada = area.get(kunci);
     if (ada) {
       ada.meja.push(meja);
       ada.jumlahMeja += 1;
       continue;
     }
-    area.set(row.kecamatan, {
+    area.set(kunci, {
       kecamatan: row.kecamatan,
       label: `Area ${row.kecamatan}`,
-      pusat: { lat: row.pusat_lat, lng: row.pusat_lng },
+      pusat,
       jumlahMeja: 1,
       meja: [meja],
     });

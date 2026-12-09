@@ -80,6 +80,10 @@ export const AreaPrivat = z.object({
 });
 export type AreaPrivat = z.infer<typeof AreaPrivat>;
 
+export function kunciAreaPeta({ kecamatan, pusat }: Pick<AreaPrivat, "kecamatan" | "pusat">) {
+  return JSON.stringify([kecamatan.toLowerCase(), pusat.lat, pusat.lng]);
+}
+
 /**
  * Lokasi Meja seperti yang diterima klien. Server memilih bentuknya (ADR-0005):
  * - "persis": Grup publik, atau pengguna adalah anggota Grup privat

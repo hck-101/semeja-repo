@@ -2,6 +2,7 @@ import "server-only";
 import { QueryTypes } from "sequelize";
 import { z } from "zod";
 import { SaranTempat, Tempat, TIPE_TEMPAT_UMUM, type AutocompleteRespons } from "@/contracts/tempat";
+import { daerahDariAlamatLama, namaKotaKabupaten, namaProvinsi } from "./daerah-tempat.cjs";
 import { sequelize } from "@/lib/db";
 import { pakaiKredit, type JenisPanggilan } from "@/lib/geoapify-kuota";
 
@@ -24,6 +25,7 @@ const GeoProperties = z.object({
   suburb: z.string().optional(),
   county: z.string().optional(),
   city: z.string().optional(),
+  state: z.string().optional(),
 }).passthrough();
 
 const GeoFeatureCollection = z.object({
@@ -49,6 +51,8 @@ const TempatRow = z.object({
   tipe_utama: z.string().nullable(),
   is_publik: z.boolean(),
   kecamatan: z.string(),
+  kota_kabupaten: z.string().nullable(),
+  provinsi: z.string().nullable(),
 });
 
 export class GeoapifyError extends Error {
@@ -185,19 +189,19 @@ export async function searchGeoapifyPlaces(input: CariTempatInput): Promise<Auto
   return { saran, sumber: "geoapify" };
 }
 
-async function readCachedPlace(placeId: string): Promise<Tempat | null> {
+async function readCachedPlace(placeId: string) {
   const [row] = await selectRows(
     `SELECT id, external_place_id, nama, alamat,
       extensions.ST_Y(lokasi::extensions.geometry) AS lat,
       extensions.ST_X(lokasi::extensions.geometry) AS lng,
-      tipe_utama, is_publik, kecamatan
+      tipe_utama, is_publik, kecamatan, kota_kabupaten, provinsi
     FROM tempat WHERE external_place_id = :placeId LIMIT 1`,
     TempatRow,
     { placeId },
   );
   if (!row) return null;
 
-  return Tempat.parse({
+  const tempat = Tempat.parse({
     id: row.id,
     placeId: row.external_place_id,
     nama: row.nama,
@@ -207,6 +211,7 @@ async function readCachedPlace(placeId: string): Promise<Tempat | null> {
     isPublik: row.is_publik,
     kecamatan: row.kecamatan,
   });
+  return { tempat, kotaKabupaten: row.kota_kabupaten, provinsi: row.provinsi };
 }
 
 async function fetchPlaceDetails(placeId: string) {
@@ -264,7 +269,7 @@ async function geocodeDistrictCenter(kecamatan: string, kota: string | undefined
   return coordinatePair(feature.properties, feature.geometry?.coordinates);
 }
 
-async function districtAtLocation(lokasi: Koordinat): Promise<string | null> {
+async function daerahPadaLokasi(lokasi: Koordinat) {
   const url = new URL("https://api.geoapify.com/v1/geocode/reverse");
   url.searchParams.set("lat", String(lokasi.lat));
   url.searchParams.set("lon", String(lokasi.lng));
@@ -276,13 +281,45 @@ async function districtAtLocation(lokasi: Koordinat): Promise<string | null> {
   if (!result.success) return null;
   const feature = result.data.features.find(({ properties }) => properties.result_type === "district")
     ?? result.data.features.find(({ properties }) => properties.district || properties.city_district);
-  return feature?.properties.district ?? feature?.properties.city_district ?? feature?.properties.name ?? null;
+  return feature?.properties ?? null;
 }
 
-// Resolve cache terlebih dahulu agar pemilihan tempat berulang tidak memanggil provider.
+function bacaDaerahTempat(properties: z.infer<typeof GeoProperties>, alamat: string, kecamatan: string) {
+  const daerahAlamat = daerahDariAlamatLama(alamat, kecamatan);
+  const provinsi = namaProvinsi(properties.state) ?? daerahAlamat.provinsi;
+  const kandidatKota = [properties.county, properties.city]
+    .map(namaKotaKabupaten)
+    .filter((nama): nama is string => nama !== null && nama.toLowerCase() !== kecamatan.toLowerCase()
+      && namaProvinsi(nama)?.toLowerCase() !== provinsi?.toLowerCase());
+  const kotaKabupaten = kandidatKota.find((nama) => /^(?:kota|kabupaten)\s+/i.test(nama))
+    ?? daerahAlamat.kotaKabupaten ?? kandidatKota[0] ?? null;
+  return { kotaKabupaten, provinsi };
+}
+
+async function lengkapiDaerahTempatLama(tempat: Tempat) {
+  try {
+    const { properties } = await fetchPlaceDetails(tempat.placeId);
+    const { kotaKabupaten, provinsi } = bacaDaerahTempat(properties, properties.formatted ?? tempat.alamat, tempat.kecamatan);
+    if (!kotaKabupaten && !provinsi) return;
+
+    await sequelize.query(
+      `UPDATE tempat
+       SET kota_kabupaten = coalesce(kota_kabupaten, :kotaKabupaten), provinsi = coalesce(provinsi, :provinsi)
+       WHERE id = :id`,
+      { replacements: { id: tempat.id, kotaKabupaten, provinsi }, type: QueryTypes.UPDATE },
+    );
+  } catch {
+    // Tempat di cache tetap bisa dipilih ketika layanan pelengkap wilayah tidak tersedia.
+  }
+}
+
+// Lokasi cache dengan data wilayah lengkap langsung dikembalikan.
 export async function resolveGeoapifyPlace(placeId: string): Promise<Tempat> {
   const cached = await readCachedPlace(placeId);
-  if (cached) return cached;
+  if (cached) {
+    if ((!cached.kotaKabupaten || !cached.provinsi) && !placeId.startsWith("seed-")) await lengkapiDaerahTempatLama(cached.tempat);
+    return cached.tempat;
+  }
 
   const feature = await fetchPlaceDetails(placeId);
   const { properties } = feature;
@@ -290,37 +327,50 @@ export async function resolveGeoapifyPlace(placeId: string): Promise<Tempat> {
   const nama = properties.name ?? properties.address_line1;
   if (!nama) throw new GeoapifyError("Nama tempat tidak tersedia.", "PLACE_NOT_FOUND");
 
+  const dariKoordinat = properties.district || properties.city_district ? null : await daerahPadaLokasi(lokasi);
   const kecamatanMentah = properties.district
     ?? properties.city_district
-    ?? await districtAtLocation(lokasi)
+    ?? dariKoordinat?.district
+    ?? dariKoordinat?.city_district
+    ?? dariKoordinat?.name
     ?? properties.suburb
     ?? "Lainnya";
   const kecamatan = kecamatanMentah.replace(/^(kecamatan|kec\.)\s+/i, "").trim() || "Lainnya";
   const pusat = await storedDistrictCenter(kecamatan, lokasi)
-    ?? await geocodeDistrictCenter(kecamatan, properties.city ?? properties.county);
+    ?? await geocodeDistrictCenter(kecamatan, properties.city ?? properties.county ?? dariKoordinat?.city ?? dariKoordinat?.county);
   const tipeUtama = pilihTipeUtama(properties.categories ?? []);
+  const alamat = properties.formatted ?? properties.address_line2 ?? properties.address_line1 ?? nama;
+  const { kotaKabupaten, provinsi } = bacaDaerahTempat({
+    ...properties,
+    county: properties.county ?? dariKoordinat?.county,
+    city: properties.city ?? dariKoordinat?.city,
+    state: properties.state ?? dariKoordinat?.state,
+  }, alamat, kecamatan);
 
   try {
     await sequelize.query(
       `INSERT INTO tempat (
-        external_place_id, nama, alamat, lokasi, tipe_utama, is_publik, kecamatan, kecamatan_pusat
+        external_place_id, nama, alamat, lokasi, tipe_utama, is_publik, kecamatan, kecamatan_pusat, kota_kabupaten, provinsi
       ) VALUES (
         :placeId, :nama, :alamat,
         extensions.ST_SetSRID(extensions.ST_MakePoint(:placeLng, :placeLat), 4326)::extensions.geography,
         :tipeUtama, :isPublik, :kecamatan,
-        extensions.ST_SetSRID(extensions.ST_MakePoint(:centerLng, :centerLat), 4326)::extensions.geography
+        extensions.ST_SetSRID(extensions.ST_MakePoint(:centerLng, :centerLat), 4326)::extensions.geography,
+        :kotaKabupaten, :provinsi
       )
       ON CONFLICT (external_place_id) DO NOTHING`,
       {
         replacements: {
           placeId,
           nama,
-          alamat: properties.formatted ?? properties.address_line2 ?? properties.address_line1 ?? nama,
+          alamat,
           placeLng: lokasi.lng,
           placeLat: lokasi.lat,
           tipeUtama,
           isPublik: tipeUtama !== null && isTipeUmum(tipeUtama),
           kecamatan,
+          kotaKabupaten,
+          provinsi,
           centerLng: pusat.lng,
           centerLat: pusat.lat,
         },
@@ -334,5 +384,5 @@ export async function resolveGeoapifyPlace(placeId: string): Promise<Tempat> {
   // DO NOTHING + baca ulang: jika dua pengguna memilih tempat yang sama bersamaan, keduanya menerima baris yang sama.
   const stored = await readCachedPlace(placeId);
   if (!stored) throw new GeoapifyError("Tempat tersimpan tetapi tidak dapat dibaca kembali.", "INTERNAL");
-  return stored;
+  return stored.tempat;
 }

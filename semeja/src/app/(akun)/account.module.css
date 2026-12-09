@@ -256,6 +256,11 @@
   cursor: pointer;
 }
 
+.submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .textLink {
   padding: 0.625rem 0.25rem;
   color: var(--link-color);

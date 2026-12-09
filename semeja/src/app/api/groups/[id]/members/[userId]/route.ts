@@ -49,8 +49,8 @@ export const DELETE = handle(async (req: Request, ctx: Konteks) => {
   if (userId === user.id) {
     const saya = await wajibAnggota(id, user.id);
     if (saya.peran === "owner") {
-      throw new HttpError("VALIDATION_FAILED", "Owner tidak dapat keluar dari Grupnya sendiri", {
-        userId: "Owner tidak dapat keluar dari Grupnya sendiri",
+      throw new HttpError("VALIDATION_FAILED", "Pemilik tidak dapat keluar dari Grupnya sendiri", {
+        userId: "Pemilik tidak dapat keluar dari Grupnya sendiri",
       });
     }
   } else await wajibOwner(id, user.id);

@@ -77,11 +77,11 @@ export function LaporkanLive({ grupId, target }: {
     }
   }
 
-  if (status.terkirim) return <p className={styles.feedback} role="status">Laporan terkirim ke Owner Grup.</p>;
+  if (status.terkirim) return <p className={styles.feedback} role="status">Laporan terkirim ke pemilik Grup.</p>;
   return terbuka ? (
     <form className={styles.entry} onSubmit={(event) => void kirim(event)}>
       <h3>Laporkan {target.targetLabel}</h3>
-      <p>Laporan dikirim ke Owner Grup.</p>
+      <p>Laporan dikirim ke pemilik Grup.</p>
       <label className={styles.field}>Alasan laporan
         <select name="alasan" defaultValue="" required>
           <option value="" disabled>Pilih alasan</option>

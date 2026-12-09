@@ -187,9 +187,9 @@ async function cekTempat(grupId: string, tempatId: string) {
 
 // Co-host harus anggota Grup yang sama, bukan Host sendiri, dan tidak sedang dibekukan (ADR-0012)
 async function cekCohost(grupId: string, hostId: string, cohostId: string) {
-  if (cohostId === hostId) throw gagalIsian("cohostId", "Co-host tidak boleh Host sendiri");
+  if (cohostId === hostId) throw gagalIsian("cohostId", "Pemandu tidak dapat menjadi pendamping pada Meja yang sama");
   const anggota = await ambilKeanggotaan(grupId, cohostId);
-  if (!anggota) throw gagalIsian("cohostId", "Co-host harus anggota Grup ini");
+  if (!anggota) throw gagalIsian("cohostId", "Pendamping pemandu harus menjadi anggota grup ini");
   if (sedangDibekukan(anggota)) throw gagalIsian("cohostId", "Anggota ini sedang dibekukan di Grup ini");
 }
 

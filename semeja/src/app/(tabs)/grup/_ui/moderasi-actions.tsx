@@ -56,12 +56,12 @@ export function LaporkanTarget({ grupId, target }: { grupId: string; target: Tar
     setTerbuka(false);
   }
 
-  if (grup.laporan.some(keyCocok)) return <p className={styles.feedback} role="status">Laporan terkirim ke Owner Grup.</p>;
+  if (grup.laporan.some(keyCocok)) return <p className={styles.feedback} role="status">Laporan terkirim ke pemilik Grup.</p>;
 
   return terbuka ? (
     <form className={styles.entry} onSubmit={kirim}>
       <h3>Laporkan {target.targetLabel}</h3>
-      <p>Laporan dikirim ke Owner Grup.</p>
+      <p>Laporan dikirim ke pemilik Grup.</p>
       <label className={styles.field}>Alasan laporan
         <select name="alasan" defaultValue="" required>
           <option value="" disabled>Pilih alasan</option>

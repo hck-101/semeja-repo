@@ -70,7 +70,7 @@ function EditorDaftar<T>({
     try {
       buatDraf(await saran(topik));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Draf AI belum berhasil dibuat. Coba lagi.");
+      setError(e instanceof Error ? e.message : "Draf otomatis belum berhasil dibuat. Coba lagi.");
     } finally {
       setMembuatDraf(false);
     }
@@ -106,7 +106,7 @@ function EditorDaftar<T>({
         <h2 className="panel-title" id="judul-isian-challenge">{labelAktivitas[aktivitas]}</h2>
         <form className={review.body} onSubmit={submit}>
           {terkunci ? <p className={styles.notice} role="status">{terkunci}</p> : sebelumAi && (
-            <p className={styles.notice} role="status"><strong>Draf AI · Belum disimpan</strong><br />Tinjau dan ubah draf sebelum menyimpan.</p>
+            <p className={styles.notice} role="status"><strong>Draf otomatis · Belum disimpan</strong><br />Tinjau dan ubah draf sebelum menyimpan.</p>
           )}
           {item === undefined ? <p>Belum ada konten.</p> : (
             <>
@@ -134,21 +134,21 @@ function EditorDaftar<T>({
         </form>
       </section>
       {!terkunci && (
-        <aside className={styles.side} aria-label="Draf AI dan batas edit">
+        <aside className={styles.side} aria-label="Draf otomatis dan batas penyuntingan">
           {saran && <section className="retro-panel" aria-labelledby="judul-ai-challenge">
-            <h2 className="panel-title" id="judul-ai-challenge">Draf dengan AI</h2>
+            <h2 className="panel-title" id="judul-ai-challenge">Draf otomatis</h2>
             <div className={`${review.body} ${styles.ai}`}>
               <p>Topik segmen <strong>{topik}</strong></p>
               <button type="button" className={review.primary} disabled={membuatDraf} onClick={() => void mintaSaran(saran)}>
-                {membuatDraf ? "Membuat draf…" : "Buat draf dengan AI"}
+                {membuatDraf ? "Membuat draf…" : "Buat draf otomatis"}
               </button>
               {sebelumAi && <button type="button" className={review.secondary} onClick={() => {
                 setDraf(sebelumAi);
                 setSebelumAi(null);
                 setIndeks(0);
                 setError("");
-              }}>Buang draf AI</button>}
-              <small>Periksa dan edit draf AI sebelum disimpan.</small>
+              }}>Buang draf otomatis</button>}
+              <small>Periksa dan ubah draf otomatis sebelum disimpan.</small>
             </div>
           </section>}
           <p className={styles.batas}>Konten terkunci saat Meja dimulai atau jadwal mulai tiba, mana yang terjadi lebih dahulu.</p>
@@ -174,11 +174,11 @@ function Teks({ label, value, ubah, batas, opsional = false, baris = 2 }: {
 function IsianPresentasi({ item, ubah }: { item: SlideChallenge; ubah: (item: SlideChallenge) => void }) {
   return (
     <>
-      <label className={review.field}>Judul slide
+      <label className={review.field}>Judul salindia
         <input required maxLength={200} value={item.judul} onChange={event => ubah({ ...item, judul: event.target.value })} />
       </label>
       <div className={styles.isian}>
-        <p>Poin slide ({item.poin.length}/6)</p>
+        <p>Poin salindia ({item.poin.length}/6)</p>
         {item.poin.map((poin, index) => (
           <label key={index} className={review.field}>Poin {index + 1}
             <input required maxLength={300} value={poin} onChange={event => {
@@ -262,7 +262,7 @@ export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; 
   useEffect(() => { judul.current?.focus(); }, [segmenId]);
 
   if (!meja || !segmen || !bisaKelolaMeja(meja.detail) || !butuhTopikChallenge(segmen.aktivitas)) {
-    return <div className={review.page}><TombolNavigasi onClick={onBack}>Kembali</TombolNavigasi><p className="empty-panel">Editor konten tidak tersedia.</p></div>;
+    return <div className={review.page}><TombolNavigasi onClick={onBack}>Kembali</TombolNavigasi><p className="empty-panel">Penyunting konten tidak tersedia.</p></div>;
   }
 
   const { aktivitas } = segmen;
@@ -283,7 +283,7 @@ export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; 
     <div className={review.page}>
       <TombolNavigasi onClick={onBack}>Kembali</TombolNavigasi>
       <header className={review.heading}>
-        <h1 className="page-title" ref={judul} tabIndex={-1}>{terkunci ? "Konten terkunci" : aktivitas === "quiz" ? "Siapkan Kuis" : `Editor ${labelAktivitas[aktivitas]}`}</h1>
+        <h1 className="page-title" ref={judul} tabIndex={-1}>{terkunci ? "Konten terkunci" : aktivitas === "quiz" ? "Siapkan Kuis" : `Penyunting ${labelAktivitas[aktivitas]}`}</h1>
         <p>{topik} · Segmen {segmen.urutan}</p>
       </header>
       {aktivitas === "flashcard" && (

@@ -51,7 +51,7 @@ export function QrHostLive({ mejaId, topik, jumlahHadir, accessToken, onBack }: 
     <div className={styles.page}>
       <TombolNavigasi onClick={onBack}>Kembali ke Meja</TombolNavigasi>
       <h1 className="page-title" ref={judul} tabIndex={-1}>Kode QR kehadiran</h1>
-      <p className={styles.hostContext}>{topik} · Tampilan Host / co-host</p>
+      <p className={styles.hostContext}>{topik} · Tampilan pemandu dan pendamping pemandu</p>
       <section className={`retro-panel ${styles.hostPanel}`} aria-labelledby="judul-qr-host">
         <h2 id="judul-qr-host" className="panel-title">QR kedatangan</h2>
         <div className={styles.body}>
@@ -96,7 +96,7 @@ export function ScannerQrLive({ mejaId, topik, accessToken, onBack, onBerhasil }
       if (e instanceof MejaApiError && e.code === "ALREADY_CHECKED_IN") return onBerhasil();
       setTahap({
         gagal: e instanceof MejaApiError && e.code === "INVALID_QR_TOKEN"
-          ? manual ? "Kode tidak dikenali atau sudah kedaluwarsa. Minta kode terbaru dari Host." : "Pastikan QR masih berlaku dan seluruh kode berada di dalam bingkai."
+          ? manual ? "Kode tidak dikenali atau sudah kedaluwarsa. Minta kode terbaru dari pemandu." : "Pastikan QR masih berlaku dan seluruh kode berada di dalam bingkai."
           : pesanGagal(e),
       });
     }
@@ -167,9 +167,9 @@ export function ScannerQrLive({ mejaId, topik, accessToken, onBack, onBerhasil }
         <div className={styles.body}>
           <div className={styles.copy}>
             <p className={styles.topic}>{topik}</p>
-            <h2>{gagal ? "QR belum terbaca" : tahap === "mengirim" ? "Mencatat kehadiran…" : "Pindai kode QR dari Host"}</h2>
+            <h2>{gagal ? "QR belum terbaca" : tahap === "mengirim" ? "Mencatat kehadiran…" : "Pindai kode QR dari pemandu"}</h2>
             <p role={gagal || kameraGagal ? "alert" : undefined}>
-              {gagal ?? kameraGagal ?? "Arahkan kamera ke kode QR yang ditampilkan Host saat Anda tiba."}
+              {gagal ?? kameraGagal ?? "Arahkan kamera ke kode QR yang ditampilkan pemandu saat Anda tiba."}
             </p>
           </div>
           <div className={`${styles.viewfinder} ${kamera.layar}`} data-gagal={Boolean(gagal || kameraGagal)}>

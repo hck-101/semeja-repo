@@ -40,7 +40,7 @@ export function useKontenSegmen(segmenId: string, accessToken: string) {
   return { hasil, path, muatUlang };
 }
 
-export function HalamanKonten({ judul, topik, onBack, labelKembali = "Kembali ke rundown", children }: {
+export function HalamanKonten({ judul, topik, onBack, labelKembali = "Kembali ke susunan kegiatan", children }: {
   judul: string; topik: string; onBack: () => void; labelKembali?: string; children: ReactNode;
 }) {
   return (
@@ -68,7 +68,7 @@ export function EditorPresentasiLive({ meja, segmen, accessToken, onBack, onSimp
   const waktu = useWaktuMeja();
   const { hasil, path, muatUlang } = useKontenSegmen(segmen.id, accessToken);
   const topik = segmen.topik ?? meja.topik;
-  let isi: ReactNode = <p role="status">Memuat slide…</p>;
+  let isi: ReactNode = <p role="status">Memuat salindia…</p>;
   if (hasil && "gagal" in hasil) {
     isi = <GagalKonten pesan={hasil.gagal} cobaLagi={() => muatUlang(n => n + 1)} />;
   } else if (hasil?.data.aktivitas === "presentasi") {
@@ -99,7 +99,7 @@ export function EditorPresentasiLive({ meja, segmen, accessToken, onBack, onSimp
   } else if (hasil) {
     isi = <p role="alert">Segmen ini bukan Presentasi.</p>;
   }
-  return <HalamanKonten judul="Editor Presentasi" topik={topik} onBack={onBack}>{isi}</HalamanKonten>;
+  return <HalamanKonten judul="Sunting presentasi" topik={topik} onBack={onBack}>{isi}</HalamanKonten>;
 }
 
 function keKontenPenampil(data: KontenPenampilSegmen): { konten: KontenPenampil; tampilan: TampilanChallenge } {

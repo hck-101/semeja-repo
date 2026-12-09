@@ -97,7 +97,7 @@ export function TopikPreview() {
     const item = view.screen === "edit" ? view.item : null;
     return (
       <div className={styles.narrow}>
-        <h1 className="page-title">{item ? "Edit topik" : "Tambah topik"}</h1>
+        <h1 className="page-title">{item ? "Ubah topik" : "Tambah topik"}</h1>
         <section className="retro-panel" aria-labelledby="topic-form-title">
           <h2 className="panel-title" id="topic-form-title">Topik belajar</h2>
           <form key={item?.id ?? "baru"} className={styles.form} method="post" onSubmit={save}>

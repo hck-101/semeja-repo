@@ -162,16 +162,18 @@ Klien wajib menangani kedua bentuk (`switch (lokasi.tingkat)`).
   "nama": "Rina",
   "username": "rina",
   "tanggalLahir": "2004-05-17",
-  "bio": "Lagi persiapan IELTS",
-  "minatIds": ["m-english-uuid"]
+  "bio": "Sedang mempersiapkan IELTS",
+  "minatNama": ["Bahasa Inggris"]
 }
 // 201
-{ "data": { "id": "a1b2...", "username": "rina", "nama": "Rina", "bio": "Lagi persiapan IELTS", "pendidikan": null,
-  "minat": [{ "id": "m-english-uuid", "nama": "English" }],
+{ "data": { "id": "a1b2...", "username": "rina", "nama": "Rina", "bio": "Sedang mempersiapkan IELTS", "pendidikan": null,
+  "minat": [{ "id": "m-english-uuid", "nama": "Bahasa Inggris" }],
   "tanggalLahir": "2004-05-17", "grup": [] } }
 // 422
 { "error": { "code": "UNDER_AGE", "message": "Semeja hanya untuk pengguna 18 tahun ke atas" } }
 ```
+
+`POST /api/profile` memerlukan minimal satu minat. `PATCH /api/me` menerima `{ "minatNama": [] }` untuk mengosongkan minat pengguna. Kedua endpoint tetap menerima `minatIds` sebagai alternatif. Nama di luar daftar akan dibuat saat profil disimpan dan nama yang sama digunakan kembali tanpa membedakan huruf besar dan kecil.
 
 ### 2. `POST /api/places/resolve` (Dev 4 → dipakai form Buka Meja Dev 3)
 
@@ -427,8 +429,8 @@ Skema: `TemukanGrupQuery` dan `GrupTemuan` (= `GrupRingkas` + `deskripsi`, `owne
 
 Respons `LigaMingguan` memuat `mulaiAt`, `berakhirAt`, `diukurAt`, dan `kelompok`. Sebelum gabung, `kelompok` bernilai `null`. Setelah gabung, respons memuat tingkat, jumlah peserta dan zona perpindahan, serta peringkat kelompok sendiri. Setiap baris membawa profil ringkas, total detik, dan `bertambahSampai` bila Timer Solo masih berjalan. Profil yang saling terblokir disembunyikan dengan posisi peringkat tetap.
 
-- Minggu berganti Senin pukul 00.00 WIB. Peserta memilih gabung setiap minggu. Tingkat Liga adalah Bronze (1), Silver (2), dan Gold (3). Peserta baru mulai dari Bronze.
-- Satu kelompok menampung hingga 20 peserta. Lima teratas naik dan lima terbawah turun saat kapasitas penuh. Pada kelompok yang belum penuh, kuota masing-masing zona adalah seperempat jumlah peserta, dibulatkan ke bawah. Bronze adalah tingkat terendah dan Gold adalah tingkat tertinggi. Jika waktu sama, peserta yang gabung lebih dulu berada di atas.
+- Minggu berganti Senin pukul 00.00 WIB. Peserta memilih gabung setiap minggu. Tingkat Liga adalah Perunggu (1), Perak (2), dan Emas (3). Peserta baru mulai dari Perunggu.
+- Satu kelompok menampung hingga 20 peserta. Lima teratas naik dan lima terbawah turun saat kapasitas penuh. Pada kelompok yang belum penuh, kuota masing-masing zona adalah seperempat jumlah peserta, dibulatkan ke bawah. Perunggu adalah tingkat terendah dan Emas adalah tingkat tertinggi. Jika waktu sama, peserta yang gabung lebih dulu berada di atas.
 - Timer Solo dihitung selama irisan sesi dengan minggu itu, sampai batas durasi yang disetel. Durasi Meja ditambahkan saat waktu belajar tersimpan ketika peserta pulang atau Meja ditutup. Klien menampilkan detik Timer aktif berdasarkan waktu pengukuran dan memuat ulang papan peringkat berkala.
 - Saat peserta mendaftar lagi, hasil terakhir kelompok lamanya ditetapkan sekali. Tingkat peserta mengikuti hasil tersebut walaupun ia melewatkan satu minggu.
 

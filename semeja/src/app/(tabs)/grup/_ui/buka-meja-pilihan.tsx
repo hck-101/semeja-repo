@@ -185,7 +185,7 @@ export function PilihCohost({ anggota, cohost, onPilih }: {
       ) : <p>Belum ada anggota lain yang dapat dipilih.</p>}
       <div className={styles.actions}>
         {pilihan && <button type="button" className={styles.primary} onClick={() => onPilih(pilihan)}>Pilih {pilihan.nama}</button>}
-        <button type="button" className={styles.secondary} onClick={() => onPilih(null)}>Tanpa co-host</button>
+        <button type="button" className={styles.secondary} onClick={() => onPilih(null)}>Tanpa pendamping pemandu</button>
       </div>
     </div>
   );
@@ -210,7 +210,7 @@ export function EditSegmen({ kontenTerkunci, onSimpan }: { kontenTerkunci: boole
     }
     const topik = challenge ? String(data.get("topik") ?? "").trim() : null;
     if (challenge && !topik) {
-      setError("Isi Topik Challenge untuk segmen ini.");
+      setError("Isi Topik tantangan untuk segmen ini.");
       return;
     }
     onSimpan({ ...result.data, topik });
@@ -232,7 +232,7 @@ export function EditSegmen({ kontenTerkunci, onSimpan }: { kontenTerkunci: boole
       </div>
       {challenge && (
         <>
-          <label className={styles.field}>Topik Challenge
+          <label className={styles.field}>Topik tantangan
             <input name="topik" required maxLength={120} placeholder="Refleksi latihan speaking" />
           </label>
           {kontenTerkunci && <p className={styles.summary}>Konten sudah terkunci. Segmen tambahan berjalan sebagai timer biasa.</p>}

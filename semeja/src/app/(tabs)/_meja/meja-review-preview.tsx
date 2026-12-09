@@ -75,12 +75,12 @@ function RingkasanAi({ ringkasan, buat }: { ringkasan: string | null; buat?: () 
 
   return (
     <section className="retro-panel" aria-labelledby="review-ai-title">
-      <h2 id="review-ai-title" className="panel-title">Ringkasan materi (AI)</h2>
+      <h2 id="review-ai-title" className="panel-title">Ringkasan materi otomatis</h2>
       <div className={styles.body}>
-        <p className={styles.noteText}>{ringkasan || "Belum ada ringkasan. Host dapat membuatnya dari catatan, refleksi, dan konten Challenge."}</p>
+        <p className={styles.noteText}>{ringkasan || "Belum ada ringkasan. pemandu dapat membuatnya dari catatan, refleksi, dan konten tantangan."}</p>
         {gagal && <p role="alert">{gagal}</p>}
         {buat && <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => void klik()}>
-          {sibuk ? "Membuat ringkasan…" : ringkasan ? "Buat ulang ringkasan" : "Buat ringkasan dengan AI"}
+          {sibuk ? "Membuat ringkasan…" : ringkasan ? "Buat ulang ringkasan" : "Buat ringkasan otomatis"}
         </button>}
       </div>
     </section>
@@ -108,7 +108,7 @@ function EditorReview({ editor, topik, awal, onBack, onSave }: {
     const input = String(new FormData(event.currentTarget).get("isi") ?? "").trim();
     const hasil = ReviewBody.safeParse(refleksi ? { kalimat: input } : { catatanHost: input });
     if (!hasil.success) {
-      setError(refleksi ? "Tulis satu kalimat pemahaman hingga 200 karakter." : "Isi catatan Host hingga 2.000 karakter.");
+      setError(refleksi ? "Tulis satu kalimat pemahaman hingga 200 karakter." : "Isi catatan pemandu hingga 2.000 karakter.");
       return;
     }
     setError("");
@@ -124,16 +124,16 @@ function EditorReview({ editor, topik, awal, onBack, onSave }: {
 
   return (
     <div className={styles.page}>
-      <TombolNavigasi onClick={onBack} disabled={menyimpan}>Kembali ke Review</TombolNavigasi>
+      <TombolNavigasi onClick={onBack} disabled={menyimpan}>Kembali ke Ulasan</TombolNavigasi>
       <div className={styles.heading}>
-        <h1 className="page-title" ref={judul} tabIndex={-1}>{refleksi ? "Refleksi Meja" : "Catatan Host"}</h1>
+        <h1 className="page-title" ref={judul} tabIndex={-1}>{refleksi ? "Refleksi Meja" : "Catatan pemandu"}</h1>
         <p>{topik}</p>
       </div>
       <section className={`retro-panel ${styles.editor}`}>
         <h2 className="panel-title">{refleksi ? "Pemahaman peserta" : "Catatan sesi"}</h2>
         <form className={styles.body} onSubmit={simpan}>
           <div className={styles.field}>
-            <label htmlFor="review-editor-isi">{refleksi ? "Satu kalimat pemahamanmu" : "Catatan Host"}</label>
+            <label htmlFor="review-editor-isi">{refleksi ? "Satu kalimat pemahamanmu" : "Catatan pemandu"}</label>
             <textarea id="review-editor-isi" name="isi" rows={5} maxLength={maxLength} required defaultValue={awal}
               placeholder={refleksi ? "Saya belajar bahwa…" : "Apa yang perlu peserta ingat dari sesi ini?"}
             />
@@ -162,7 +162,7 @@ export function MejaReviewPreview({ id }: { id: string }) {
   if (mejaDiblokir(sesi.detail, diblokir) || (sesi.detail.grup.visibilitas === "privat" && !anggota)) {
     return (
       <div className={styles.page}>
-        <h1 className="page-title">Review tidak tersedia</h1>
+        <h1 className="page-title">Ulasan tidak tersedia</h1>
         <p className="empty-panel">Buka Riwayat untuk memilih Meja yang dapat Anda lihat.</p>
         <TombolNavigasi href="/profil/riwayat">Riwayat Meja</TombolNavigasi>
       </div>
@@ -174,8 +174,8 @@ export function MejaReviewPreview({ id }: { id: string }) {
   if (!review) {
     return (
       <div className={styles.page}>
-        <h1 className="page-title">Review belum tersedia</h1>
-        <p className="empty-panel">Review terbuka setelah Meja berakhir.</p>
+        <h1 className="page-title">Ulasan belum tersedia</h1>
+        <p className="empty-panel">Ulasan terbuka setelah Meja berakhir.</p>
         <TombolNavigasi href={`/meja/${id}`}>Kembali ke detail Meja</TombolNavigasi>
       </div>
     );
@@ -192,13 +192,13 @@ export function MejaReviewPreview({ id }: { id: string }) {
       host={host} bolehRefleksi={bolehRefleksi} bolehLihatHasilQuiz={bolehLihatHasilQuiz}
       alasanBatal={sesi.alasanBatal} hrefKembali="/profil/riwayat" labelKembali="Riwayat Meja"
       pilihanTampilan={bisaGantiTampilan && selesai && (
-        <div className={styles.switcher} role="group" aria-label="Tampilan Review">
-          <button type="button" aria-pressed={!demo} onClick={() => setDemo(false)}>{meja.saya.isHost ? "Review Host" : "Review co-host"}</button>
-          <button type="button" aria-pressed={demo} onClick={() => setDemo(true)}>Peserta demo</button>
+        <div className={styles.switcher} role="group" aria-label="Tampilan Ulasan">
+          <button type="button" aria-pressed={!demo} onClick={() => setDemo(false)}>{meja.saya.isHost ? "Ulasan pemandu" : "Ulasan pendamping pemandu"}</button>
+          <button type="button" aria-pressed={demo} onClick={() => setDemo(true)}>Peserta simulasi</button>
         </div>
       )}
       tampilkanQuiz={(segmen, onBack) => <QuizMejaPreview key={segmen.id} mejaId={id} segmenId={segmen.id} demo={demo}
-        labelKembali="Kembali ke Review Meja" onBack={onBack} />}
+        labelKembali="Kembali ke Ulasan Meja" onBack={onBack} />}
       simpan={(editor, isi) => {
         ubahMeja(id, (current) => {
           if (current.detail.status !== "selesai") return current;
@@ -233,12 +233,12 @@ function MejaReviewLive({ id }: { id: string }) {
     return () => controller.abort();
   }, [accessToken, apiMeja, apiReview, ulangan]);
 
-  if (!muat) return <p role="status" className="empty-panel">Memuat Review Meja…</p>;
+  if (!muat) return <p role="status" className="empty-panel">Memuat Ulasan Meja…</p>;
   if ("gagal" in muat) {
     return (
       <div className={styles.page}>
         <TombolNavigasi href={detailPath}>Detail Meja</TombolNavigasi>
-        <h1 className="page-title">{muat.belumSelesai ? "Review belum tersedia" : "Review tidak dapat dibuka"}</h1>
+        <h1 className="page-title">{muat.belumSelesai ? "Ulasan belum tersedia" : "Ulasan tidak dapat dibuka"}</h1>
         <p className="empty-panel" role="alert">{muat.gagal}</p>
         <button type="button" className={styles.secondary} onClick={() => { setMuat(null); setUlangan((n) => n + 1); }}>Coba lagi</button>
       </div>
@@ -250,7 +250,7 @@ function MejaReviewLive({ id }: { id: string }) {
     bolehRefleksi={Boolean(meja.saya.checkinAt)} bolehLihatHasilQuiz={bisaKelolaMeja(meja) || Boolean(meja.saya.checkinAt)}
     alasanBatal={meja.alasanBatal} hrefKembali={detailPath} labelKembali="Detail Meja"
     tampilkanQuiz={(segmen, onBack) => <QuizLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
-      onBack={onBack} labelKembali="Kembali ke Review Meja" />}
+      onBack={onBack} labelKembali="Kembali ke Ulasan Meja" />}
     simpan={async (editor, isi) => {
       const terbaru = await requestMeja(apiReview, ReviewMeja, {
         token: accessToken,
@@ -304,7 +304,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
       onBack={() => setEditor(null)}
       onSave={async (isi) => {
         await simpan(editor, isi);
-        setPesan(editor === "catatan" ? "Catatan Host tersimpan." : "Refleksi tersimpan.");
+        setPesan(editor === "catatan" ? "Catatan pemandu tersimpan." : "Refleksi tersimpan.");
         setEditor(null);
       }}
     />;
@@ -314,7 +314,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
     <div className={styles.page}>
       <TombolNavigasi href={hrefKembali}>{labelKembali}</TombolNavigasi>
       <header className={styles.heading}>
-        <p className={styles.eyebrow}>Review Meja</p>
+        <p className={styles.eyebrow}>Ulasan Meja</p>
         <h1 className="page-title">{meja.topik}</h1>
         <p>{selesai ? "Selesai" : "Dibatalkan"} · {meja.grup.nama} · {formatTanggalMeja.format(tanggal)}, {formatJamMeja.format(tanggal)} WIB</p>
       </header>
@@ -322,7 +322,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
 
       {selesai ? (
         <>
-          <dl className={styles.stats} aria-label="Ringkasan Review Meja">
+          <dl className={styles.stats} aria-label="Ringkasan Ulasan Meja">
             <div><dt>Hadir</dt><dd>{review.jumlahHadir} orang</dd></div>
             <div>
               <dt>Rencana / realisasi</dt>
@@ -359,11 +359,11 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
             <div className={styles.side}>
               <RingkasanAi ringkasan={review.ringkasanAi} buat={buatRingkasan} />
               <section className="retro-panel" aria-labelledby="review-catatan-title">
-                <h2 id="review-catatan-title" className="panel-title">Catatan Host</h2>
+                <h2 id="review-catatan-title" className="panel-title">Catatan pemandu</h2>
                 <div className={styles.body}>
-                  <p className={styles.noteText}>{review.catatanHost || "Belum ada catatan Host."}</p>
+                  <p className={styles.noteText}>{review.catatanHost || "Belum ada catatan pemandu."}</p>
                   {host && <button type="button" className={styles.secondary} onClick={() => { setPesan(""); setEditor("catatan"); }}>
-                    {review.catatanHost ? "Ubah catatan Host" : "Tulis catatan Host"}
+                    {review.catatanHost ? "Ubah catatan pemandu" : "Tulis catatan pemandu"}
                   </button>}
                 </div>
               </section>

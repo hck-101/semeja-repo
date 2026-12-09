@@ -1,7 +1,7 @@
 import { UbahProfilBody } from "@/contracts/akun";
 import { handle, HttpError, ok, parseBody, requireAuthId } from "@/lib/api";
 import { sequelize } from "@/lib/db";
-import { ambilProfilSaya, gantiMinat, pilihMinat } from "@/lib/profil";
+import { ambilProfilSaya, gantiMinat, pilihMinat, simpanNamaMinat } from "@/lib/profil";
 import { Profile } from "@/models/profile";
 
 export const GET = handle(async (req: Request) => {
@@ -21,7 +21,8 @@ export const PATCH = handle(async (req: Request) => {
       ...(input.pendidikan !== undefined && { pendidikan: input.pendidikan.trim() || null }),
       ...(input.bio !== undefined && { bio: input.bio.trim() || null }),
     }, { transaction });
-    if (input.minatIds) await gantiMinat(id, await pilihMinat(input.minatIds, transaction), transaction);
+    if (input.minatNama) await gantiMinat(id, await simpanNamaMinat(input.minatNama, transaction), transaction);
+    else if (input.minatIds) await gantiMinat(id, await pilihMinat(input.minatIds, transaction), transaction);
   });
 
   return ok(await ambilProfilSaya(id));

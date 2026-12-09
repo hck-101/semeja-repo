@@ -10,7 +10,7 @@ type Props = {
 
 export function PemantikTampilan({ pemantik, posisi, total }: Props) {
   if (!pemantik || total === 0) {
-    return <p className="empty-panel">Host belum menyiapkan pemantik untuk segmen Diskusi ini.</p>;
+    return <p className="empty-panel">Pemandu belum menyiapkan pemantik untuk segmen Diskusi ini.</p>;
   }
 
   return (

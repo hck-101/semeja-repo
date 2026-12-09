@@ -164,7 +164,7 @@ async function polaNamaMinat(minatIds: string[]): Promise<string[]> {
     "select nama from minat where id = any($1)",
     { bind: [minatIds], type: QueryTypes.SELECT },
   );
-  return baris.map((m) => `%${m.nama}%`);
+  return baris.map(({ nama }) => `%${nama.replace(/[\\%_]/g, "\\$&")}%`);
 }
 
 export function keMejaRingkas(row: BarisMeja): MejaRingkas {

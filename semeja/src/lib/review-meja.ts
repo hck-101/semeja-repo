@@ -45,7 +45,7 @@ async function konteksReview(mejaId: string, userId: string) {
 
   const saya = await MejaPeserta.findOne({ where: { meja_id: mejaId, profile_id: userId } });
   if (!saya && meja.host_id !== userId && meja.cohost_id !== userId) {
-    throw new HttpError("FORBIDDEN", "Review hanya tersedia untuk Host, co-host, dan peserta Meja ini.");
+    throw new HttpError("FORBIDDEN", "Ulasan hanya tersedia untuk pemandu, pendamping pemandu, dan peserta Meja ini.");
   }
   if (await salingTerblokir(userId, meja.host_id) || (meja.cohost_id && await salingTerblokir(userId, meja.cohost_id))) {
     throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
@@ -53,7 +53,7 @@ async function konteksReview(mejaId: string, userId: string) {
 
   const status = meja.status;
   if (status !== "selesai" && status !== "dibatalkan") {
-    throw new HttpError("MEJA_NOT_EDITABLE", "Review terbuka setelah Meja berakhir.");
+    throw new HttpError("MEJA_NOT_EDITABLE", "Ulasan terbuka setelah Meja berakhir.");
   }
   return { meja, status, hadir: Boolean(saya?.checkin_at) };
 }
@@ -131,10 +131,10 @@ export async function ambilReviewMeja(mejaId: string, userId: string) {
 
 export async function simpanReviewMeja(mejaId: string, userId: string, body: z.infer<typeof ReviewBody>) {
   const konteks = await konteksReview(mejaId, userId);
-  if (konteks.status !== "selesai") throw new HttpError("MEJA_CLOSED", "Review Meja yang dibatalkan tidak dapat diedit.");
+  if (konteks.status !== "selesai") throw new HttpError("MEJA_CLOSED", "Ulasan Meja yang dibatalkan tidak dapat disunting.");
 
   if ("catatanHost" in body && konteks.meja.host_id !== userId) {
-    throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang dapat mengisi catatan.");
+    throw new HttpError("NOT_MEJA_HOST", "Hanya pemandu yang dapat mengisi catatan.");
   }
 
   return sequelize.transaction(async (transaction) => {

@@ -18,7 +18,7 @@ export async function buatUrlUploadPatokan(grupId: string, userId: string, body:
   const path = `${grupId}/${userId}/${randomUUID()}.${ekstensi}`;
   const { data, error } = await storage().createSignedUploadUrl(path);
   if (error) {
-    console.error("Signed upload URL foto patokan gagal", error);
+    console.error("Tautan unggah bertanda tangan foto patokan gagal", error);
     throw new HttpError("INTERNAL", "Pengunggahan foto belum dapat disiapkan, coba lagi");
   }
   return { path, token: data.token };

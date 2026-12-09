@@ -36,19 +36,37 @@ export const Username = z
   .max(20)
   .regex(/^[a-z0-9_.]+$/, "huruf kecil, angka, titik, garis bawah");
 
-/** POST /api/profile — dipanggil setelah supabase.auth.signUp. */
-export const BuatProfilBody = z.object({
+export const NamaMinatProfil = z.array(z.string()
+  .trim()
+  .min(1, "Nama minat harus diisi.")
+  .max(40, "Nama minat maksimal 40 karakter.")
+  .regex(/^[^\p{Cc}]+$/u, "Nama minat memuat karakter yang tidak didukung."))
+  .max(20, "Isi paling banyak 20 minat.");
+
+const MinatIds = z.array(Id).min(1);
+
+const DataProfil = z.object({
   nama: z.string().trim().min(1).max(60),
   username: Username,
   tanggalLahir: z.iso.date().refine((tanggal) => !tanggal.startsWith("0000-"), "Tanggal lahir tidak valid"),
   pendidikan: z.string().max(60).optional(),
   bio: z.string().max(160).optional(),
-  minatIds: z.array(Id).min(1),
 });
+
+/** POST /api/profile — dipanggil setelah supabase.auth.signUp. */
+export const BuatProfilBody = z.union([
+  DataProfil.extend({ minatNama: NamaMinatProfil.min(1), minatIds: z.never().optional() }),
+  DataProfil.extend({ minatIds: MinatIds, minatNama: z.never().optional() }),
+]);
 export type BuatProfilBody = z.infer<typeof BuatProfilBody>;
 
 /** PATCH /api/me */
-export const UbahProfilBody = BuatProfilBody.pick({ nama: true, pendidikan: true, bio: true, minatIds: true }).partial();
+export const UbahProfilBody = DataProfil.pick({ nama: true, pendidikan: true, bio: true })
+  .partial()
+  .extend({ minatIds: MinatIds.optional(), minatNama: NamaMinatProfil.optional() })
+  .refine(({ minatIds, minatNama }) => minatIds === undefined || minatNama === undefined, {
+    path: ["minatNama"], message: "Kirim nama atau ID minat saja.",
+  });
 
 // ---------- Topik ----------
 

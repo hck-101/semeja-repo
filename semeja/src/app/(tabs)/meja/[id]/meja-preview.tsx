@@ -145,7 +145,7 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
           <span className={privat ? styles.tagPrivate : styles.tagPublic}>{privat ? "Privat" : "Publik"}</span>
           <span>{labelStatus[meja.status]}</span>
         </div>
-        <p>Host {meja.host.nama}{meja.cohost && ` · Co-host ${meja.cohost.nama}`} · {meja.jumlahGabung} bergabung · {jumlahHadir} hadir</p>
+        <p>Pemandu {meja.host.nama}{meja.cohost && ` · Pendamping pemandu ${meja.cohost.nama}`} · {meja.jumlahGabung} bergabung · {jumlahHadir} hadir</p>
       </header>
 
       <div className={styles.columns}>
@@ -180,7 +180,7 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
 
           {lokasiPersis && meja.segmen.length > 0 && (
             <section className="retro-panel" aria-labelledby="judul-rundown">
-              <h2 id="judul-rundown" className="panel-title">Rundown</h2>
+              <h2 id="judul-rundown" className="panel-title">Susunan kegiatan</h2>
               <ol className={styles.rundown}>
                 {meja.segmen.map((segmen) => (
                   <li key={segmen.id} data-istirahat={segmen.aktivitas === "istirahat"}>
@@ -222,16 +222,16 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
             {berakhir ? (
               <>
                 <p className={styles.feedback}>{meja.status === "dibatalkan" ? sesi?.alasanBatal || "Meja ini dibatalkan." : "Sesi Meja sudah selesai."}</p>
-                {bisaGabung && <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>}
+                {bisaGabung && <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Ulasan Meja</Link>}
               </>
             ) : dibekukanSampai ? (
               <p className={styles.feedback} role="status">Anda dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Anda dapat bergabung dan mengonfirmasi kehadiran setelah pembekuan berakhir.</p>
             ) : kelolaKehadiran ? (
               <>
-                <p className={styles.feedback}>Anda adalah {meja.saya.isHost ? "Host" : "co-host"} Meja ini.</p>
+                <p className={styles.feedback}>Anda adalah {meja.saya.isHost ? "Pemandu" : "pendamping pemandu"} Meja ini.</p>
                 {disimpan && <p className={styles.feedback} role="status">Perubahan Meja disimpan.</p>}
-                {bisaEdit && <button type="button" className={styles.secondary} onClick={() => { setDisimpan(false); setLayar("edit"); }}>Edit Meja</button>}
-                <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>Buka rundown Host</button>
+                {bisaEdit && <button type="button" className={styles.secondary} onClick={() => { setDisimpan(false); setLayar("edit"); }}>Ubah Meja</button>}
+                <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>Buka susunan kegiatan pemandu</button>
                 <button type="button" className={styles.secondary} onClick={() => setLayar("qr-host")}>QR kedatangan</button>
               </>
             ) : bisaGabung ? (
@@ -244,11 +244,11 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
                     <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>
                       {meja.saya.pulangAt ? "Lihat waktu belajar saya" : "Masuk Meja Berlangsung"}
                     </button>
-                  ) : <p>Menunggu Host memulai Meja.</p>}
+                  ) : <p>Menunggu pemandu memulai Meja.</p>}
                 </>
               ) : gabung ? (
                 <>
-                  <p className={styles.feedback} role="status"><strong>Anda sudah bergabung.</strong> {bolehCheckin ? "Pindai kode QR dari Host saat tiba." : "Konfirmasi kehadiran tersedia pada hari pelaksanaan Meja."}</p>
+                  <p className={styles.feedback} role="status"><strong>Anda sudah bergabung.</strong> {bolehCheckin ? "Pindai kode QR dari pemandu saat tiba." : "Konfirmasi kehadiran tersedia pada hari pelaksanaan Meja."}</p>
                   <div className={styles.actions}>
                     {bolehCheckin && <button type="button" className={styles.primary} onClick={() => setLayar("scan")}>Konfirmasi kehadiran</button>}
                     <button type="button" className={styles.secondary} onClick={() => ubahMeja(meja.id, (current) => gabungMejaContoh(current, false))}>Batalkan keikutsertaan</button>

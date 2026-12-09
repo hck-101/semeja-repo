@@ -83,7 +83,7 @@ export function PetaMeja({ accessToken, filter, onViewChange }: Props) {
         {kosong && !peta.pesan && (
           <div role="status" className="discover-map__notice discover-map__notice--empty">
             <p className="discover-map__notice-title">Belum ada Meja di sini</p>
-            <p>Geser peta atau ubah filter kecamatan, waktu, dan minat.</p>
+            <p>Geser peta atau ubah penyaring kecamatan, waktu, dan minat.</p>
           </div>
         )}
       </div>

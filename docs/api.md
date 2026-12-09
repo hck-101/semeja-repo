@@ -16,11 +16,11 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| POST | `/api/profile` | `nama, username, tanggalLahir, pendidikan?, bio?, minatIds[]` | Melengkapi profil setelah Supabase signUp. 422 `UNDER_AGE` jika usia < 18; 409 `USERNAME_TAKEN` jika username dipakai. Membuat topik awal dari minat | P0 |
+| POST | `/api/profile` | `nama, username, tanggalLahir, pendidikan?, bio?` dan `minatNama` atau `minatIds` | Melengkapi profil setelah Supabase signUp dan membuat topik awal. `minatNama` memuat 1–20 nama, masing-masing 1–40 karakter. 422 `UNDER_AGE` jika usia < 18; 409 `USERNAME_TAKEN` jika username dipakai | P0 |
 | GET | `/api/me` | — | Profil sendiri + minat + Grup yang diikuti | P0 |
-| PATCH | `/api/me` | `nama?, bio?, pendidikan?, minatIds?` | Profil terbaru | P0 |
+| PATCH | `/api/me` | `nama?, bio?, pendidikan?, minatNama?` atau `minatIds?` | Profil terbaru. `minatNama` berisi hingga 20 nama, masing-masing 1–40 karakter. Array kosong menghapus minat profil. Kirim salah satu bentuk minat saja | P0 |
 | GET | `/api/users/:username` | — | Profil publik (tanpa tanggal lahir). 404 jika saling blokir | P0 |
-| GET | `/api/minat` | — | Daftar minat untuk form daftar | P0 |
+| GET | `/api/minat` | — | Daftar ID dan nama minat untuk klien yang masih mengirim `minatIds` | P0 |
 | GET | `/api/topics` | — | Topik milik sendiri | P0 |
 | POST | `/api/topics` | `nama, warna?` | Topik baru | P0 |
 | PATCH / DELETE | `/api/topics/:id` | `nama?, warna?, urutan?` | Hanya pemilik | P0 |

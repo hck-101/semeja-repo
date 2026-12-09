@@ -74,10 +74,10 @@ export default function DiscoverMapCanvas({ data, focusLocation, initialZoom = 1
     } else {
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: "&copy; OpenStreetMap contributors",
+        attribution: "&copy; Kontributor OpenStreetMap",
       }).addTo(map);
     }
-    L.control.zoom({ position: "bottomright" }).addTo(map);
+    L.control.zoom({ position: "bottomright", zoomInTitle: "Perbesar peta", zoomOutTitle: "Perkecil peta" }).addTo(map);
 
     const clusters = new MarkerClusterGroup({
       maxClusterRadius: 52,

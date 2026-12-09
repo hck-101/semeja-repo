@@ -5,7 +5,7 @@ import { mejaContoh } from "../../../_meja/meja-contoh";
 import { mejaRiwayatContoh } from "../../../_meja/meja-riwayat-contoh";
 import { MejaReviewPreview } from "../../../_meja/meja-review-preview";
 
-export const metadata: Metadata = { title: "Review Meja" };
+export const metadata: Metadata = { title: "Ulasan Meja" };
 export const instant = false;
 
 export function generateStaticParams() {

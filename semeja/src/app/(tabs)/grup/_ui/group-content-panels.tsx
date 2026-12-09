@@ -142,7 +142,7 @@ export function LeaderboardPanel({ group }: { group: GrupPreviewData }) {
   const data = peringkatContoh(group, range);
   return (
     <section className="retro-panel" aria-labelledby="grup-peringkat-title">
-      <h2 id="grup-peringkat-title" className="panel-title">Leaderboard</h2>
+      <h2 id="grup-peringkat-title" className="panel-title">Papan peringkat</h2>
       <div className={styles.panelBody}>
         <div className={styles.segmented} role="group" aria-label="Periode peringkat Grup">
           <button type="button" aria-pressed={range === "week"} onClick={() => setRange("week")}>Minggu ini</button>

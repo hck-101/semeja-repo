@@ -1,10 +1,9 @@
 "use client";
 
-import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { UbahProfilBody, ProfilSaya, Statistik } from "@/contracts/akun";
-import { AkunApiError, requestAkun, useDaftarMinat } from "@/lib/akun-client";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { NamaMinatProfil, UbahProfilBody, ProfilSaya, Statistik } from "@/contracts/akun";
+import { AkunApiError, requestAkun } from "@/lib/akun-client";
 import { supabase } from "@/lib/supabase";
 import { tanggalWib } from "@/lib/waktu-wib";
 import { DaftarDiblokirLive } from "../grup/_ui/moderasi-live";
@@ -50,13 +49,13 @@ export function GrafikBelajar({ data }: { data: Statistik }) {
         <p className={styles.eyebrow}>{periode}</p>
         <p className={styles.chartTotal}>{durasiBelajar(data.totalDetik)}</p>
         {data.totalDetik === 0 && <p className={styles.muted}>Belum ada waktu belajar pada periode ini.</p>}
-        <ul className={styles.chart} aria-label="Perbandingan waktu belajar Solo dan Meja">
+        <ul className={styles.chart} aria-label="Perbandingan waktu belajar mandiri dan Meja">
           {rows.map(row => (
             <li className={styles.chartGroup} key={row.tanggal}>
               <div
                 className={styles.bars}
                 role="img"
-                aria-label={`${row.label}, Meja ${durasiBelajar(row.mejaDetik)}, Solo ${durasiBelajar(row.soloDetik)}`}
+                aria-label={`${row.label}, Meja ${durasiBelajar(row.mejaDetik)}, Mandiri ${durasiBelajar(row.soloDetik)}`}
               >
                 <span className={styles.mejaBar} style={{ "--size": `${row.mejaDetik / maksimum * 100}%` } as CSSProperties} />
                 <span className={styles.soloBar} style={{ "--size": `${row.soloDetik / maksimum * 100}%` } as CSSProperties} />
@@ -67,61 +66,10 @@ export function GrafikBelajar({ data }: { data: Statistik }) {
         </ul>
         <div className={styles.chartLegend}>
           <span><i className={styles.mejaBar} aria-hidden="true" />Meja {durasiBelajar(data.mejaDetik)}</span>
-          <span><i className={styles.soloBar} aria-hidden="true" />Solo {durasiBelajar(data.soloDetik)}</span>
+          <span><i className={styles.soloBar} aria-hidden="true" />Mandiri {durasiBelajar(data.soloDetik)}</span>
         </div>
       </div>
     </section>
-  );
-}
-
-function EditMinat({ minat, onSave, onCancel }: {
-  minat: ProfilSaya["minat"];
-  onSave: (data: ProfilSaya["minat"]) => void;
-  onCancel: () => void;
-}) {
-  const [error, setError] = useState(false);
-  const { minat: pilihan, error: gagalMuat, muatUlang } = useDaftarMinat();
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!pilihan) return;
-    const ids = new FormData(event.currentTarget).getAll("minatIds");
-    if (ids.length === 0) {
-      setError(true);
-      return;
-    }
-    onSave(pilihan.filter(item => ids.includes(item.id)));
-  }
-
-  return (
-    <div className={styles.narrow}>
-      <h1 className="page-title">Ubah Minat</h1>
-      <section className="retro-panel" aria-labelledby="edit-study-interest-title">
-        <h2 className="panel-title" id="edit-study-interest-title">Minat belajar</h2>
-        <form className={styles.form} method="post" onSubmit={submit}>
-          <fieldset className={styles.interestOptions} aria-describedby={error ? "study-interest-error" : undefined}>
-            <legend>Pilih minimal satu minat</legend>
-            {pilihan?.map(item => (
-              <label className={styles.interestOption} key={item.id}>
-                <input type="checkbox" name="minatIds" value={item.id}
-                  defaultChecked={minat.some(current => current.id === item.id)}
-                  onChange={() => setError(false)} />
-                {item.nama}
-              </label>
-            ))}
-          </fieldset>
-          {gagalMuat
-            ? <p className={styles.error} role="alert">{gagalMuat}</p>
-            : !pilihan && <p role="status">Memuat minat…</p>}
-          {error && <p className={styles.error} id="study-interest-error" role="alert">Pilih minimal satu minat.</p>}
-          <div className={styles.actions}>
-            <button type="submit" className={styles.primary} disabled={!pilihan}>Simpan minat</button>
-            {gagalMuat && <button type="button" className={styles.secondary} onClick={muatUlang}>Muat ulang minat</button>}
-            <TombolNavigasi onClick={onCancel}>Kembali</TombolNavigasi>
-          </div>
-        </form>
-      </section>
-    </div>
   );
 }
 
@@ -131,23 +79,51 @@ function EditProfil({ profil, onSave, onCancel }: {
   onCancel: () => void;
 }) {
   const [error, setError] = useState("");
+  const [errorMinat, setErrorMinat] = useState("");
   const [draft, setDraft] = useState(profil);
-  const [editingMinat, setEditingMinat] = useState(false);
+  const [minat, setMinat] = useState(() => profil.minat.map(({ nama }) => nama));
+  const [editorMinat, setEditorMinat] = useState<{ indeks: number | null; nama: string } | null>(null);
   const [sibuk, setSibuk] = useState(false);
+  const inputMinat = useRef<HTMLInputElement>(null);
+  const sedangMengubahMinat = editorMinat !== null;
+  const minatBerubah = minat.length !== profil.minat.length || minat.some((nama, indeks) => nama !== profil.minat[indeks]?.nama);
+
+  useEffect(() => {
+    if (sedangMengubahMinat) inputMinat.current?.focus();
+  }, [sedangMengubahMinat]);
+
+  function simpanMinat() {
+    if (!editorMinat) return;
+    const { indeks, nama: isian } = editorMinat;
+    const nama = isian.trim();
+    const berikutnya = indeks === null ? [...minat, nama] : minat.map((item, i) => i === indeks ? nama : item);
+    const hasil = NamaMinatProfil.safeParse(berikutnya);
+    if (!hasil.success) {
+      setErrorMinat(hasil.error.issues[0].message);
+      return;
+    }
+    if (minat.some((item, i) => i !== indeks && item.toLowerCase() === nama.toLowerCase())) {
+      setErrorMinat("Minat ini sudah ada di daftar.");
+      return;
+    }
+    setMinat(hasil.data);
+    setEditorMinat(null);
+    setErrorMinat("");
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sibuk || sedangMengubahMinat) return;
     const checked = UbahProfilBody.safeParse({
       nama: draft.nama.trim(),
       pendidikan: draft.pendidikan ?? "",
       bio: draft.bio ?? "",
-      minatIds: draft.minat.map(item => item.id),
+      minatNama: minatBerubah ? minat : undefined,
     });
     if (!checked.success || !checked.data.nama) {
-      setError("Periksa kembali nama, pendidikan, bio, dan pilihan minat.");
+      setError("Periksa kembali nama, pendidikan, dan biografi.");
       return;
     }
-    if (sibuk) return;
     setSibuk(true);
     setError("");
     try {
@@ -159,16 +135,9 @@ function EditProfil({ profil, onSave, onCancel }: {
     }
   }
 
-  if (editingMinat) {
-    return <EditMinat minat={draft.minat} onCancel={() => setEditingMinat(false)} onSave={minat => {
-      setDraft(current => ({ ...current, minat }));
-      setEditingMinat(false);
-    }} />;
-  }
-
   return (
     <div className={styles.narrow}>
-      <h1 className="page-title">Edit profil</h1>
+      <h1 className="page-title">Ubah profil</h1>
       <section className="retro-panel" aria-labelledby="edit-study-profile-title">
         <h2 className="panel-title" id="edit-study-profile-title">Profil saya</h2>
         <form className={styles.form} method="post" onSubmit={submit}>
@@ -178,7 +147,7 @@ function EditProfil({ profil, onSave, onCancel }: {
                 onChange={event => setDraft({ ...draft, nama: event.currentTarget.value })} />
             </label>
             <dl className={styles.field}>
-              <dt>Username</dt>
+              <dt>Nama pengguna</dt>
               <dd className={styles.readOnlyValue}>@{profil.username}</dd>
             </dl>
           </div>
@@ -186,22 +155,64 @@ function EditProfil({ profil, onSave, onCancel }: {
             <input name="pendidikan" value={draft.pendidikan ?? ""} maxLength={60}
               onChange={event => setDraft({ ...draft, pendidikan: event.currentTarget.value })} />
           </label>
-          <label className={styles.field}>Bio (opsional)
+          <label className={styles.field}>Biografi (opsional)
             <textarea name="bio" value={draft.bio ?? ""} maxLength={160} rows={3}
               onChange={event => setDraft({ ...draft, bio: event.currentTarget.value })} />
           </label>
-          <div className={styles.interestSummary}>
-            <div>
-              <h3>Minat belajar</h3>
-              <ul className={styles.interestList} aria-label="Minat belajar dipilih">
-                {draft.minat.map(item => <li key={item.id}>{item.nama}</li>)}
+          <section className={styles.interestEditor} aria-labelledby="profil-minat-judul">
+            <h3 id="profil-minat-judul">Minat belajar</h3>
+            {minat.length ? (
+              <ul className={styles.interestRows}>
+                {minat.map((nama, indeks) => (
+                  <li key={nama}>
+                    <span>{nama}</span>
+                    <div className={styles.actions}>
+                      <button type="button" className={styles.secondary} aria-label={`Ubah minat ${nama}`} disabled={sibuk || sedangMengubahMinat}
+                        onClick={() => setEditorMinat({ indeks, nama })}>Ubah</button>
+                      <button type="button" className={styles.danger} aria-label={`Hapus minat ${nama}`} disabled={sibuk || sedangMengubahMinat}
+                        onClick={() => setMinat((daftar) => daftar.filter((_, i) => i !== indeks))}>Hapus</button>
+                    </div>
+                  </li>
+                ))}
               </ul>
-            </div>
-            <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => setEditingMinat(true)}>Ubah Minat</button>
-          </div>
+            ) : <p className={styles.muted}>Belum ada minat belajar.</p>}
+            {editorMinat ? (
+              <div className={styles.interestEntry}>
+                <label className={styles.field}>
+                  {editorMinat.indeks === null ? "Minat baru" : "Nama minat"}
+                  <input ref={inputMinat} autoComplete="off" value={editorMinat.nama} maxLength={40}
+                    aria-invalid={Boolean(errorMinat)} aria-describedby={errorMinat ? "profil-minat-gagal" : undefined}
+                    onChange={(event) => {
+                      setEditorMinat({ ...editorMinat, nama: event.currentTarget.value });
+                      setErrorMinat("");
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                      event.preventDefault();
+                      simpanMinat();
+                    }} />
+                </label>
+                {errorMinat && <p className={styles.error} id="profil-minat-gagal" role="alert">{errorMinat}</p>}
+                <div className={styles.actions}>
+                  <button type="button" className={styles.primary} onClick={simpanMinat}>
+                    {editorMinat.indeks === null ? "Tambahkan" : "Terapkan perubahan"}
+                  </button>
+                  <button type="button" className={styles.secondary} aria-label="Batalkan perubahan minat" onClick={() => {
+                    setEditorMinat(null);
+                    setErrorMinat("");
+                  }}>Batal</button>
+                </div>
+              </div>
+            ) : (
+              <div className={styles.actions}>
+                <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => setEditorMinat({ indeks: null, nama: "" })}>+ Tambah minat</button>
+              </div>
+            )}
+            {minatBerubah && !sedangMengubahMinat && <small className={styles.muted}>Pilih Simpan profil untuk menyimpan perubahan minat.</small>}
+          </section>
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.actions}>
-            <button type="submit" className={styles.primary} disabled={sibuk}>{sibuk ? "Menyimpan…" : "Simpan profil"}</button>
+            <button type="submit" className={styles.primary} disabled={sibuk || sedangMengubahMinat}>{sibuk ? "Menyimpan…" : "Simpan profil"}</button>
             <button type="button" className={styles.secondary} disabled={sibuk} onClick={onCancel}>Batal</button>
           </div>
         </form>
@@ -267,7 +278,7 @@ export function ProfilPreview() {
           <button type="button" className={styles.secondary} onClick={() => {
             setMessage("");
             setEditing(true);
-          }}>Edit profil</button>
+          }}>Ubah profil</button>
         </section>
         <div className={styles.profileStats}>
           <div className={styles.segmented} role="group" aria-label="Periode statistik">
@@ -310,7 +321,7 @@ export function ProfilPreview() {
                 <ul className={styles.topicTotals}>
                   {data.perTopik.map(item => (
                     <li key={`${item.sumber}:${item.topicId ?? item.nama}`}>
-                      <span>{item.nama} · {item.sumber === "solo" ? "Solo" : "Meja"}</span>
+                      <span>{item.nama} · {item.sumber === "solo" ? "Mandiri" : "Meja"}</span>
                       <strong>{durasiBelajar(item.detik)}</strong>
                     </li>
                   ))}

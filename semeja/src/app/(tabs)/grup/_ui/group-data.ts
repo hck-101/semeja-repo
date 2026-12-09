@@ -160,8 +160,8 @@ export const daftarGrupContoh: GrupPreviewData[] = [
     }, rina, "anggota", "DESAIN-CONTOH", [anggotaContoh(rina, "owner"), { ...anggotaContoh(akunContoh), bolehBukaMeja: true }, anggotaContoh(sari)]),
     agenda: [{ mejaId: mejaId.desain, judul: "Bedah prototipe", waktu: "Jum, 11 Des · 18.30", tempat: "Ruang kerja Blok M" }],
     rak: [{
-      ...speakingPdf, id: idContoh(42), judul: "Checklist desain responsif",
-      isiContoh: ["Periksa lebar konten pada HP dan desktop.", "Uji navigasi dengan sentuhan dan keyboard.", "Cek teks saat diperbesar."],
+      ...speakingPdf, id: idContoh(42), judul: "Daftar periksa desain responsif",
+      isiContoh: ["Periksa lebar konten pada ponsel dan komputer.", "Uji navigasi dengan sentuhan dan keyboard.", "Cek teks saat diperbesar."],
     }],
     pembekuan: [{
       id: idContoh(61), profil: akunContoh, dibuatAt: "2026-12-08T03:00:00.000Z",

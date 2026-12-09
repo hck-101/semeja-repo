@@ -45,7 +45,7 @@ export function FormGrup({ detail, onSave, onBack }: { detail?: GrupDetail; onSa
       <TombolNavigasi onClick={onBack} disabled={menyimpan} className={styles.back}>Kembali</TombolNavigasi>
       <h1 className="page-title">{detail ? "Pengaturan grup" : "Buat grup"}</h1>
       <section className="retro-panel" aria-labelledby={judulId}>
-        <h2 id={judulId} className="panel-title">{detail ? "Edit info grup" : "Info grup baru"}</h2>
+        <h2 id={judulId} className="panel-title">{detail ? "Ubah informasi grup" : "Info grup baru"}</h2>
         <form className={styles.panelBody} method="post" onSubmit={submit}>
           <label className={styles.field}>Nama grup
             <input name="nama" defaultValue={detail?.nama} placeholder="Klub Belajar UI" required minLength={3} maxLength={60} disabled={menyimpan} />

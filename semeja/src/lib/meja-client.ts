@@ -100,7 +100,7 @@ export function dengarMeja(mejaId: string, penangan: PenanganMeja): () => void {
 export function pesanGagal(e: unknown): string {
   if (!(e instanceof MejaApiError)) return "Terjadi kesalahan. Coba lagi.";
   const field = Object.values(e.fields)[0];
-  if (field === "TOPIK_CHALLENGE_WAJIB") return "Isi topik untuk setiap segmen Challenge.";
-  if (field === "INVALID_TIME_RANGE") return "Total durasi rundown maksimal 12 jam.";
+  if (field === "TOPIK_CHALLENGE_WAJIB") return "Isi topik untuk setiap segmen tantangan.";
+  if (field === "INVALID_TIME_RANGE") return "Total durasi susunan kegiatan maksimal 12 jam.";
   return field && field !== e.code ? field : e.message;
 }

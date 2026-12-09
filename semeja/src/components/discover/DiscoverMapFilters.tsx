@@ -34,7 +34,7 @@ export function DiscoverMapFilters({
             if (value.success) onWaktuChange(value.data);
           }}
           className="discover-map__select"
-          aria-label="Filter waktu Meja"
+          aria-label="Saring waktu Meja"
         >
           <option value="sekarang">Berlangsung sekarang</option>
           <option value="hari_ini">Hari ini</option>

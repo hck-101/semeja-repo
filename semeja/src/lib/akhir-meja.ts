@@ -53,7 +53,7 @@ export async function batalkanMeja(mejaId: string, userId: string, alasan: strin
   await sequelize.transaction(async (transaction) => {
     const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
-    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang dapat membatalkan Meja");
+    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya pemandu yang dapat membatalkan Meja");
     requireMejaTerbuka(meja);
     if (meja.status !== "terjadwal") throw new HttpError("MEJA_NOT_EDITABLE", "Meja yang sudah dimulai tidak dapat dibatalkan. Pilih Selesaikan Meja");
     await meja.update({ status: "dibatalkan", alasan_batal: alasanBatal }, { transaction });
@@ -92,9 +92,9 @@ export async function keluarkanPeserta(mejaId: string, profilId: string, userId:
   await sequelize.transaction(async (transaction) => {
     const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
-    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang dapat mengeluarkan peserta");
+    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya pemandu yang dapat mengeluarkan peserta");
     requireMejaTerbuka(meja);
-    if (profilId === userId) throw new HttpError("FORBIDDEN", "Host tidak dapat mengeluarkan dirinya sendiri");
+    if (profilId === userId) throw new HttpError("FORBIDDEN", "Pemandu tidak dapat mengeluarkan dirinya sendiri");
     const keluar = await keluarkanDariMeja(meja, profilId, new Date(), transaction);
     if (!keluar) throw new HttpError("NOT_FOUND", "Peserta tidak ditemukan di Meja ini");
   });

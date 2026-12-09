@@ -68,7 +68,7 @@ async function cariSegmen(segmenId: string) {
   const meja = segmen ? await Meja.findByPk(segmen.meja_id) : null;
   if (!segmen || !meja) throw new HttpError("NOT_FOUND", "Segmen tidak ditemukan.");
   if (segmen.aktivitas === "belajar_mandiri" || segmen.aktivitas === "istirahat") {
-    throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak memiliki konten Challenge.");
+    throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak memiliki konten tantangan.");
   }
   return { segmen, meja };
 }
@@ -96,7 +96,7 @@ async function susunKonten(segmen: MejaSegmen, meja: Meja, isHost: boolean, user
       isi = { aktivitas: "presentasi", slide: await ambilSlidePresentasi(segmen.id, isHost ? "host" : "peserta", transaction) };
       break;
     default:
-      throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak memiliki konten Challenge.");
+      throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak memiliki konten tantangan.");
   }
 
   return {

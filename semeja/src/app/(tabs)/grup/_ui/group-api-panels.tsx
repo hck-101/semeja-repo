@@ -64,7 +64,7 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
     // Validasi format username di klien dulu supaya pesan error muncul tanpa menunggu server.
     const username = Username.safeParse(String(new FormData(form).get("username") ?? "").trim());
     if (!username.success) {
-      setError("Isi username 3–20 karakter dengan huruf kecil, angka, titik, atau garis bawah.");
+      setError("Isi nama pengguna 3–20 karakter dengan huruf kecil, angka, titik, atau garis bawah.");
       return;
     }
     setProsesId("tambah");
@@ -87,7 +87,7 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
     setError("");
     try {
       gantiAnggota(await ubahIzinBukaMeja(grupId, item.profil.id, !item.bolehBukaMeja, { token: accessToken }));
-      setStatus(item.bolehBukaMeja ? `Izin Host ${item.profil.nama} dicabut.` : `Izin Host diberikan ke ${item.profil.nama}.`);
+      setStatus(item.bolehBukaMeja ? `Izin pemandu ${item.profil.nama} dicabut.` : `Izin pemandu diberikan kepada ${item.profil.nama}.`);
     } catch (err) {
       setError(pesanGagalGrup(err));
     } finally {
@@ -120,7 +120,7 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
         {/* Form tambah anggota: hanya Owner */}
         {isOwner && (
           <form className={styles.inlineForm} method="post" onSubmit={tambah}>
-            <label className={styles.field}>Tambah lewat username
+            <label className={styles.field}>Tambah dengan nama pengguna
               <input name="username" placeholder="contoh: alya" autoCapitalize="none" required maxLength={20} disabled={prosesId === "tambah"} />
             </label>
             <button type="submit" className={styles.primary} disabled={prosesId === "tambah"}>
@@ -152,7 +152,7 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
                       <h3>
                         <Link className={styles.profileLink} href={profil.id === saya.id ? "/profil" : `/profil/${profil.username}`}>{profil.nama}</Link>
                       </h3>
-                      <p>@{profil.username} · {peran === "owner" ? "Owner" : "Anggota"}</p>
+                      <p>@{profil.username} · {peran === "owner" ? "Pemilik" : "Anggota"}</p>
                     </div>
                   </div>
                   <p>{bolehBukaMeja ? "Dapat membuka Meja" : "Belum memiliki izin untuk membuka Meja"}</p>
@@ -172,7 +172,7 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
                         <>
                           <button type="button" className={styles.secondary} aria-pressed={bolehBukaMeja} disabled={sibuk}
                             aria-label={`Izin buka Meja untuk ${profil.nama}`} onClick={() => ubahIzin(item)}>
-                            {bolehBukaMeja ? "Cabut izin Host" : "Beri izin Host"}
+                            {bolehBukaMeja ? "Cabut izin pemandu" : "Beri izin pemandu"}
                           </button>
                           <button type="button" className={styles.danger} disabled={sibuk}
                             aria-label={`Keluarkan ${profil.nama}`} onClick={() => setHapusId(profil.id)}>Keluarkan</button>
@@ -460,7 +460,7 @@ export function LeaderboardPanelApi({ grupId }: { grupId: string }) {
 
   return (
     <section className="retro-panel" aria-labelledby="grup-peringkat-api-title">
-      <h2 id="grup-peringkat-api-title" className="panel-title">Leaderboard</h2>
+      <h2 id="grup-peringkat-api-title" className="panel-title">Papan peringkat</h2>
       <div className={styles.panelBody}>
         {/* Pilihan periode */}
         <div className={styles.segmented} role="group" aria-label="Periode peringkat Grup">

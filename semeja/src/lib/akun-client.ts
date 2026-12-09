@@ -1,8 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { z } from "zod";
-import { Minat } from "@/contracts/akun";
 import { ErrorCode } from "@/contracts/common";
 
 export const pesanKonfigurasiAkun = "Konfigurasi Supabase untuk autentikasi belum tersedia.";
@@ -54,18 +52,6 @@ export async function requestAkun<T>(
   return result.data.data;
 }
 
-export function useDaftarMinat() {
-  const [state, setState] = useState<{ minat?: z.infer<typeof Minat>[]; error?: string }>({});
-  const [ulangan, setUlangan] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    requestAkun("/api/minat", z.array(Minat), { signal: controller.signal })
-      .then((minat) => setState({ minat }))
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ error: "Daftar minat gagal dimuat." });
-      });
-    return () => controller.abort();
-  }, [ulangan]);
-
-  return { ...state, muatUlang: () => { setState({}); setUlangan((value) => value + 1); } };
+export function bacaNamaMinat(teks: string) {
+  return teks.split(/\r?\n/).map((nama) => nama.trim()).filter(Boolean);
 }

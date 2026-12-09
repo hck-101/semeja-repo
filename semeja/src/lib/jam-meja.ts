@@ -94,9 +94,9 @@ export async function tambahSegmen(mejaId: string, userId: string, body: SegmenR
     const meja = await kunciMejaHost(mejaId, userId, transaction);
     requireMejaTerbuka(meja);
     const baris = await ambilSegmen(meja.id, transaction);
-    if (baris.length >= MAKS_SEGMEN) throw new HttpError("VALIDATION_FAILED", "Rundown maksimal 20 segmen", { segmen: "Rundown maksimal 20 segmen" });
+    if (baris.length >= MAKS_SEGMEN) throw new HttpError("VALIDATION_FAILED", "Susunan kegiatan maksimal 20 segmen", { segmen: "Susunan kegiatan maksimal 20 segmen" });
     const menit = (meja.selesai_rencana.getTime() - meja.mulai_rencana.getTime()) / 60_000 + body.durasiRencanaMenit;
-    if (menit > MAKS_MENIT) throw new HttpError("INVALID_TIME_RANGE", "Total durasi rundown maksimal 12 jam");
+    if (menit > MAKS_MENIT) throw new HttpError("INVALID_TIME_RANGE", "Total durasi susunan kegiatan maksimal 12 jam");
     const urutanAkhir = Math.max(0, ...baris.map((s) => s.urutan));
     const baru = await MejaSegmen.create({ meja_id: meja.id, aktivitas: body.aktivitas, ...isiSegmen(body, urutanAkhir) }, { transaction });
     await meja.update({ selesai_rencana: tambahMenit(meja.selesai_rencana, body.durasiRencanaMenit) }, { transaction });

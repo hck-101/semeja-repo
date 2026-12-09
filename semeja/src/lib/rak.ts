@@ -149,7 +149,7 @@ export async function buatUploadUrlRak(grupId: string, userId: string, namaFile:
   const storagePath = `${prefixUpload(grupId, userId)}${randomUUID()}-${namaAman}`;
   const { data, error } = await supabaseAdmin.storage.from(RAK_BUCKET).createSignedUploadUrl(storagePath);
   if (error || !data) {
-    console.error("Signed upload URL Rak gagal dibuat", error);
+    console.error("Tautan unggah bertanda tangan Rak gagal dibuat", error);
     throw new HttpError("INTERNAL", "Pengunggahan belum dapat dimulai. Coba lagi.");
   }
   return { uploadUrl: data.signedUrl, storagePath };
@@ -221,7 +221,7 @@ export async function hapusRakItem(itemId: string, storagePath: string | null): 
 export async function hapusFileRak(storagePath: string | null): Promise<void> {
   if (!storagePath) return;
   const { error } = await supabaseAdmin.storage.from(RAK_BUCKET).remove([storagePath]);
-  if (error) console.error(`File Rak ${storagePath} gagal dihapus dari Storage`, error);
+  if (error) console.error(`Berkas Rak ${storagePath} gagal dihapus dari Storage`, error);
 }
 
 // ---------- Materi Meja (US-25) ----------

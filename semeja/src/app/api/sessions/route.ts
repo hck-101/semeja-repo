@@ -31,7 +31,7 @@ export const POST = handle(async (req: Request) => {
   } catch (error) {
     if (error instanceof UniqueConstraintError && "constraint" in error.parent
       && error.parent.constraint === "study_sessions_satu_solo_aktif") {
-      throw new HttpError("SESSION_ALREADY_ACTIVE", "Masih ada sesi Solo yang aktif.");
+      throw new HttpError("SESSION_ALREADY_ACTIVE", "Masih ada sesi belajar mandiri yang aktif.");
     }
     throw error;
   }

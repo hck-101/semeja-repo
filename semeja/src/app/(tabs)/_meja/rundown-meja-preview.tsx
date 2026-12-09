@@ -86,7 +86,7 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
   const molor = aktif ? segmenMolor(aktif, jam, now) : false;
   const lokasi = meja.lokasi.tingkat === "persis" ? meja.lokasi.tempat.nama : meja.lokasi.area.label;
   const statusTimer = status === "jeda" ? "Dijeda" : status === "istirahat" ? "Istirahat terjadwal" : status === "terjadwal" ? "Terjadwal" : "Berlangsung";
-  const labelPengelola = meja.saya.isHost ? "Host" : "co-host";
+  const labelPengelola = meja.saya.isHost ? "Pemandu" : "pendamping pemandu";
 
   function tampilkan(next: Layar) {
     setError("");
@@ -110,7 +110,7 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
     event.preventDefault();
     const catatanHost = String(new FormData(event.currentTarget).get("catatan") ?? "").trim();
     if (catatanHost && !ReviewBody.safeParse({ catatanHost }).success) {
-      setError("Catatan Host maksimal 2.000 karakter.");
+      setError("Catatan pemandu maksimal 2.000 karakter.");
       return;
     }
     jamAksi("selesai", catatanHost);
@@ -128,7 +128,7 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
     event.preventDefault();
     const alasan = String(new FormData(event.currentTarget).get("alasan") ?? "").trim();
     const hasil = BatalMejaBody.safeParse({ alasan });
-    if (hasil.success) batal(alasan || "Meja dibatalkan oleh Host.");
+    if (hasil.success) batal(alasan || "Meja dibatalkan oleh pemandu.");
     else setError("Alasan maksimal 200 karakter.");
   }
 
@@ -155,7 +155,7 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
         <h1 className="page-title" ref={judul} tabIndex={-1}>{judulAkhir}</h1>
         <p className={styles.subtitle}>{meja.topik} · {lokasi}</p>
         <section className={`retro-panel ${dibatalkan ? styles.cancelCard : styles.doneCard}`}>
-          <h2 className="panel-title">{dibatalkan ? "Status Meja" : sudahPulang ? "Check-out peserta" : "Ringkasan sesi"}</h2>
+          <h2 className="panel-title">{dibatalkan ? "Status Meja" : sudahPulang ? "Akhir kehadiran peserta" : "Ringkasan sesi"}</h2>
           <div className={styles.body}>
             {dibatalkan ? <p>{sesi.alasanBatal || "Sesi belajar ini dibatalkan."}</p> : (
               <>
@@ -165,9 +165,9 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
                 {host && sesi.catatanHost && <p className={styles.feedback}>{sesi.catatanHost}</p>}
               </>
             )}
-            {ujiPeserta && <TombolNavigasi onClick={() => { setUjiPeserta(false); tampilkan("utama"); }}>Kembali ke Host</TombolNavigasi>}
-            {mejaBerakhir(status) && <Link className={styles.primary} href={`/meja/${id}/review`}>{dibatalkan ? "Lihat riwayat pembatalan" : "Lihat Review Meja"}</Link>}
-            {!mejaBerakhir(status) && sudahPulang && <p>Review dapat dibuka setelah Host menutup Meja.</p>}
+            {ujiPeserta && <TombolNavigasi onClick={() => { setUjiPeserta(false); tampilkan("utama"); }}>Kembali ke pemandu</TombolNavigasi>}
+            {mejaBerakhir(status) && <Link className={styles.primary} href={`/meja/${id}/review`}>{dibatalkan ? "Lihat riwayat pembatalan" : "Lihat Ulasan Meja"}</Link>}
+            {!mejaBerakhir(status) && sudahPulang && <p>Ulasan dapat dibuka setelah pemandu menutup Meja.</p>}
           </div>
         </section>
       </div>
@@ -177,7 +177,7 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
   if (!host && !peserta?.checkinAt) {
     return (
       <div className={styles.page}>
-        <h1 className="page-title">Rundown Meja</h1>
+        <h1 className="page-title">Susunan kegiatan Meja</h1>
         <p>Konfirmasikan kehadiran untuk mengikuti sesi ini.</p>
         <TombolNavigasi onClick={onBack}>Kembali ke detail Meja</TombolNavigasi>
       </div>
@@ -208,11 +208,11 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
   if (layar !== "utama" && layar !== "qr" && layar !== "flashcard" && layar !== "penampil") {
     return (
       <div className={styles.page}>
-        <TombolNavigasi onClick={() => tampilkan("utama")}>Kembali ke rundown</TombolNavigasi>
+        <TombolNavigasi onClick={() => tampilkan("utama")}>Kembali ke susunan kegiatan</TombolNavigasi>
         <h1 className="page-title" ref={judul} tabIndex={-1}>{judulLayar[layar]}</h1>
         <p className={styles.subtitle}>{meja.topik} · {lokasi}</p>
         <section className={`retro-panel ${styles.actionPanel}`} aria-label={judulLayar[layar]}>
-          <h2 className="panel-title">{layar === "pulang" ? "Kehadiran peserta" : "Kontrol Host"}</h2>
+          <h2 className="panel-title">{layar === "pulang" ? "Kehadiran peserta" : "Kontrol pemandu"}</h2>
           {layar === "tambah" && host && (
             <EditSegmen kontenTerkunci={Boolean(alasanKontenTerkunci(meja, "menunggu", waktu))} onSimpan={(input) => {
               const segmenId = crypto.randomUUID();
@@ -238,11 +238,11 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
           )}
           {layar === "selesai" && host && (
             <form className={styles.body} onSubmit={konfirmasiSelesai}>
-              <label className={styles.field}>Catatan Host (opsional)
+              <label className={styles.field}>Catatan pemandu (opsional)
                 <textarea name="catatan" rows={4} maxLength={2000} />
               </label>
               {error && <p role="alert">{error}</p>}
-              <button type="submit" className={styles.primary}>Simpan dan lihat Review</button>
+              <button type="submit" className={styles.primary}>Simpan dan lihat Ulasan</button>
             </form>
           )}
           {layar === "batal" && host && (
@@ -280,13 +280,13 @@ export function RundownMejaPreview({ id, onBack, awal = "utama", labelKembali = 
       <header className={styles.header}>
         <h1 className="page-title" ref={judul} tabIndex={-1}>{sedangJalan ? "Meja Berlangsung" : meja.topik}</h1>
         <p className={styles.subtitle}>
-          {sedangJalan && `${meja.topik} · `}{host ? labelPengelola : ujiPeserta ? "Peserta demo" : "Peserta"} · {lokasi}
+          {sedangJalan && `${meja.topik} · `}{host ? labelPengelola : ujiPeserta ? "Peserta simulasi" : "Peserta"} · {lokasi}
         </p>
         {ujiPeserta && <TombolNavigasi onClick={() => setUjiPeserta(false)}>Kembali ke {labelPengelola}</TombolNavigasi>}
       </header>
 
       <div className={styles.columns}>
-        <section className={`${styles.stack} ${styles.main}`} aria-label="Rundown Meja">
+        <section className={`${styles.stack} ${styles.main}`} aria-label="Susunan kegiatan Meja">
           <div className={styles.overview}>
             <RingkasanSegmen label="Selesai" segmen={terakhir} realita={terakhir && detikSegmen(terakhir, jam, now)} />
             <RingkasanSegmen label="Sekarang" segmen={aktif} realita={molor ? realitaAktif : undefined} />

@@ -104,7 +104,7 @@ export function LigaLive() {
         <section className="retro-panel" aria-labelledby="gabung-liga">
           <h2 id="gabung-liga" className="panel-title">Gabung minggu ini</h2>
           <div className={styles.pengantar}>
-            <p>Waktu belajar Solo dan Meja menentukan peringkatmu. Setiap kelompok berisi hingga {KAPASITAS_LIGA} peserta.</p>
+            <p>Waktu belajar mandiri dan Meja menentukan peringkat Anda. Setiap kelompok berisi hingga {KAPASITAS_LIGA} peserta.</p>
             <button type="button" className={studyStyles.primary} onClick={() => void gabungLiga()} disabled={gabung}>
               {gabung ? "Sedang bergabung…" : "Gabung Liga"}
             </button>

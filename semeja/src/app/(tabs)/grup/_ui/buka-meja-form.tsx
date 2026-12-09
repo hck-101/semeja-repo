@@ -50,7 +50,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
   const [durasi, setDurasi] = useState(hanyaMandiri?.durasiRencanaMenit ?? 60);
   const [error, setError] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
-  const judulForm = awal ? "Edit Meja" : "Buka Meja";
+  const judulForm = awal ? "Ubah Meja" : "Buka Meja";
   const jadwalDiubah = jadwal.tanggal !== jadwalAwal.tanggal || jadwal.jam !== jadwalAwal.jam;
   const mulai = awal && !jadwalDiubah ? Date.parse(awal.mulaiRencana) : Date.parse(`${jadwal.tanggal}T${jadwal.jam}:00+07:00`);
   const totalMenit = rundown.length ? totalMenitRundown(rundown) : durasi;
@@ -98,7 +98,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
       segmen, materiRakIds: materiTerpilih.map(item => item.id),
     });
     if (!hasil.success) {
-      setError(totalMenit > MAKS_MENIT_RUNDOWN ? "Total durasi rundown maksimal 12 jam." : "Periksa isian Meja dan rundown.");
+      setError(totalMenit > MAKS_MENIT_RUNDOWN ? "Total durasi susunan kegiatan maksimal 12 jam." : "Periksa isian Meja dan susunan kegiatan.");
       return;
     }
 
@@ -117,7 +117,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
     return (
       <div className={styles.page}>
         <TombolNavigasi onClick={keForm}>{judulForm}</TombolNavigasi>
-        <h1 className="page-title" ref={title} tabIndex={-1}>Atur Rundown</h1>
+        <h1 className="page-title" ref={title} tabIndex={-1}>Atur susunan kegiatan</h1>
         <AturRundown awal={rundown} durasiMandiri={durasi} mapel={mapel} topik={topik} suasana={suasana} mulai={mulai} accessToken={accessToken}
           onSimpan={(item) => { setRundown(item); keForm(); }} />
       </div>
@@ -127,7 +127,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
     const judul = {
       tempat: "Pilih lokasi",
       patokan: "Patokan Meja",
-      cohost: "Pilih co-host",
+      cohost: "Pilih pendamping pemandu",
     }[layar];
     return (
       <div className={styles.page}>
@@ -188,7 +188,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
                   <input value={suasana} maxLength={60} onChange={(event) => setSuasana(event.target.value)} placeholder="Diskusi aktif" />
                 </label>
                 <button type="button" className={styles.choice} onClick={() => setLayar("cohost")}>
-                  <strong>Pilih co-host</strong>
+                  <strong>Pilih pendamping pemandu</strong>
                   <span>{cohost ? `@${cohost.username}` : "Opsional"}</span>
                 </button>
               </div>
@@ -220,9 +220,9 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
 
         <div className={styles.stack}>
           <section className="retro-panel" aria-labelledby="judul-rundown-buka-meja">
-            <h2 id="judul-rundown-buka-meja" className="panel-title">Rundown</h2>
+            <h2 id="judul-rundown-buka-meja" className="panel-title">Susunan kegiatan</h2>
             <div className={styles.body}>
-              <button type="button" className={styles.secondary} onClick={() => setLayar("rundown")}>Atur Rundown</button>
+              <button type="button" className={styles.secondary} onClick={() => setLayar("rundown")}>Atur susunan kegiatan</button>
               {rundown.length > 0 ? (
                 <ol className={styles.segments}>
                   {rundown.map((item, index) => (
@@ -246,7 +246,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
                     <input type="number" min={5} max={240} required aria-describedby="hint-durasi-mandiri"
                       value={durasi || ""} onChange={(event) => setDurasi(Number(event.target.value))} />
                   </label>
-                  <p id="hint-durasi-mandiri" className={styles.hint}>Dipakai jika Meja dibuat tanpa rundown.</p>
+                  <p id="hint-durasi-mandiri" className={styles.hint}>Dipakai jika Meja dibuat tanpa susunan kegiatan.</p>
                 </div>
               )}
               <RingkasanWaktuRencana mulai={mulai} total={totalMenit} />
@@ -326,9 +326,9 @@ export function MejaTerbit({ meja, group, onBack }: { meja: MejaContoh; group?: 
           </div>
         </section>
         <div className={styles.stack}>
-          <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>Buka rundown Host</button>
+          <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>Buka susunan kegiatan pemandu</button>
           <TombolNavigasi href={`/meja/${detail.id}`} arah="maju">Lihat detail Meja</TombolNavigasi>
-          {detail.status === "terjadwal" && <button type="button" className={styles.secondary} onClick={() => { setDisimpan(false); setLayar("edit"); }}>Edit Meja</button>}
+          {detail.status === "terjadwal" && <button type="button" className={styles.secondary} onClick={() => { setDisimpan(false); setLayar("edit"); }}>Ubah Meja</button>}
           <button type="button" className={styles.secondary} onClick={() => setLayar("qr")}>QR kedatangan</button>
           {detail.status === "terjadwal" && <button type="button" className={styles.secondary} onClick={() => setLayar("batal")}>Batalkan Meja</button>}
           <TombolNavigasi href="/peta" arah="maju">Lihat di Peta</TombolNavigasi>

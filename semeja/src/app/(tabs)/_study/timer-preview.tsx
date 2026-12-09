@@ -2,7 +2,7 @@
 
 import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sesi, type Topik } from "@/contracts/akun";
 import { formatTimer } from "@/contracts/clock";
 import { AkunApiError, requestAkun } from "@/lib/akun-client";
@@ -77,13 +77,13 @@ function AturDurasi({ settings, onSave, onCancel }: {
   );
 }
 
-function JamFokus({ detik, settings, topik, urutan, istirahat, onSettings }: {
+function JamFokus({ detik, settings, topik, urutan, istirahat, aksi }: {
   detik: number;
   settings: TimerSettings;
   topik: Topik | null;
   urutan?: number;
   istirahat?: boolean;
-  onSettings?: () => void;
+  aksi?: ReactNode;
 }) {
   const mode = settings.mode === "pomodoro" ? "Pomodoro" : "Durasi kustom";
   return (
@@ -100,11 +100,10 @@ function JamFokus({ detik, settings, topik, urutan, istirahat, onSettings }: {
         <div className={styles.clockInfo}>
           <p className={styles.clockTopic}>{topik?.nama ?? (urutan ? "Topik dihapus" : "Pilih topik belajar")}</p>
           <p>{settings.fokus} menit fokus · {settings.istirahat} menit istirahat</p>
-          {urutan ? <p>Siklus {urutan} dari {settings.siklus}</p> : (
-            <button type="button" className={styles.inlineButton} onClick={onSettings}>Ubah durasi</button>
-          )}
+          {urutan && <p>Siklus {urutan} dari {settings.siklus}</p>}
         </div>
       </div>
+      {aksi}
     </section>
   );
 }
@@ -228,9 +227,9 @@ export function TimerPreview() {
     return (
       <div className={styles.narrow}>
         <h1 className="page-title">Timer pribadi</h1>
-        {view.screen === "loading" ? <p role="status">Memeriksa sesi Solo…</p> : (
+        {view.screen === "loading" ? <p role="status">Memeriksa sesi belajar mandiri…</p> : (
           <div className={styles.actions}>
-            <p role="alert" className={styles.error}>Sesi Solo gagal dimuat.</p>
+            <p role="alert" className={styles.error}>Sesi belajar mandiri gagal dimuat.</p>
             <button type="button" className={styles.secondary} onClick={() => setView({ screen: "loading" })}>Coba lagi</button>
           </div>
         )}
@@ -252,7 +251,7 @@ export function TimerPreview() {
         <section className={styles.successCard} aria-label="Ringkasan sesi">
           <p className={styles.eyebrow}>Sesi selesai</p>
           <h2>{view.nama}</h2>
-          <p>{durasiBelajar(view.durasiDetik)} belajar solo</p>
+          <p>{durasiBelajar(view.durasiDetik)} belajar mandiri</p>
         </section>
         <div className={styles.actions}>
           <Link href="/profil" className={styles.primary}>Lihat statistik</Link>
@@ -270,7 +269,7 @@ export function TimerPreview() {
         <div className={styles.heading}>
           <div>
             <h1 className="page-title">{istirahat ? "Waktu istirahat" : "Sedang fokus"}</h1>
-            <p>{topikSesi?.nama ?? "Topik dihapus"} · Belajar solo</p>
+            <p>{topikSesi?.nama ?? "Topik dihapus"} · Belajar mandiri</p>
           </div>
         </div>
         <div className={styles.runningLayout}>
@@ -305,12 +304,23 @@ export function TimerPreview() {
       <header className={styles.heading}>
         <div>
           <h1 className="page-title">Timer pribadi</h1>
-          <p>Belajar solo</p>
+          <p>Belajar mandiri</p>
         </div>
         <Link className={styles.secondary} href="/profil">Lihat statistik</Link>
       </header>
       <div className={styles.timerLayout}>
-        <JamFokus detik={settings.fokus * 60} topik={topikAktif} settings={settings} onSettings={() => setView({ screen: "setup" })} />
+        <JamFokus detik={settings.fokus * 60} topik={topikAktif} settings={settings} aksi={
+          <div className={styles.timerActions}>
+            <div className={styles.actions}>
+              <button type="button" className={styles.primary} disabled={pending || !topikAktif}
+                onClick={() => start({ topikId: topikAktif?.id ?? null, pengaturan: settings, urutan: 1 })}>
+                {pending ? "Memulai…" : "Mulai timer"}
+              </button>
+              <button type="button" className={styles.secondary} disabled={pending} onClick={() => setView({ screen: "setup" })}>Ubah durasi</button>
+            </div>
+            {error && <p className={styles.error} role="alert">{error}</p>}
+          </div>
+        } />
         <aside className={styles.timerOptions} aria-label="Pilihan topik dan ringkasan belajar">
           <section className="retro-panel" aria-labelledby="timer-topics-title">
             <h2 className="panel-title" id="timer-topics-title">Topik belajar</h2>
@@ -330,11 +340,6 @@ export function TimerPreview() {
             </div>
           </section>
         </aside>
-        <button type="button" className={`${styles.primary} ${styles.startTimer}`} disabled={pending || !topikAktif}
-          onClick={() => start({ topikId: topikAktif?.id ?? null, pengaturan: settings, urutan: 1 })}>
-          {pending ? "Memulai…" : settings.mode === "pomodoro" ? "Mulai Pomodoro" : "Mulai timer kustom"}
-        </button>
-        {error && <p className={styles.error} role="alert">{error}</p>}
         {terakhir && (
           <section className={`retro-panel ${styles.recent}`} aria-labelledby="recent-title">
             <h2 className="panel-title" id="recent-title">Sesi terakhir</h2>

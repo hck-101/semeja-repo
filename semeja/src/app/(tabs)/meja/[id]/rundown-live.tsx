@@ -56,7 +56,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
   // Jam HP dikoreksi ke jam server, dan tidak pernah lebih awal dari data jam terakhir (supaya timer tidak naik sesaat setelah jeda)
   const now = new Date(Math.max(waktu + selisih, Date.parse(jam.serverNow)));
   const host = meja.saya.isHost || meja.saya.isCohost;
-  const labelPengelola = meja.saya.isHost ? "Host" : "co-host";
+  const labelPengelola = meja.saya.isHost ? "Pemandu" : "pendamping pemandu";
   const berakhir = status === "selesai" || status === "dibatalkan";
   const sedangJalan = !berakhir && status !== "terjadwal";
   const aktif = segmen.find((s) => s.id === jam.segmenAktifId);
@@ -111,7 +111,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
         <h1 className="page-title" ref={judul} tabIndex={-1}>{dibatalkan ? "Meja dibatalkan" : berakhir ? "Meja selesai" : "Anda telah mengakhiri kehadiran"}</h1>
         <p className={styles.subtitle}>{meja.topik} · {lokasi}</p>
         <section className={`retro-panel ${dibatalkan ? styles.cancelCard : styles.doneCard}`}>
-          <h2 className="panel-title">{dibatalkan ? "Status Meja" : berakhir ? "Ringkasan sesi" : "Check-out peserta"}</h2>
+          <h2 className="panel-title">{dibatalkan ? "Status Meja" : berakhir ? "Ringkasan sesi" : "Akhir kehadiran peserta"}</h2>
           <div className={styles.body}>
             {dibatalkan ? <p>{meja.alasanBatal ?? "Sesi belajar ini dibatalkan."}</p> : meja.saya.checkinAt ? (
               <>
@@ -121,7 +121,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
               </>
             ) : <p>Kehadiran Anda di Meja ini belum dikonfirmasi.</p>}
             {berakhir && (host || meja.saya.sudahGabung) && (
-              <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>
+              <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Ulasan Meja</Link>
             )}
           </div>
         </section>
@@ -132,7 +132,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
   if (!host && !meja.saya.checkinAt) {
     return (
       <div className={styles.page}>
-        <h1 className="page-title" ref={judul} tabIndex={-1}>Rundown Meja</h1>
+        <h1 className="page-title" ref={judul} tabIndex={-1}>Susunan kegiatan Meja</h1>
         <p>Konfirmasikan kehadiran untuk mengikuti sesi ini.</p>
         <TombolNavigasi onClick={onBack}>Kembali ke detail Meja</TombolNavigasi>
       </div>
@@ -142,7 +142,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
   if (layar !== "utama" && (host || layar === "pulang")) {
     return (
       <div className={styles.page}>
-        <TombolNavigasi onClick={() => tampilkan("utama")}>Kembali ke rundown</TombolNavigasi>
+        <TombolNavigasi onClick={() => tampilkan("utama")}>Kembali ke susunan kegiatan</TombolNavigasi>
         <h1 className="page-title" ref={judul} tabIndex={-1}>{judulLayar[layar]}</h1>
         <p className={styles.subtitle}>{meja.topik} · {lokasi}</p>
         <section className={`retro-panel ${styles.actionPanel}`} aria-label={judulLayar[layar]}>
@@ -177,7 +177,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
           )}
           {layar === "batal" && meja.saya.isHost && (
             <form className={styles.body} onSubmit={batal}>
-              <p>Meja akan berpindah ke riwayat dengan status Dibatalkan. Semua yang sudah gabung mendapat notifikasi.</p>
+              <p>Meja akan berpindah ke riwayat dengan status Dibatalkan. Semua peserta yang telah bergabung akan menerima pemberitahuan.</p>
               <label className={styles.field}>Alasan pembatalan (opsional)
                 <textarea name="alasan" rows={3} maxLength={200} />
               </label>
@@ -207,7 +207,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
       </header>
 
       <div className={styles.columns}>
-        <section className={`${styles.stack} ${styles.main}`} aria-label="Rundown Meja">
+        <section className={`${styles.stack} ${styles.main}`} aria-label="Susunan kegiatan Meja">
           <div className={styles.overview}>
             <RingkasanSegmen label="Selesai" segmen={terakhir} realita={terakhir && detikSegmen(terakhir, jam, now)} />
             <RingkasanSegmen label="Sekarang" segmen={aktif} realita={molor ? realitaAktif : undefined} />
@@ -281,7 +281,7 @@ export function RundownLive({ meja, accessToken, selisih, onBack, onQr, onPenamp
                       <strong role="timer" aria-label="Waktu belajar Anda">Waktu belajar Anda {formatTimer(waktuku)}</strong>
                       <p>Kehadiran dikonfirmasi pukul {formatJamMeja.format(new Date(meja.saya.checkinAt))} WIB</p>
                     </div>
-                    {sedangJalan ? <button type="button" className={styles.secondary} onClick={() => tampilkan("pulang")}>Akhiri kehadiran</button> : <p>Menunggu Host memulai Meja.</p>}
+                    {sedangJalan ? <button type="button" className={styles.secondary} onClick={() => tampilkan("pulang")}>Akhiri kehadiran</button> : <p>Menunggu pemandu memulai Meja.</p>}
                   </>
                 ) : (
                   <button type="button" className={styles.secondary} disabled={mengirim} onClick={() => void checkin()}>Konfirmasi kehadiran</button>

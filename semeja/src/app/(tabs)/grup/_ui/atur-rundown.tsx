@@ -45,7 +45,7 @@ export function RingkasanWaktuRencana({ mulai, total }: { mulai: number; total: 
       {selesai && total > 0 && (
         <p>Perkiraan selesai {lintasHari && `${formatTanggalMeja.format(selesai)} · `}{formatJamMeja.format(selesai)} WIB.</p>
       )}
-      {total > MAKS_MENIT_RUNDOWN && <p>Total durasi rundown maksimal 12 jam.</p>}
+      {total > MAKS_MENIT_RUNDOWN && <p>Total durasi susunan kegiatan maksimal 12 jam.</p>}
     </div>
   );
 }
@@ -107,7 +107,7 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
       const topik = butuhTopikChallenge(item.aktivitas) ? item.topik?.trim() || null : null;
       const data = SegmenRencana.safeParse({ ...item, catatan: item.catatan?.trim() || null });
       if (!data.success || (butuhTopikChallenge(item.aktivitas) && !topik)) {
-        setError("Periksa durasi tiap segmen dan isi Topik Challenge.");
+        setError("Periksa durasi tiap segmen dan isi Topik tantangan.");
         return;
       }
       hasil.push({ ...data.data, id: item.id, topik });
@@ -117,13 +117,13 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
 
   return (
     <div className={styles.rundownLayout}>
-      <aside className={styles.stack} aria-label="Saran AI dan perkiraan waktu">
+      <aside className={styles.stack} aria-label="Saran otomatis dan perkiraan waktu">
         <RingkasanWaktuRencana mulai={mulai} total={total} />
         <section className="retro-panel" aria-labelledby="judul-ai-rundown">
-          <h2 className="panel-title" id="judul-ai-rundown">Saran rundown dengan AI</h2>
+          <h2 className="panel-title" id="judul-ai-rundown">Saran susunan kegiatan otomatis</h2>
           {ai ? (
             <div className={styles.aiBody}>
-              <TombolNavigasi onClick={() => { setAi(null); setError(""); }}>Kembali ke rundown manual</TombolNavigasi>
+              <TombolNavigasi onClick={() => { setAi(null); setError(""); }}>Kembali ke susunan kegiatan manual</TombolNavigasi>
             </div>
           ) : (
             <form className={styles.aiBody} onSubmit={(event) => void buatSaran(event)}>
@@ -133,19 +133,19 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
                   onChange={(event) => setDurasiAi(Number(event.target.value))} />
               </label>
               <button type="submit" className={styles.primary} disabled={!bisaBuatDraf || membuatSaran}>
-                {membuatSaran ? "Membuat saran…" : "Buat saran rundown dengan AI"}
+                {membuatSaran ? "Membuat saran…" : "Buat saran susunan kegiatan otomatis"}
               </button>
-              <p className={styles.hint}>{accessToken ? "Tinjau dan edit saran AI sebelum disimpan." : "Draf contoh untuk pratinjau."}</p>
+              <p className={styles.hint}>{accessToken ? "Tinjau dan ubah saran otomatis sebelum disimpan." : "Draf contoh untuk pratinjau."}</p>
             </form>
           )}
         </section>
       </aside>
       <section className="retro-panel" aria-labelledby="judul-atur-rundown">
-        <h2 className="panel-title" id="judul-atur-rundown">{ai ? "Usulan AI · Belum disimpan" : "Daftar segmen"}</h2>
+        <h2 className="panel-title" id="judul-atur-rundown">{ai ? "Usulan otomatis · Belum disimpan" : "Daftar segmen"}</h2>
         <form className={styles.body} onSubmit={simpan}>
-          {ai && <p className={styles.summary} role="status">Tinjau dan sesuaikan draf. Konten Challenge disiapkan setelah Meja terbit.</p>}
+          {ai && <p className={styles.summary} role="status">Tinjau dan sesuaikan draf. Konten tantangan disiapkan setelah Meja terbit.</p>}
           {daftar.length === 0 ? (
-            <p>Tanpa rundown, Meja memakai satu segmen Belajar mandiri selama {durasiMandiri || "–"} menit.</p>
+            <p>Tanpa susunan kegiatan, Meja memakai satu segmen Belajar mandiri selama {durasiMandiri || "–"} menit.</p>
           ) : (
             <ol className={styles.segmentEditor}>
               {daftar.map((item, index) => (
@@ -169,7 +169,7 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
                       </label>
                     </div>
                     {butuhTopikChallenge(item.aktivitas) && (
-                      <label className={styles.field}>Topik Challenge
+                      <label className={styles.field}>Topik tantangan
                         <input required maxLength={120} value={item.topik ?? ""}
                           placeholder="Kosakata untuk mendeskripsikan tempat"
                           onChange={(event) => edit(index, { topik: event.target.value })} />
@@ -194,7 +194,7 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
             <button type="button" className={styles.secondary} disabled={daftar.length >= 20}
               onClick={() => ubah([...daftar, { id: crypto.randomUUID(), aktivitas: "diskusi", durasiRencanaMenit: 30, catatan: null, topik: null }])}
             >+ Tambah segmen</button>
-            <button type="submit" className={styles.primary} disabled={total > MAKS_MENIT_RUNDOWN}>Simpan rundown</button>
+            <button type="submit" className={styles.primary} disabled={total > MAKS_MENIT_RUNDOWN}>Simpan susunan kegiatan</button>
           </div>
         </form>
       </section>

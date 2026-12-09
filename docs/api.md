@@ -64,7 +64,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | GET | `/api/groups/:id/meja` | — | Hanya anggota. `{ akanDatang: MejaRingkas[], riwayat: MejaRingkas[] }`: akan datang = belum selesai/dibatalkan, mulai paling awal dulu; riwayat = selesai/dibatalkan, terbaru dulu (maks. 20). Meja yang melibatkan pengguna yang saling blokir disembunyikan | P0 |
 | POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?, topik?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?, materiRakIds?` | Hanya Owner/anggota berizin. Pengguna yang dibekukan di Grup ini → 403 `FROZEN_IN_GROUP`. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
 | POST | `/api/groups/:id/meja/patokan-upload-url` | `mime, ukuran` | Anggota Grup; signed upload URL foto patokan ke bucket privat `patokan-meja` (JPG/PNG/WebP, maks. 2 MB) → `{ path, token }`; `path` dikirim sebagai `patokanFotoPath`. Tipe/ukuran salah → 422 | P0 |
-| GET | `/api/meja/:id` | — | Detail Meja. Non-anggota Grup privat: alamat diganti area kecamatan | P0 |
+| GET | `/api/meja/:id` | — | Detail Meja. Non-anggota Grup privat: alamat diganti area kecamatan. Saling blokir dengan Host/co-host → 404 `BLOCKED` | P0 |
 | GET | `/api/meja/riwayat` | — | `RiwayatMeja` milik Host, co-host, atau peserta tercatat. Hanya status selesai dan dibatalkan, diurutkan dari waktu selesai atau jadwal mulai terbaru. Filter blokir mengikuti akses Review | P1 |
 | PATCH | `/api/meja/:id` | field form, termasuk `materiRakIds` | Host/co-host; hanya saat status `terjadwal`. `materiRakIds` (P1) mengganti seluruh daftar materi; item harus dari Rak Grup yang sama | P0 |
 | POST | `/api/meja/:id/cancel` | `alasan?` | Host; status → `dibatalkan`; notifikasi ke peserta | P0 |
@@ -100,7 +100,7 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng), waktu=sekarang\|hari_ini\|minggu_ini, minat?` | `titik[]` per tempat (lokasi persis) + `area[]` per kecamatan (Meja privat non-anggota: hanya pusat kecamatan dan jumlah Meja). Meja yang melibatkan pengguna yang saling memblokir disaring. Perlu login | P0 |
+| GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng), waktu=sekarang\|hari_ini\|minggu_ini, minat?, area?` | `titik[]` per tempat (lokasi persis) + `area[]` per kecamatan (Meja privat non-anggota: hanya pusat kecamatan dan jumlah Meja). `area` menyaring nama kecamatan di dalam batas layar. Meja yang melibatkan pengguna yang saling memblokir disaring. Perlu login | P0 |
 | GET | `/api/discover/list` | `area? \| lat,lng, waktu, minat?, cursor` | `{ data: KelompokGrup[], nextCursor }`, 10 Grup per halaman. `area` = nama kecamatan. Dengan lat,lng urut jarak; tanpa lokasi `jarakMeter: null`, urut waktu mulai. Privat: area + jarak kira-kira dari pusat kecamatan. Perlu login | P0 |
 | GET | `/api/notifications` | `cursor` | Notifikasi sendiri, terbaru dulu, 20 per halaman: `{ data: Notifikasi[], nextCursor }` | P1 |
 | GET | `/api/notifications/unread` | — | `{ jumlah }` notifikasi belum dibaca, untuk lonceng di header | P1 |

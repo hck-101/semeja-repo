@@ -30,7 +30,7 @@ type Props = {
 };
 
 export function PetaMeja({ accessToken, filter, minat, onViewChange }: Props) {
-  const peta = usePetaMeja(accessToken, filter.waktu, filter.minat);
+  const peta = usePetaMeja(accessToken, filter.waktu, filter.minat, filter.area);
   const [kunci, setKunci] = useState<KunciPilihan | null>(null);
 
   // Pilihan diturunkan dari data terbaru: kalau Meja-nya hilang setelah peta digeser, panelnya ikut tertutup.
@@ -85,7 +85,7 @@ export function PetaMeja({ accessToken, filter, minat, onViewChange }: Props) {
         {kosong && !peta.pesan && (
           <div role="status" className="discover-map__notice discover-map__notice--empty">
             <p className="discover-map__notice-title">Belum ada Meja di sini</p>
-            <p>Geser peta ke area lain, atau ganti filter waktu dan minat.</p>
+            <p>Geser peta atau ubah filter kecamatan, waktu, dan minat.</p>
           </div>
         )}
       </div>

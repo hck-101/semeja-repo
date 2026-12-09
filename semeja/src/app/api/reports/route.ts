@@ -38,7 +38,11 @@ export const POST = handle(async (req: Request) => {
       },
     );
     await kirimNotifikasi(
-      { penerimaIds: [grup.owner_id], notifikasi: { jenis: "laporan_baru", data: { grupId: body.grupId, grupNama: grup.nama } } },
+      {
+        penerimaIds: [grup.owner_id],
+        aktorId: user.id,
+        notifikasi: { jenis: "laporan_baru", data: { grupId: body.grupId, grupNama: grup.nama } },
+      },
       transaction,
     );
     return baris.id;

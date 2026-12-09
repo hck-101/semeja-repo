@@ -47,7 +47,7 @@ function bacaCursor(cursor: string): IsiCursor {
 export async function ambilDaftar(query: DaftarQuery, userId: string): Promise<DaftarRespons> {
   const cursor = query.cursor ? bacaCursor(query.cursor) : null;
 
-  const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat);
+  const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat, query.area);
   if (!kandidat) return { data: [], nextCursor: null };
 
   const bind = [...kandidat.bind];
@@ -65,8 +65,6 @@ export async function ambilDaftar(query: DaftarQuery, userId: string): Promise<D
     kunci = `extensions.st_distance(${LOKASI_TERLIHAT}, ${acuan})::float8`;
   }
 
-  // Area dicocokkan ke kecamatan saja, bukan alamat: mencari per alamat akan membocorkan letak Meja privat.
-  const syaratArea = query.area ? `and lower(kecamatan) = lower(${param(query.area)})` : "";
   const syaratCursor = cursor
     ? `where (kunci_grup, grup_id) > (${param(cursor.k)}::float8, ${param(cursor.id)}::uuid)`
     : "";
@@ -77,7 +75,6 @@ export async function ambilDaftar(query: DaftarQuery, userId: string): Promise<D
      terlihat as (
        select ${KOLOM_MEJA}, ${jarak} as jarak_meter, ${kunci} as kunci
        from kandidat
-       where true ${syaratArea}
      ),
      per_grup as (
        select grup_id, min(kunci) as kunci_grup

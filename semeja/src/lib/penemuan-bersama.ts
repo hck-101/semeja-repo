@@ -56,6 +56,7 @@ export async function kandidatPenemuan(
   userId: string,
   waktu: RentangWaktu,
   minatIds: string[],
+  area?: string,
 ): Promise<KandidatPenemuan | null> {
   const polaMinat = await polaNamaMinat(minatIds);
   if (minatIds.length > 0 && polaMinat.length === 0) return null;
@@ -75,6 +76,12 @@ export async function kandidatPenemuan(
     syaratMinat = `and (m.mapel ilike any($${bind.length}) or m.topik ilike any($${bind.length}))`;
   }
 
+  let syaratArea = "";
+  if (area) {
+    bind.push(area);
+    syaratArea = `and lower(t.kecamatan) = lower($${bind.length})`;
+  }
+
   const sql = `kandidat as (
        select
          m.id, m.mapel, m.topik, m.mulai_rencana, m.selesai_rencana, m.status,
@@ -84,7 +91,7 @@ export async function kandidatPenemuan(
          jumlah.hadir as jumlah_hadir,
          greatest(m.jam_mulai_at, segmen.terakhir_mulai) as aktif_terakhir_at,
          (g.visibilitas = 'publik' or anggota.profile_id is not null or saya.profile_id is not null) as boleh_persis,
-         (saya.profile_id is not null or m.host_id = $1 or m.cohost_id = $1) as saya_terlibat,
+         (saya.profile_id is not null or m.host_id = $1 or coalesce(m.cohost_id = $1, false)) as saya_terlibat,
          t.id as tempat_id, t.external_place_id as tempat_place_id, t.nama as tempat_nama,
          t.alamat as tempat_alamat, t.tipe_utama as tempat_tipe_utama, t.is_publik as tempat_is_publik,
          t.lokasi as tempat_lokasi, t.kecamatan, t.kecamatan_pusat
@@ -105,6 +112,7 @@ export async function kandidatPenemuan(
        where m.status not in ('selesai', 'dibatalkan')
          and ${syaratWaktu}
          ${syaratMinat}
+         ${syaratArea}
          and not exists (
            select 1 from blokir b
            where (b.pemblokir_id = $1 and b.diblokir_id in (m.host_id, m.cohost_id))

@@ -401,7 +401,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
           <div className={styles.body}><p>{alasanBatal || "Sesi belajar ini dibatalkan."}</p></div>
         </section>
       )}
-      <div className={styles.actions}><Link className={styles.secondary} href={hrefKembali}>Lihat {labelKembali}</Link></div>
+      <div className={styles.actions}><Link className={styles.secondary} href="/profil/riwayat">Lihat Riwayat Meja</Link></div>
     </div>
   );
 }

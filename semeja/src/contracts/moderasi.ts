@@ -115,7 +115,7 @@ export const LaporanOwnerQuery = z.object({
  * POST /api/groups/:id/reports/:reportId/action (hanya Owner)
  * - abaikan: tutup laporan
  * - hapus_konten: hapus item Rak, atau batalkan Meja
- * - bekukan: pembekuan 3 hari untuk penanggungJawab (lihat PEMBEKUAN_HARI)
+ * - bekukan: pembekuan 3 hari untuk penanggungJawab dan tutup laporan terbuka yang langsung menargetkan pengguna tersebut di Grup ini
  */
 export const TindakLaporanBody = z.object({
   aksi: TindakanLaporan,

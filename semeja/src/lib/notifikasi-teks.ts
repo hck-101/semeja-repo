@@ -63,7 +63,7 @@ export function teksNotifikasi(notifikasi: DataNotifikasi): TeksNotifikasi {
       return {
         judul: "Laporan baru di Grup",
         isi: `${notifikasi.data.grupNama} · Tinjau laporan anggota.`,
-        tautan: `/grup/${notifikasi.data.grupId}`,
+        tautan: `/grup?grup=${notifikasi.data.grupId}&panel=moderasi`,
       };
     case "laporan_ditangani":
       return {

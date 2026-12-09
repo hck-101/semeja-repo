@@ -86,6 +86,16 @@ export const MejaRingkas = z.object({
 });
 export type MejaRingkas = z.infer<typeof MejaRingkas>;
 
+/**
+ * Respons GET /api/groups/:id/meja (Dev 2): Meja satu Grup untuk tab Meja di detail Grup.
+ * `akanDatang` = terjadwal/berjalan, mulai paling awal dulu; `riwayat` = selesai/dibatalkan, terbaru dulu (maks. 20).
+ */
+export const MejaGrup = z.object({
+  akanDatang: z.array(MejaRingkas),
+  riwayat: z.array(MejaRingkas),
+});
+export type MejaGrup = z.infer<typeof MejaGrup>;
+
 /** Status pengguna yang login terhadap Meja ini. */
 export const SayaDiMeja = z.object({
   isHost: z.boolean(),

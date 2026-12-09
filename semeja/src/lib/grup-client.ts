@@ -10,9 +10,10 @@
 import { z } from "zod";
 import { ApiError, page, type ErrorCode } from "@/contracts/common";
 import {
-  Anggota, GrupDetail, Leaderboard, MintaUploadRespons, Permintaan, RakItem, type BuatGrupBody, type RAK_MIME_DIIZINKAN,
+  Anggota, GrupDetail, GrupTemuan, Leaderboard, MintaUploadRespons, Permintaan, RakItem, type BuatGrupBody, type RAK_MIME_DIIZINKAN,
 } from "@/contracts/grup";
 import type { StatusLaporan } from "@/contracts/enums";
+import { MejaGrup } from "@/contracts/meja";
 import { LaporanUntukOwner, Pembekuan, type TindakLaporanBody } from "@/contracts/moderasi";
 import { MejaApiError, pesanGagal, requestMeja } from "./meja-client";
 import { supabase } from "./supabase";
@@ -60,6 +61,16 @@ type Opsi = { token: string; signal?: AbortSignal };
 /** GET /api/groups/:id → detail Grup + status keanggotaan saya. */
 export function ambilGrup(grupId: string, { token, signal }: Opsi) {
   return requestMeja(`/api/groups/${grupId}`, GrupDetail, { token, signal });
+}
+
+/**
+ * GET /api/groups?discover=1&q= → Grup yang belum saya ikuti, untuk bagian "Temukan grup".
+ * @param q Potongan nama Grup; kosong = tanpa pencarian.
+ */
+export function temukanGrupApi(q: string, { token, signal }: Opsi) {
+  const query = new URLSearchParams({ discover: "1" });
+  if (q.trim()) query.set("q", q.trim());
+  return requestMeja(`/api/groups?${query}`, z.array(GrupTemuan), { token, signal });
 }
 
 /** PATCH /api/groups/:id → simpan pengaturan Grup (hanya Owner). */
@@ -160,6 +171,15 @@ export type LeaderboardGrup = z.infer<typeof Leaderboard>;
 /** GET /api/groups/:id/leaderboard → peringkat waktu belajar di Meja Grup (minggu ini WIB atau sepanjang waktu). */
 export function ambilLeaderboardGrup(grupId: string, range: LeaderboardGrup["range"], { token, signal }: Opsi) {
   return requestMeja(`/api/groups/${grupId}/leaderboard?range=${range}`, Leaderboard, { token, signal });
+}
+
+// ---------- Meja Grup ----------
+
+export type MejaGrupData = z.infer<typeof MejaGrup>;
+
+/** GET /api/groups/:id/meja → Meja akan datang + riwayat Meja Grup (hanya anggota). */
+export function daftarMejaGrupApi(grupId: string, { token, signal }: Opsi) {
+  return requestMeja(`/api/groups/${grupId}/meja`, MejaGrup, { token, signal });
 }
 
 // ---------- Laporan & pembekuan (Owner) ----------

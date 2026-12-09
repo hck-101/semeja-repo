@@ -5,9 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { Id } from "@/contracts/common";
-import { GabungKodeBody, GrupDetail, GrupRingkas, PermintaanBody } from "@/contracts/grup";
+import { GabungKodeBody, GrupDetail, GrupRingkas, PermintaanBody, type GrupTemuan } from "@/contracts/grup";
 import {
-  ambilGrup, gabungGrup as gabungGrupApi, gabungLewatKode, hapusAnggotaGrup, kirimPermintaan, pesanGagalGrup, ubahGrup,
+  ambilGrup, gabungGrup as gabungGrupApi, gabungLewatKode, hapusAnggotaGrup, kirimPermintaan, pesanGagalGrup, temukanGrupApi, ubahGrup,
 } from "@/lib/grup-client";
 import { pesanGagal, requestMeja } from "@/lib/meja-client";
 import { formatJamMeja, formatTanggalMeja } from "../../_meja/jadwal-meja";
@@ -22,7 +22,7 @@ import {
   akunContoh, keanggotaanPengunjung, visibilitasLabel,
   type GrupPreviewData,
 } from "./group-data";
-import { AnggotaPanelApi, LeaderboardPanelApi, ModerasiPanelApi, PermintaanPanelApi, RakPanelApi } from "./group-api-panels";
+import { AnggotaPanelApi, LeaderboardPanelApi, MejaPanelApi, ModerasiPanelApi, PermintaanPanelApi, RakPanelApi } from "./group-api-panels";
 import { AnggotaPanel, ModerasiPanel, PermintaanPanel, UndanganPanel, type UpdateGrup } from "./group-owner-panels";
 import { formatPembekuan, mejaDiblokir, pembekuanSaya, useGrupPreview } from "./grup-preview-store";
 import styles from "./group.module.css";
@@ -142,6 +142,64 @@ function UndanganMasuk({ groups, onJoin }: { groups: GrupPreviewData[]; onJoin: 
   );
 }
 
+/** Jeda ketik sebelum pencarian dikirim, supaya tidak ada request untuk setiap huruf. */
+const JEDA_CARI_MS = 300;
+
+/**
+ * Bagian "Temukan grup": Grup dari database yang belum kamu ikuti (`GET /api/groups?discover=1&q=`).
+ * Kartu membuka detail Grup tersimpan (`/grup?grup=<id>`), tempat tombol Gabung / Minta gabung berada.
+ */
+function TemukanGrup() {
+  const { accessToken } = useStudyPreview();
+  const [kata, setKata] = useState("");
+  const [cari, setCari] = useState("");
+  const [hasil, setHasil] = useState<{ q: string; data: GrupTemuan[] } | { q: string; gagal: string }>();
+  const [ulangan, setUlangan] = useState(0);
+
+  // Debounce: kata yang diketik baru dipakai sebagai query setelah pengguna berhenti mengetik.
+  useEffect(() => {
+    const timer = setTimeout(() => setCari(kata.trim()), JEDA_CARI_MS);
+    return () => clearTimeout(timer);
+  }, [kata]);
+
+  useEffect(() => {
+    // Batalkan request lama saat query berubah, supaya hasil pencarian lama tidak menimpa yang baru.
+    const controller = new AbortController();
+    temukanGrupApi(cari, { token: accessToken, signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setHasil({ q: cari, data }); })
+      .catch(err => { if (!controller.signal.aborted) setHasil({ q: cari, gagal: pesanGagalGrup(err) }); });
+    return () => controller.abort();
+  }, [accessToken, cari, ulangan]);
+
+  // Hasil untuk query lama dianggap belum ada, jadi status "Mencari…" tampil selama query baru diproses.
+  const terkini = hasil?.q === cari ? hasil : undefined;
+
+  return (
+    <section aria-labelledby="grup-temukan-title" className={styles.sectionStack}>
+      <h2 id="grup-temukan-title" className={styles.sectionTitle}>Temukan grup</h2>
+      {/* Pencarian nama Grup */}
+      <label className={styles.field}>
+        Cari nama grup
+        <input type="search" value={kata} maxLength={60} placeholder="contoh: matematika" onChange={e => setKata(e.target.value)} />
+      </label>
+      {!terkini && <p role="status">{cari ? "Mencari grup…" : "Memuat grup…"}</p>}
+      {terkini && "gagal" in terkini && <GagalMuatGrup pesan={terkini.gagal} ulang={() => {
+        setHasil(undefined);
+        setUlangan(n => n + 1);
+      }} />}
+      {terkini && "data" in terkini && <>
+        {!terkini.data.length && <p className={styles.notice}>
+          {cari ? `Tidak ada grup bernama "${cari}" yang belum kamu ikuti.` : "Belum ada grup lain untuk kamu ikuti."}
+        </p>}
+        {/* Daftar Grup temuan */}
+        {terkini.data.map(grup => <Link key={grup.id} className={styles.groupRow} href={`/grup?grup=${grup.id}`}>
+          <RingkasanKartuGrup detail={grup} pending={grup.permintaanPending} keterangan={`Owner @${grup.owner.username}`} />
+        </Link>)}
+      </>}
+    </section>
+  );
+}
+
 function DaftarGrup({ groups, onOpen, onJoinCode }: {
   groups: GrupPreviewData[];
   onOpen: (id: string, panel?: Panel) => void;
@@ -151,7 +209,6 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
   const [tersimpan, setTersimpan] = useState<{ data: GrupRingkas[] } | { gagal: string }>();
   const [ulangan, setUlangan] = useState(0);
   const mine = groups.filter(group => group.detail.saya.isAnggota);
-  const discover = groups.filter(group => !group.detail.saya.isAnggota);
   const owned = mine.filter(group => group.detail.saya.peran === "owner");
 
   useEffect(() => {
@@ -189,11 +246,7 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
             </>}
             {mine.map(({ detail }) => <KartuGrup key={detail.id} detail={detail} onOpen={() => onOpen(detail.id)} />)}
           </section>
-          <section aria-labelledby="grup-temukan-title" className={styles.sectionStack}>
-            <h2 id="grup-temukan-title" className={styles.sectionTitle}>Temukan grup</h2>
-            {!discover.length && <p className={styles.notice}>Semua grup contoh sudah kamu ikuti.</p>}
-            {discover.map(({ detail }) => <KartuGrup key={detail.id} detail={detail} onOpen={() => onOpen(detail.id)} />)}
-          </section>
+          <TemukanGrup />
         </div>
         <aside className={styles.stack} aria-label="Akses cepat Grup">
           {owned.length > 0 && (
@@ -346,10 +399,11 @@ function GagalMuatGrup({ pesan, ulang }: { pesan: string; ulang: () => void }) {
 }
 
 /** Panel di detail Grup tersimpan. Permintaan, undangan, dan moderasi hanya untuk Owner. */
-type PanelTersimpan = "anggota" | "rak" | "leaderboard" | "permintaan" | "undangan" | "moderasi";
+type PanelTersimpan = "meja" | "anggota" | "rak" | "leaderboard" | "permintaan" | "undangan" | "moderasi";
 
 /** Tab yang terlihat oleh semua anggota; panel khusus Owner dibuka dari Panel Owner. */
 const panelAnggotaTersimpan: { id: PanelTersimpan; label: string }[] = [
+  { id: "meja", label: "Meja" },
   { id: "anggota", label: "Anggota" },
   { id: "rak", label: "Rak" },
   { id: "leaderboard", label: "Leaderboard" },
@@ -367,7 +421,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
   const [hasil, setHasil] = useState<{ detail: GrupDetail } | { gagal: string }>();
   const [ulangan, setUlangan] = useState(0);
   const [layar, setLayar] = useState<"detail" | "minta" | "edit">("detail");
-  const [panel, setPanel] = useState<PanelTersimpan>("anggota");
+  const [panel, setPanel] = useState<PanelTersimpan>("meja");
   const [status, setStatus] = useState(baru ? "Grup berhasil dibuat." : "");
   const [error, setError] = useState("");
   const [proses, setProses] = useState(false);
@@ -452,6 +506,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
                 <button key={item.id} type="button" aria-pressed={panel === item.id} onClick={() => setPanel(item.id)}>{item.label}</button>
               ))}
             </div>
+            {panel === "meja" && <MejaPanelApi grupId={id} bolehBuka={detail.saya.bolehBukaMeja && !dibekukanSampai} />}
             {panel === "anggota" && <AnggotaPanelApi grupId={id} isOwner={isOwner} onBerubah={muatUlang} />}
             {panel === "rak" && <RakPanelApi grupId={id} isOwner={isOwner} />}
             {panel === "leaderboard" && <LeaderboardPanelApi grupId={id} />}

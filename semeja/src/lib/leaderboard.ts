@@ -9,25 +9,12 @@ import { QueryTypes } from "sequelize";
 import type { z } from "zod";
 import type { Leaderboard } from "@/contracts";
 import { sequelize } from "./db";
+import { awalMingguWib } from "./waktu-wib";
 
 export type LeaderboardData = z.infer<typeof Leaderboard>;
 
 /** Banyak baris teratas yang dikirim. Baris milik pengguna login tetap dikirim walau di luar batas ini. */
 const BATAS_BARIS = 20;
-const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
-const SEHARI_MS = 24 * 60 * 60 * 1000;
-
-/**
- * Awal minggu kalender WIB (Senin 00:00 WIB) yang memuat `saat`, dalam UTC.
- * Harus sama persis dengan kolom `minggu` di view supaya bisa dibandingkan dengan `=`.
- */
-export function awalMingguWib(saat: Date = new Date()): Date {
-  const wib = new Date(saat.getTime() + WIB_OFFSET_MS);
-  // getUTCDay(): Minggu = 0, Senin = 1. Hitung mundur ke Senin terdekat.
-  const mundurHari = (wib.getUTCDay() + 6) % 7;
-  const tengahMalamWib = Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth(), wib.getUTCDate());
-  return new Date(tengahMalamWib - mundurHari * SEHARI_MS - WIB_OFFSET_MS);
-}
 
 type BarisPeringkat = {
   profile_id: string;

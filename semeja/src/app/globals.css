@@ -184,7 +184,7 @@ body {
   inset-block-end: 0;
   order: 2;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding-block: 0.375rem max(0.375rem, env(safe-area-inset-bottom));
   padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
   border-block-start: 2px solid var(--line);
@@ -294,6 +294,20 @@ body {
 
 .tab-icon-profil::after {
   inset-inline: 3px;
+}
+
+.tab-icon-liga::before {
+  inset: 1px 3px 5px;
+  border: 2px solid currentColor;
+  border-radius: 0 0 3px 3px;
+  box-shadow: -3px -1px 0 -1px currentColor, 3px -1px 0 -1px currentColor;
+}
+
+.tab-icon-liga::after {
+  inset: auto 4px 1px;
+  border-block-end: 2px solid currentColor;
+  block-size: 4px;
+  background: linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
 }
 
 @media (min-width: 60rem) {

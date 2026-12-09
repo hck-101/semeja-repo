@@ -11,7 +11,7 @@ import { useStudyPreview } from "./study-preview";
 import styles from "./study.module.css";
 
 type TopicView = { screen: "list" | "add" } | { screen: "edit" | "delete"; item: Topik };
-const colors = ["#6DCCBD", "#CAB8E8", "#FFA54D"];
+const colors = ["#6DCCBD", "#DCD0F2", "#E0823A"];
 
 export function TopikPreview() {
   const { topik, topikAktif, setTopik, sesi, accessToken } = useStudyPreview();

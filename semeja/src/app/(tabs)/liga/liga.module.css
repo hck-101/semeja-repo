@@ -39,11 +39,11 @@
   gap: clamp(0.375rem, 2vw, 0.875rem);
   min-block-size: 3rem;
   padding: 0.375rem;
-  border-block-start: 1px solid #d4c4b5;
+  border-block-start: 1px solid var(--paper-line);
 }
 
 .baris[data-saya="true"] {
-  background: #dfd1ee;
+  background: var(--lilac-soft);
 }
 
 .posisi {

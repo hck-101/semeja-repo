@@ -17,7 +17,7 @@
 }
 
 .heading p {
-  color: #d4c8df;
+  color: var(--text-muted);
   font-size: 0.8125rem;
   line-height: 1.5;
 }
@@ -133,7 +133,7 @@
 .profileCard,
 .successCard {
   border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 #080713;
+  box-shadow: 4px 4px 0 var(--shadow);
   color: var(--ink);
 }
 
@@ -142,7 +142,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  background: #cab8e8;
+  background: var(--lilac);
   padding: 0.625rem 0.875rem;
   font-size: 0.75rem;
 }
@@ -166,7 +166,7 @@
   min-block-size: 2.875rem;
   padding: 0.375rem 0.625rem;
   border: 1px solid var(--line);
-  background: #fbf0d2;
+  background: var(--paper-bright);
   color: var(--ink);
   text-align: start;
   font-size: 0.8125rem;
@@ -176,9 +176,9 @@
 }
 
 .topicRow[aria-pressed="true"] {
-  border-color: #287d71;
-  box-shadow: inset 3px 0 0 #287d71;
-  background: #e7ecd2;
+  border-color: var(--teal-ink);
+  box-shadow: inset 3px 0 0 var(--teal-ink);
+  background: var(--teal-soft);
 }
 
 .topicMark {
@@ -212,7 +212,7 @@
 }
 
 .primary {
-  box-shadow: 3px 3px 0 #100d20;
+  box-shadow: 3px 3px 0 var(--shadow-soft);
   background: var(--orange);
 }
 
@@ -223,16 +223,16 @@
 
 .secondary {
   border-color: var(--line);
-  background: var(--foreground);
+  background: var(--paper);
 }
 
 .danger {
-  background: #ffb4a9;
+  background: var(--danger);
 }
 
 .inlineButton {
   min-block-size: 2.75rem;
-  color: #483568;
+  color: var(--panel-bar);
   font-weight: 600;
   text-align: start;
   text-decoration: underline;
@@ -323,7 +323,7 @@
   inline-size: 100%;
   padding: 0.5rem 0.625rem;
   border: 1px solid var(--line);
-  background: #fff3d4;
+  background: var(--paper-bright);
   color: var(--ink);
   font-size: 1rem;
   font-weight: 400;
@@ -344,9 +344,9 @@
   min-block-size: 2.75rem;
   margin: 0;
   padding: 0.5rem 0.625rem;
-  border: 1px solid #c5b8a2;
-  background: #e8dbba;
-  color: #514366;
+  border: 1px solid var(--paper-line);
+  background: var(--paper-dim);
+  color: var(--ink-muted);
   overflow-wrap: anywhere;
   font-weight: 400;
 }
@@ -358,7 +358,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-block: 0.75rem;
-  border-block: 1px solid #c5b8a2;
+  border-block: 1px solid var(--paper-line);
 }
 
 .interestSummary h3 {
@@ -374,8 +374,8 @@
 
 .interestList li {
   padding: 0.1875rem 0.5rem;
-  border: 1px solid #514366;
-  background: #cab8e8;
+  border: 1px solid var(--ink-muted);
+  background: var(--lilac);
   font-size: 0.75rem;
 }
 
@@ -397,12 +397,12 @@
   min-block-size: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  background: #fff3d4;
+  background: var(--paper-bright);
   cursor: pointer;
 }
 
 .interestOption:has(input:checked) {
-  background: #cab8e8;
+  background: var(--lilac);
 }
 
 .interestOption input {
@@ -425,7 +425,7 @@
   align-items: center;
   gap: 0.75rem;
   padding-block-end: 0.875rem;
-  border-block-end: 1px solid #c5b8a2;
+  border-block-end: 1px solid var(--paper-line);
 }
 
 .publicIdentity .avatar {
@@ -445,7 +445,7 @@
 }
 
 .error {
-  color: #8e1638;
+  color: var(--danger-ink);
   font-weight: 600;
 }
 
@@ -475,7 +475,7 @@
 }
 
 .segmented button[aria-pressed="true"] {
-  background: #cab8e8;
+  background: var(--lilac);
   color: var(--ink);
   box-shadow: inset 0 -2px var(--orange);
 }
@@ -491,7 +491,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.875rem;
-  background: #cab8e8;
+  background: var(--lilac);
   overflow-wrap: anywhere;
 }
 
@@ -502,7 +502,7 @@
   inline-size: 2.875rem;
   block-size: 2.875rem;
   border: 1px solid var(--ink);
-  background: var(--foreground);
+  background: var(--paper);
   font-family: var(--font-pixelify), monospace;
   font-size: 1.5rem;
   font-weight: 700;
@@ -553,8 +553,8 @@
   justify-content: center;
   align-items: end;
   gap: 0.1875rem;
-  border-block-end: 1px solid #826d8f;
-  background-image: repeating-linear-gradient(0deg, transparent 0 23%, #57407520 24% 25%);
+  border-block-end: 1px solid var(--line-paper);
+  background-image: repeating-linear-gradient(0deg, transparent 0 23%, #2a214014 24% 25%);
 }
 
 .bars > span {
@@ -568,11 +568,11 @@
 }
 
 .mejaBar {
-  background: #735499;
+  background: var(--panel-bar);
 }
 
 .soloBar {
-  background: #df8238;
+  background: var(--orange-strong);
 }
 
 .chartLegend {

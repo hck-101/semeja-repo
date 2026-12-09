@@ -17,7 +17,7 @@
 }
 
 .subtitle {
-  color: #d8ccef;
+  color: var(--text-muted);
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
@@ -47,9 +47,9 @@
   min-inline-size: 0;
   padding: 0.7rem 0.75rem;
   border: 2px solid var(--line);
-  background: var(--foreground);
+  background: var(--paper);
   color: var(--ink);
-  box-shadow: 3px 3px #080713;
+  box-shadow: 3px 3px var(--shadow);
   overflow-wrap: anywhere;
 }
 
@@ -57,7 +57,7 @@
 
 .segmentCard:nth-child(3) {
   grid-column: 1 / -1;
-  background: #352849;
+  background: var(--surface);
   color: var(--foreground);
 }
 
@@ -87,7 +87,7 @@
 }
 
 .clock {
-  background: #171e35;
+  background: var(--screen);
   color: var(--foreground);
 }
 
@@ -109,11 +109,11 @@
 }
 
 .clock .bigNumber { color: var(--orange); }
-.clock .bigNumber[data-molor="true"] { color: #ffa3a3; }
+.clock .bigNumber[data-molor="true"] { color: var(--danger-ink); }
 
 .status {
   border: 1px solid var(--line);
-  background: #ddccef;
+  background: var(--lilac-soft);
   padding: 0.25rem 0.55rem;
   color: var(--ink);
   font-size: 0.6875rem;
@@ -132,14 +132,14 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.5rem;
   align-items: center;
-  border-block-end: 1px solid #ac9ab2;
+  border-block-end: 1px solid var(--line-paper-soft);
   padding: 0.55rem 0.35rem;
   font-size: 0.75rem;
 }
 
 .segments li:last-child, .upcoming li:last-child { border-block-end: 0; }
-.segments li[data-status="berjalan"] { background: #cae8df; }
-.segments li[data-status="dilewati"] { color: #62536d; }
+.segments li[data-status="berjalan"] { background: var(--teal-soft); }
+.segments li[data-status="dilewati"] { color: var(--ink-muted); }
 
 .segments small, .upcoming small {
   display: block;
@@ -165,12 +165,12 @@
   cursor: pointer;
 }
 
-.secondary { background: #fff4d7; }
+.secondary { background: var(--paper-bright); }
 
 .attendance {
   display: grid;
   justify-content: start;
-  background: #decff1;
+  background: var(--lilac-soft);
   text-align: start;
 }
 
@@ -198,7 +198,7 @@
 .field textarea {
   width: 100%;
   border: 1px solid var(--line);
-  background: #fff4d7;
+  background: var(--paper-bright);
   padding: 0.55rem;
   color: var(--ink);
   font: inherit;
@@ -208,22 +208,22 @@
 
 .feedback, .materials {
   border: 1px solid var(--line);
-  background: #ddccef;
+  background: var(--lilac-soft);
   padding: 0.65rem 0.75rem;
 }
 
 .materials summary { cursor: pointer; font-weight: 600; }
 .materials ul { margin-block: 0.3rem 0; padding-inline-start: 1.25rem; list-style: square; }
 .materials a { text-decoration: underline; text-underline-offset: 0.17em; }
-.cancelCard { background: #ffd4b6; }
-.doneCard { background: #9edacf; }
+.cancelCard { background: var(--orange-soft); }
+.doneCard { background: var(--teal); }
 
 .flashcard {
   inline-size: min(100%, 42rem);
-  background: #ddccef;
+  background: var(--lilac-soft);
 }
 
-.flashcard[data-jawaban="true"] { background: #9edacf; }
+.flashcard[data-jawaban="true"] { background: var(--teal); }
 
 .flashcard .body {
   min-block-size: 10rem;

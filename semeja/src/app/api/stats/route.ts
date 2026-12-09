@@ -34,7 +34,10 @@ const statistik = handle(async (req: Request) => {
       selesai_at: { [Op.ne]: null },
       durasi_detik: { [Op.gt]: 0 },
     },
-    include: [{ association: "topic", attributes: ["id", "nama"], where: { profile_id: id }, required: false }],
+    include: [
+      { association: "topic", attributes: ["id", "nama"], where: { profile_id: id }, required: false },
+      { association: "meja", attributes: ["topik"], required: false },
+    ],
   });
 
   const perHari = new Map<string, Statistik["perHari"][number]>();
@@ -43,7 +46,7 @@ const statistik = handle(async (req: Request) => {
     perHari.set(tanggal, { tanggal, soloDetik: 0, mejaDetik: 0 });
   }
 
-  const perTopik = new Map<string | null, Statistik["perTopik"][number]>();
+  const perTopik = new Map<string, Statistik["perTopik"][number]>();
   let soloDetik = 0;
   let mejaDetik = 0;
   for (const sesi of sesiSelesai) {
@@ -58,9 +61,11 @@ const statistik = handle(async (req: Request) => {
       mejaDetik += detik;
     }
 
-    const topicId = sesi.topic?.id ?? null;
-    const nama = sesi.topic?.nama ?? "Tanpa topik";
-    perTopik.set(topicId, { topicId, nama, detik: (perTopik.get(topicId)?.detik ?? 0) + detik });
+    const { sumber } = sesi;
+    const topicId = sumber === "solo" ? sesi.topic?.id ?? null : null;
+    const nama = (sumber === "solo" ? sesi.topic?.nama : sesi.meja?.topik.trim()) || "Tanpa topik";
+    const kunci = `${sumber}:${topicId ?? nama}`;
+    perTopik.set(kunci, { topicId, nama, sumber, detik: (perTopik.get(kunci)?.detik ?? 0) + detik });
   }
 
   const data: Statistik = {

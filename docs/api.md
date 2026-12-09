@@ -27,7 +27,8 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | POST | `/api/sessions` | `topicId, mode: pomodoro\|kustom, durasiRencanaMenit` | Mulai sesi solo; 409 jika masih ada sesi solo aktif | P0 |
 | POST | `/api/sessions/:id/stop` | — | Menyimpan `selesai_at` dan `durasi_detik` | P0 |
 | GET | `/api/sessions/active` | — | Sesi aktif (untuk memulihkan timer setelah refresh) | P0 |
-| GET | `/api/stats` | `range=day\|week\|month, date` | Total, per topik, per hari, dipisah `solo` dan `meja` | P0 |
+| GET | `/api/sessions/latest` | — | Sesi Solo terakhir yang sudah selesai milik pengguna login, atau `null` | P0 |
+| GET | `/api/stats` | `range=day\|week\|month, date` | Total, per hari, dan per topik. Setiap baris per topik memuat `sumber` (`solo` atau `meja`). Topik Meja diambil dari Meja yang terkait dengan sesi. | P0 |
 
 ## Grup, anggota, Rak & leaderboard
 

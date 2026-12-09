@@ -109,10 +109,11 @@ function JamFokus({ detik, settings, topik, urutan, istirahat, onSettings }: {
 }
 
 export function TimerPreview() {
-  const { profil, accessToken, topik, topikAktif, pilihTopik, sesi, setSesi } = useStudyPreview();
+  const { profil, accessToken, topik, topikAktif, pilihTopik, setSesi } = useStudyPreview();
   const userId = profil.id;
   const [settings, setSettings] = useState(preset);
   const [view, setView] = useState<TimerView>({ screen: "loading" });
+  const [terakhir, setTerakhir] = useState<Sesi | "gagal" | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const requestPending = useRef(false);
@@ -152,6 +153,15 @@ export function TimerPreview() {
     return () => controller.abort();
   }, [accessToken, pilihTopik, userId, view.screen]);
 
+  useEffect(() => {
+    if (view.screen !== "ready") return;
+    const controller = new AbortController();
+    requestAkun("/api/sessions/latest", Sesi.nullable(), { token: accessToken, signal: controller.signal })
+      .then((sesi) => { if (!controller.signal.aborted) setTerakhir(sesi); })
+      .catch(() => { if (!controller.signal.aborted) setTerakhir((sebelumnya) => sebelumnya ?? "gagal"); });
+    return () => controller.abort();
+  }, [accessToken, view.screen]);
+
   async function start(putaran: TimerRound) {
     if (!putaran.topikId || requestPending.current) return;
     requestPending.current = true;
@@ -183,6 +193,7 @@ export function TimerPreview() {
       const topikSesi = topik.find(item => item.id === selesai.topicId);
       const durasiDetik = selesai.durasiDetik ?? 0;
       if (topikSesi) setSesi(current => [...current, { topik: topikSesi, durasiDetik }]);
+      setTerakhir(selesai);
 
       if (otomatis && topikSesi && putaran.urutan < putaran.pengaturan.siklus && selesai.selesaiAt) {
         const rehat: Istirahat = {
@@ -288,8 +299,6 @@ export function TimerPreview() {
     );
   }
 
-  const terakhir = sesi.at(-1);
-
   return (
     <>
       <header className={styles.heading}>
@@ -328,7 +337,11 @@ export function TimerPreview() {
         {terakhir && (
           <section className={`retro-panel ${styles.recent}`} aria-labelledby="recent-title">
             <h2 className="panel-title" id="recent-title">Sesi terakhir</h2>
-            <p>{terakhir.topik.nama} <span>{durasiBelajar(terakhir.durasiDetik)}</span></p>
+            {terakhir === "gagal" ? <p role="alert">Sesi terakhir gagal dimuat.</p> : (
+              <p>{topik.find(item => item.id === terakhir.topicId)?.nama ?? "Topik dihapus"}
+                <span>{durasiBelajar(terakhir.durasiDetik ?? 0)}</span>
+              </p>
+            )}
           </section>
         )}
       </div>

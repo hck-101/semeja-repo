@@ -2,13 +2,41 @@ import "server-only";
 import { Op, QueryTypes, type Transaction } from "sequelize";
 import type { z } from "zod";
 import { detikMeja, detikSegmen } from "@/contracts/clock";
-import type { ReviewBody, ReviewMeja } from "@/contracts/meja";
+import type { ReviewBody, ReviewMeja, RiwayatMeja } from "@/contracts/meja";
 import { Meja, MejaPeserta, MejaSegmen } from "@/models/meja";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { pastikanId } from "./grup";
 import { keDaftarSegmen, keProfil, keStatusJam } from "./meja";
 import { salingTerblokir } from "./profil";
+
+export async function daftarRiwayatMeja(userId: string): Promise<RiwayatMeja> {
+  const [tabel] = await sequelize.query<{ tersedia: boolean }>(
+    "select to_regclass('public.blokir') is not null as tersedia",
+    { type: QueryTypes.SELECT },
+  );
+  const filterBlokir = tabel?.tersedia ? `and not exists (
+    select 1 from blokir b
+    where (b.pemblokir_id = $1 and b.diblokir_id in (m.host_id, m.cohost_id))
+       or (b.diblokir_id = $1 and b.pemblokir_id in (m.host_id, m.cohost_id))
+  )` : "";
+
+  type BarisRiwayat = Omit<RiwayatMeja[number], "mulaiRencana"> & { mulaiRencana: Date };
+  const riwayat = await sequelize.query<BarisRiwayat>(
+    `select m.id, m.topik, m.status, m.mulai_rencana as "mulaiRencana",
+            jsonb_build_object('nama', g.nama) as grup,
+            (select count(*)::int from meja_peserta p where p.meja_id = m.id and p.checkin_at is not null) as "jumlahHadir"
+     from meja m join grup g on g.id = m.grup_id
+     where m.status in ('selesai', 'dibatalkan')
+       and (m.host_id = $1 or m.cohost_id = $1 or exists (
+         select 1 from meja_peserta p where p.meja_id = m.id and p.profile_id = $1
+       ))
+       ${filterBlokir}
+     order by coalesce(m.selesai_at, m.mulai_rencana) desc, m.id desc`,
+    { bind: [userId], type: QueryTypes.SELECT },
+  );
+  return riwayat.map((meja) => ({ ...meja, mulaiRencana: meja.mulaiRencana.toISOString() }));
+}
 
 async function konteksReview(mejaId: string, userId: string) {
   pastikanId(mejaId, "Meja tidak ditemukan");

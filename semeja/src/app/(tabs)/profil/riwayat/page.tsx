@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { RiwayatMejaPreview } from "../../_meja/riwayat-meja-preview";
+import { RiwayatMejaLive } from "../../_meja/riwayat-meja";
 
 export const metadata: Metadata = { title: "Riwayat Meja" };
+export const instant = false;
 
 export default function RiwayatPage() {
-  return <RiwayatMejaPreview />;
+  return <RiwayatMejaLive />;
 }

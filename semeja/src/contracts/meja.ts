@@ -86,6 +86,13 @@ export const MejaRingkas = z.object({
 });
 export type MejaRingkas = z.infer<typeof MejaRingkas>;
 
+/** GET /api/meja/riwayat */
+export const RiwayatMeja = z.array(MejaRingkas.pick({ id: true, topik: true, mulaiRencana: true, jumlahHadir: true }).extend({
+  grup: MejaRingkas.shape.grup.pick({ nama: true }),
+  status: z.enum(["selesai", "dibatalkan"]),
+}));
+export type RiwayatMeja = z.infer<typeof RiwayatMeja>;
+
 /** Status pengguna yang login terhadap Meja ini. */
 export const SayaDiMeja = z.object({
   isHost: z.boolean(),

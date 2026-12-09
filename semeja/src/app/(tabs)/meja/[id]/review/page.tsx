@@ -6,6 +6,7 @@ import { mejaRiwayatContoh } from "../../../_meja/meja-riwayat-contoh";
 import { MejaReviewPreview } from "../../../_meja/meja-review-preview";
 
 export const metadata: Metadata = { title: "Review Meja" };
+export const instant = false;
 
 export function generateStaticParams() {
   return [...mejaContoh, ...mejaRiwayatContoh].map(({ detail }) => ({ id: detail.id }));

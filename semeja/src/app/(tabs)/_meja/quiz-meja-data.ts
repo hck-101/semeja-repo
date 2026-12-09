@@ -1,4 +1,4 @@
-import type { SoalInput, Soal } from "@/contracts/challenge";
+import type { Soal } from "@/contracts/challenge";
 import type { SumberKonten } from "@/contracts/enums";
 import type { z } from "zod";
 import { alasanKontenTerkunci } from "./jadwal-meja";
@@ -10,11 +10,6 @@ export type QuizContoh = {
   jawabanDemo: Record<string, number>;
   sumber?: z.infer<typeof SumberKonten>;
 };
-
-export const drafQuizContoh: SoalInput[] = [
-  { pertanyaan: "Apa tujuan pertanyaan lanjutan saat berdiskusi?", pilihan: ["Memperjelas jawaban", "Mengganti topik", "Mengakhiri diskusi"], jawabanBenar: 0, pembahasan: "Pertanyaan lanjutan membantu kita memahami detail dari jawaban awal." },
-  { pertanyaan: "Apa yang sebaiknya dilakukan setelah mendengar penjelasan teman?", pilihan: ["Langsung menyela", "Merangkum dengan kata-kata sendiri", "Mengulang kalimat tanpa konteks"], jawabanBenar: 1, pembahasan: "Merangkum membantu memastikan kita memahami inti penjelasan." },
-];
 
 export function skorQuiz(quiz: QuizContoh, demo: boolean) {
   const jawaban = demo ? quiz.jawabanDemo : quiz.jawabanSaya;

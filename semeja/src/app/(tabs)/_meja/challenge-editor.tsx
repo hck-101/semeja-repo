@@ -10,7 +10,6 @@ import {
 import { alasanKontenTerkunci, butuhTopikChallenge, labelAktivitas, type AktivitasChallenge } from "./jadwal-meja";
 import { bisaKelolaMeja } from "./jalankan-meja";
 import { useMejaPreview } from "./meja-preview-store";
-import { drafQuizContoh } from "./quiz-meja-data";
 import { useWaktuMeja } from "./use-waktu-meja";
 import styles from "./challenge.module.css";
 import review from "./review-meja.module.css";
@@ -32,12 +31,11 @@ type EditorDaftarProps<T> = {
   topik: string;
   terkunci: string | null;
   saran?: (topik: string) => T[] | Promise<T[]>; // bisa async: Meja asli memanggil AI lewat API
-  isiJawaban?: (daftar: T[]) => T[] | null;
   simpan: (daftar: T[], sumber: AsalKonten) => string | undefined | Promise<string | undefined>;
 };
 
 function EditorDaftar<T>({
-  aktivitas, awal, sumberAwal, kosong, isi, validasi, rapikan, topik, terkunci, saran, isiJawaban, simpan,
+  aktivitas, awal, sumberAwal, kosong, isi, validasi, rapikan, topik, terkunci, saran, simpan,
 }: EditorDaftarProps<T>) {
   const [draf, setDraf] = useState<DrafEditor<T>>({ daftar: awal?.length ? awal : [kosong], sumber: sumberAwal ?? "manual" });
   const [sebelumAi, setSebelumAi] = useState<DrafEditor<T> | null>(null);
@@ -57,12 +55,8 @@ function EditorDaftar<T>({
     setError("");
   }
 
-  function buatDraf(daftar: T[] | null) {
+  function buatDraf(daftar: T[]) {
     if (terkunci) return;
-    if (!daftar) {
-      setError("Isi soal yang ingin dijawab sebelum membuat draf jawaban.");
-      return;
-    }
     setSebelumAi(current => current ?? draf);
     setDraf({ daftar, sumber: "ai" });
     setIndeks(0);
@@ -144,10 +138,8 @@ function EditorDaftar<T>({
             <h2 className="panel-title" id="judul-ai-challenge">Draf dengan AI · P1</h2>
             <div className={`${review.body} ${styles.ai}`}>
               <p>Topik segmen <strong>{topik}</strong></p>
-              {isiJawaban && <button type="button" className={review.secondary}
-                onClick={() => buatDraf(isiJawaban(draf.daftar))}>Buat jawaban dari soal</button>}
               <button type="button" className={review.primary} disabled={membuatDraf} onClick={() => void mintaSaran(saran)}>
-                {membuatDraf ? "Membuat draf…" : isiJawaban ? "Buat soal dan jawaban dari topik" : "Buat draf dengan AI"}
+                {membuatDraf ? "Membuat draf…" : "Buat draf dengan AI"}
               </button>
               {sebelumAi && <button type="button" className={review.secondary} onClick={() => {
                 setDraf(sebelumAi);
@@ -222,10 +214,6 @@ export function EditorKartu(props: PropsEditor<KartuChallengeInput>) {
     <EditorDaftar<KartuChallengeInput> {...props} aktivitas="flashcard"
       kosong={{ depan: "", belakang: "" }} validasi={z.array(KartuInput).min(1).max(batasItem.flashcard)}
       rapikan={item => ({ depan: item.depan.trim(), belakang: item.belakang.trim() })}
-      saran={props.saran ?? (topik => [
-        { depan: topik, belakang: "Jelaskan pengertian topik ini dengan kata-katamu sendiri." },
-        { depan: "Contoh penerapan", belakang: `Sebutkan satu contoh penerapan dari ${topik}.` },
-      ])}
       isi={(item, ubah) => (
         <div className={styles.duaKolom}>
           <Teks label="Sisi depan" value={item.depan} batas={300} ubah={depan => ubah({ ...item, depan })} />
@@ -245,8 +233,6 @@ export function EditorQuiz(props: PropsEditor<SoalInput>) {
         pertanyaan: item.pertanyaan.trim(), pilihan: item.pilihan.map(opsi => opsi.trim()).filter(Boolean),
         jawabanBenar: item.jawabanBenar, pembahasan: item.pembahasan?.trim() || null,
       })}
-      saran={props.saran ?? (topik => drafQuizContoh.map((item, index) => index === 0
-        ? { ...item, pertanyaan: `Saat membahas ${topik}, apa tujuan pertanyaan lanjutan?` } : item))}
       isi={(item, ubah) => (
         <>
           <Teks label="Pertanyaan" value={item.pertanyaan} batas={500} ubah={pertanyaan => ubah({ ...item, pertanyaan })} />
@@ -264,8 +250,6 @@ export function EditorQuiz(props: PropsEditor<SoalInput>) {
       )} />
   );
 }
-
-const kalimatJawabanContoh = "Jelaskan gagasan utama, dukung dengan satu contoh, lalu simpulkan.";
 
 export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; segmenId: string; onBack: () => void }) {
   const { semuaMeja, ubahMeja } = useMejaPreview();
@@ -323,9 +307,6 @@ export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; 
         <EditorDaftar aktivitas={aktivitas} topik={topik} terkunci={terkunci}
           awal={konten?.aktivitas === "bedah_soal" ? konten.item : undefined} sumberAwal={konten?.sumber}
           kosong={{ soal: "", jawaban: "" }} validasi={z.array(IsianBedahSoal).min(1).max(batasItem.bedah_soal)}
-          saran={topik => [{ soal: `Bagaimana kamu menjelaskan ${topik} dengan satu contoh?`, jawaban: kalimatJawabanContoh }]}
-          isiJawaban={daftar => daftar.every(item => item.soal.trim())
-            ? daftar.map(item => ({ ...item, jawaban: kalimatJawabanContoh })) : null}
           isi={(item, ubah) => (
             <>
               <Teks label="Soal" value={item.soal} batas={500} ubah={soal => ubah({ ...item, soal })} />

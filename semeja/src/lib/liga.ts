@@ -1,6 +1,6 @@
 import "server-only";
 import { QueryTypes, type Transaction } from "sequelize";
-import { KAPASITAS_LIGA, type LigaMingguan } from "@/contracts/liga";
+import { KAPASITAS_LIGA, NAMA_TINGKAT_LIGA, type LigaMingguan } from "@/contracts/liga";
 import { sequelize } from "./db";
 import { awalMingguWib, tanggalWib } from "./waktu-wib";
 
@@ -16,7 +16,15 @@ type SkorLiga = {
 };
 
 const awalKursi = (kursi: number) => Math.floor((kursi - 1) / KAPASITAS_LIGA) * KAPASITAS_LIGA;
-const kuotaZona = (jumlah: number) => Math.floor(jumlah / 4);
+const batasiTingkat = (tingkat: number) => Math.min(NAMA_TINGKAT_LIGA.length, Math.max(1, tingkat));
+
+function kuotaPerpindahan(tingkat: number, jumlah: number) {
+  const kuota = Math.floor(jumlah / 4);
+  return {
+    kuotaNaik: tingkat < NAMA_TINGKAT_LIGA.length ? kuota : 0,
+    kuotaTurun: tingkat > 1 ? kuota : 0,
+  };
+}
 
 async function tempatTerakhir(userId: string, minggu: string, transaction?: Transaction) {
   const [tempat] = await sequelize.query<TempatLiga>(
@@ -80,12 +88,11 @@ async function bentukLiga(userId: string, sekarang: Date, tempat?: TempatLiga, t
 
   const skor = await skorKelompok(tempat, sekarang, userId, transaction);
   if (!skor.some((baris) => baris.id === userId)) return { ...periode, kelompok: null };
-  const kuota = kuotaZona(skor.length);
+  const tingkat = batasiTingkat(tempat.tingkat);
   return { ...periode, kelompok: {
-    tingkat: tempat.tingkat,
+    tingkat,
     jumlahPeserta: skor.length,
-    kuotaNaik: kuota,
-    kuotaTurun: tempat.tingkat > 1 ? kuota : 0,
+    ...kuotaPerpindahan(tingkat, skor.length),
     peringkat: skor.map((baris, i) => ({
       peringkat: i + 1,
       profil: { id: baris.id, username: baris.username, nama: baris.nama },
@@ -99,8 +106,8 @@ async function bentukLiga(userId: string, sekarang: Date, tempat?: TempatLiga, t
 async function tetapkanPerpindahan(tempat: TempatLiga, userId: string, transaction: Transaction) {
   const akhir = new Date(new Date(`${tempat.minggu}T00:00:00+07:00`).getTime() + SEMINGGU_MS);
   const skor = await skorKelompok(tempat, akhir, userId, transaction);
-  const kuota = kuotaZona(skor.length);
-  const perubahan = skor.map((_, i) => i < kuota ? 1 : tempat.tingkat > 1 && i >= skor.length - kuota ? -1 : 0);
+  const { kuotaNaik, kuotaTurun } = kuotaPerpindahan(tempat.tingkat, skor.length);
+  const perubahan = skor.map((_, i) => i < kuotaNaik ? 1 : i >= skor.length - kuotaTurun ? -1 : 0);
   await sequelize.query(
     `update liga_peserta l set perpindahan = hasil.delta
        from unnest($3::uuid[], $4::smallint[]) as hasil(profil, delta)
@@ -125,7 +132,11 @@ export function gabungLiga(userId: string) {
     const lalu = await tempatTerakhir(userId, minggu, transaction);
     if (lalu?.minggu === minggu) return bentukLiga(userId, sekarang, lalu, transaction);
 
-    const tingkat = lalu ? lalu.tingkat + (lalu.perpindahan ?? await tetapkanPerpindahan(lalu, userId, transaction)) : 1;
+    let tingkat = 1;
+    if (lalu) {
+      const perpindahan = lalu.perpindahan ?? await tetapkanPerpindahan(lalu, userId, transaction);
+      tingkat = batasiTingkat(batasiTingkat(lalu.tingkat) + perpindahan);
+    }
     const [tempat] = await sequelize.query<TempatLiga>(
       `insert into liga_peserta (minggu, profile_id, tingkat, kursi)
        select $1::date, $2::uuid, $3::int, coalesce(max(kursi), 0) + 1

@@ -14,8 +14,7 @@ export const POST = handle(async (req: Request) => {
   const body = await parseBody(req, AiRundownBody);
 
   const prompt = `Susun rundown belajar kelompok tatap muka.
-Mata pelajaran: ${body.mapel}
-Topik: ${body.topik}
+Topik utama: ${JSON.stringify(body.topik)}
 Total durasi: ${body.durasiMenit} menit${body.suasana ? `\nSuasana yang diinginkan: ${body.suasana}` : ""}
 
 Aktivitas yang boleh dipakai:
@@ -29,9 +28,10 @@ Aktivitas yang boleh dipakai:
 
 Aturan:
 - 2 sampai 8 segmen, durasi tiap segmen 5–240 menit, jumlah semua durasi = ${body.durasiMenit} menit.
-- Segmen selain belajar_mandiri dan istirahat wajib punya "topik" (sub-topik spesifik, maks 120 karakter).
+- Segmen selain belajar_mandiri dan istirahat wajib punya "topik" (subtopik materi yang spesifik dan terkait langsung dengan topik utama, maks 120 karakter).
+- Untuk Flashcard, Quiz, dan Bedah Soal, sebutkan materi yang akan dipelajari pada "topik" segmen. Judul seperti "Kuis Cepat Pemahaman Topik" terlalu umum.
 - "catatan" berisi arahan singkat untuk Host (maks 200 karakter) atau null.
-- Gunakan bahasa yang sama dengan topik. Jawab HANYA dengan JSON.
+- Tulis topik segmen dan catatan dalam bahasa Indonesia. Jawab HANYA dengan JSON.
 
 Format: {"segmen":[{"aktivitas":"diskusi","durasiRencanaMenit":15,"topik":"...","catatan":"..."}]}`;
 

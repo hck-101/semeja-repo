@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { KAPASITAS_LIGA, LigaMingguan } from "@/contracts/liga";
+import { KAPASITAS_LIGA, LigaMingguan, NAMA_TINGKAT_LIGA } from "@/contracts/liga";
 import { requestAkun } from "@/lib/akun-client";
 import { useStudyPreview } from "../_study/study-preview";
 import studyStyles from "../_study/study.module.css";
@@ -81,6 +81,10 @@ export function LigaLive() {
   const lewat = pengukuran ? Math.max(0, Math.min(waktu - pengukuran.diterimaPada, PERBARUI_MS)) : 0;
   const diukurPada = periode ? Date.parse(periode.diukurAt) : 0;
   const saya = kelompok?.peringkat.find((baris) => baris.isSaya);
+  const keteranganZona = kelompok && [
+    kelompok.kuotaNaik > 0 && `${kelompok.kuotaNaik} teratas naik`,
+    kelompok.kuotaTurun > 0 && `${kelompok.kuotaTurun} terbawah turun`,
+  ].filter(Boolean).join(" · ");
 
   return (
     <div className={studyStyles.narrow}>
@@ -108,10 +112,10 @@ export function LigaLive() {
         </section>
       ) : (
         <section className="retro-panel" aria-labelledby="papan-liga">
-          <h2 id="papan-liga" className="panel-title">Tingkat {kelompok.tingkat}</h2>
+          <h2 id="papan-liga" className="panel-title">{NAMA_TINGKAT_LIGA[kelompok.tingkat - 1]}</h2>
           <div className={styles.aturan}>
             <p>{kelompok.jumlahPeserta} dari {KAPASITAS_LIGA} peserta</p>
-            {kelompok.kuotaNaik > 0 && <p>{kelompok.kuotaNaik} teratas naik{kelompok.kuotaTurun > 0 && ` · ${kelompok.kuotaTurun} terbawah turun`}</p>}
+            {keteranganZona && <p>{keteranganZona}</p>}
           </div>
           <ol className={styles.papan} aria-label="Peringkat Liga">
             {kelompok.peringkat.map((baris) => {

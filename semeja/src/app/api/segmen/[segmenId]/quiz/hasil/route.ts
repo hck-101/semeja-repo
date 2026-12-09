@@ -15,8 +15,8 @@ export const GET = handle(async (req: Request, ctx: RouteContext<"/api/segmen/[s
   // Yang boleh melihat: Host/co-host, atau peserta yang sudah check-in (walau sudah pulang).
   const isHost = user.id === meja.host_id || user.id === meja.cohost_id;
   const peserta = isHost ? null : await MejaPeserta.findOne({ where: { meja_id: meja.id, profile_id: user.id } });
-  if (!isHost && !peserta?.checkin_at) throw new HttpError("CONTENT_NOT_OPEN", "Hasil Quiz hanya untuk peserta yang check-in.");
-  if (segmen.status !== "selesai" && segmen.status !== "dilewati") throw new HttpError("QUIZ_NOT_OPEN", "Hasil terbuka setelah Quiz ditutup.");
+  if (!isHost && !peserta?.checkin_at) throw new HttpError("CONTENT_NOT_OPEN", "Hasil Kuis hanya untuk peserta yang telah mengonfirmasi kehadiran.");
+  if (segmen.status !== "selesai" && segmen.status !== "dilewati") throw new HttpError("QUIZ_NOT_OPEN", "Hasil terbuka setelah Kuis ditutup.");
 
   // Skor per peserta yang check-in. Soal yang tidak dijawab dihitung salah.
   // Seri: yang lebih dulu selesai menjawab di atas; yang tidak menjawab sama sekali di bawah.

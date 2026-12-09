@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import type { MejaRingkas } from "@/contracts/meja";
 import { ActiveSince } from "./ActiveSince";
 
@@ -65,9 +65,9 @@ export function DiscoverMapSelectionSheet({ selection, onClose }: { selection: S
                 {statusLabel(meja)}
                 {meja.aktivitasSekarang ? ` · ${meja.aktivitasSekarang.replaceAll("_", " ")}` : ""}
               </span>
-              <Link href={`/meja/${meja.id}`} className="discover-map__session-link">
+              <TombolNavigasi href={`/meja/${meja.id}`} arah="maju">
                 Lihat Meja
-              </Link>
+              </TombolNavigasi>
             </div>
           </li>
         ))}

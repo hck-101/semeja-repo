@@ -38,18 +38,6 @@
   text-transform: uppercase;
 }
 
-.back {
-  inline-size: fit-content;
-  min-block-size: 2.25rem;
-  padding-block: 0.25rem;
-  color: var(--title);
-  font-size: 0.8125rem;
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
 .stats {
   display: grid;
   gap: 0.55rem;
@@ -64,7 +52,7 @@
   border: 2px solid var(--border);
   background: var(--panel);
   color: var(--panel-text);
-  box-shadow: 3px 3px var(--border);
+  box-shadow: 3px 3px var(--shadow);
   overflow-wrap: anywhere;
 }
 
@@ -103,7 +91,7 @@
   color: var(--panel-text);
   font-size: 0.8125rem;
   font-weight: 700;
-  box-shadow: 3px 3px var(--border);
+  box-shadow: 3px 3px var(--shadow);
 }
 
 .columns { align-items: start; }
@@ -233,7 +221,7 @@
   font-size: 0.8125rem;
   font-weight: 700;
   text-align: center;
-  box-shadow: 2px 2px 0 var(--border);
+  box-shadow: 2px 2px 0 var(--shadow);
   cursor: pointer;
 }
 
@@ -353,7 +341,7 @@ button.quizSegment:hover strong {
   border: 2px solid var(--border);
   background: var(--panel);
   color: var(--panel-text);
-  box-shadow: 3px 3px var(--border);
+  box-shadow: 3px 3px var(--shadow);
 }
 
 .historyRow:hover { background: var(--panel-alt);

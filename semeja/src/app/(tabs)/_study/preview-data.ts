@@ -28,7 +28,7 @@ export type SesiPreview = {
 export function durasiBelajar(detik: number) {
   const jam = Math.floor(detik / 3600);
   const menit = Math.floor(detik / 60) % 60;
-  if (jam > 0) return menit ? `${jam} j ${menit} m` : `${jam} j`;
-  if (menit > 0) return `${menit} m`;
-  return `${detik} dtk`;
+  if (jam > 0) return menit ? `${jam} jam ${menit} menit` : `${jam} jam`;
+  if (menit > 0) return `${menit} menit`;
+  return `${detik} detik`;
 }

@@ -75,5 +75,5 @@ function arsipBatal(id: string, topik: string, mulai: string, selesaiAt: string,
 export const mejaRiwayatContoh = [
   bersama,
   arsipBatal(mejaId.kosakata, "Kosakata santai", "2026-12-04T16:00:00+07:00", "2026-12-04T08:00:00.000Z", "Host membatalkan Meja karena tempat belajar tutup."),
-  arsipBatal(mejaId.latihan, "Latihan soal", "2026-12-02T13:00:00+07:00", "2026-12-02T06:30:00.000Z", "Tidak ada peserta check-in dalam 30 menit."),
+  arsipBatal(mejaId.latihan, "Latihan soal", "2026-12-02T13:00:00+07:00", "2026-12-02T06:30:00.000Z", "Tidak ada peserta yang mengonfirmasi kehadiran dalam 30 menit."),
 ];

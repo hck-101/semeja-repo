@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { RiwayatMeja } from "@/contracts/meja";
@@ -23,7 +24,7 @@ export function RiwayatMejaLive() {
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href="/profil">← Profil</Link>
+      <TombolNavigasi href="/profil">Profil</TombolNavigasi>
       <header className={styles.heading}>
         <h1 className="page-title">Riwayat Meja</h1>
         <p>Meja yang sudah selesai atau dibatalkan.</p>

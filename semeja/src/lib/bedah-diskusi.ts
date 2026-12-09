@@ -105,11 +105,11 @@ export async function bukaJawaban(segmenId: string, itemId: string, userId: stri
 
   if (!item) throw new HttpError("NOT_FOUND", "Soal tidak ditemukan di segmen ini.");
   if (userId !== item.host_id && userId !== item.cohost_id) {
-    throw new HttpError("NOT_MEJA_HOST", "Hanya Host atau co-host yang bisa membuka jawaban.");
+    throw new HttpError("NOT_MEJA_HOST", "Hanya Host atau co-host yang dapat membuka jawaban.");
   }
   if (item.aktivitas !== "bedah_soal") throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini bukan Bedah soal.");
   if (item.segmen_status !== "berjalan") {
-    throw new HttpError("SEGMENT_NOT_RUNNING", "Jawaban hanya bisa dibuka saat segmen Bedah soal sedang berjalan.");
+    throw new HttpError("SEGMENT_NOT_RUNNING", "Jawaban hanya dapat dibuka saat segmen Bedah soal sedang berjalan.");
   }
 
   await sequelize.query("UPDATE bedah_soal_item SET dibuka_at = coalesce(dibuka_at, now()) WHERE id = :itemId", {

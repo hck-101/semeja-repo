@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
@@ -75,7 +76,7 @@ export function ProfilPublikPreview({ username }: { username: string }) {
         </div>
       </section>
       <div className={styles.actions}>
-        <Link className={styles.secondary} href="/grup">Kembali ke Grup</Link>
+        <TombolNavigasi href="/grup">Kembali ke Grup</TombolNavigasi>
       </div>
     </div>
   );

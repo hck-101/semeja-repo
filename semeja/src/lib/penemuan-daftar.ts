@@ -47,7 +47,7 @@ function bacaCursor(cursor: string): IsiCursor {
 export async function ambilDaftar(query: DaftarQuery, userId: string): Promise<DaftarRespons> {
   const cursor = query.cursor ? bacaCursor(query.cursor) : null;
 
-  const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat, query.area);
+  const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat, query.area, query.minatTeks);
   if (!kandidat) return { data: [], nextCursor: null };
 
   const bind = [...kandidat.bind];

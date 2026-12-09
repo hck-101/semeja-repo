@@ -214,7 +214,7 @@ export const QrRespons = z.object({ token: z.string(), berlakuSampai: Timestamp 
 export type QrRespons = z.infer<typeof QrRespons>;
 
 /** POST /api/meja/:id/checkin */
-export const CheckinBody = z.object({ token: z.string().min(10) });
+export const CheckinBody = z.union([z.object({ token: z.string().min(10) }), z.object({ mode: z.literal("mandiri") })]);
 export const CheckinRespons = z.object({ saya: SayaDiMeja, jam: JamMeja });
 export type CheckinRespons = z.infer<typeof CheckinRespons>;
 

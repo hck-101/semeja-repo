@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
@@ -62,7 +63,7 @@ function RingkasanKartuGrup({ detail, keterangan, pending }: { detail: GrupRingk
 function KartuGrup({ detail, onOpen }: { detail: GrupDetail; onOpen: () => void }) {
   return <button type="button" className={styles.groupRow} onClick={onOpen}>
     <RingkasanKartuGrup detail={detail} pending={detail.saya.permintaanPending}
-      keterangan={detail.saya.peran === "owner" ? "Kamu Owner" : `Owner @${detail.owner.username}`} />
+      keterangan={detail.saya.peran === "owner" ? "Anda adalah pemilik Grup" : `Owner @${detail.owner.username}`} />
   </button>;
 }
 
@@ -92,11 +93,11 @@ function FormKode({ onJoin }: { onJoin: GabungKode }) {
 
   return (
     <section className="retro-panel" aria-labelledby="grup-gabung-kode-title">
-      <h2 id="grup-gabung-kode-title" className="panel-title">Gabung dengan kode</h2>
+      <h2 id="grup-gabung-kode-title" className="panel-title">Bergabung dengan kode</h2>
       <form className={styles.panelBody} method="post" onSubmit={submit}>
         <label className={styles.field}>Kode undangan<input name="kode" placeholder="UTBK-CONTOH" maxLength={32} required disabled={proses} onChange={() => setError("")} /></label>
         {error && <p role="alert" className={styles.error}>{error}</p>}
-        <button className={styles.primary} type="submit" disabled={proses}>{proses ? "Memeriksa kode…" : "Gabung dengan kode"}</button>
+        <button className={styles.primary} type="submit" disabled={proses}>{proses ? "Memeriksa kode…" : "Bergabung dengan kode"}</button>
       </form>
     </section>
   );
@@ -189,7 +190,7 @@ function TemukanGrup() {
       }} />}
       {terkini && "data" in terkini && <>
         {!terkini.data.length && <p className={styles.notice}>
-          {cari ? `Tidak ada grup bernama "${cari}" yang belum kamu ikuti.` : "Belum ada grup lain untuk kamu ikuti."}
+          {cari ? `Tidak ada Grup bernama "${cari}" yang belum Anda ikuti.` : "Belum ada Grup lain yang dapat Anda ikuti."}
         </p>}
         {/* Daftar Grup temuan */}
         {terkini.data.map(grup => <Link key={grup.id} className={styles.groupRow} href={`/grup?grup=${grup.id}`}>
@@ -224,7 +225,7 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
       <header className={styles.heading}>
         <div>
           <h1 className="page-title">Grup belajar</h1>
-          <p>Temukan grup belajar dan atur sesi bareng.</p>
+          <p>Temukan Grup belajar dan jadwalkan sesi bersama.</p>
         </div>
         <Link className={styles.primary} href="/grup/buat-grup">+ Buat grup</Link>
       </header>
@@ -232,14 +233,14 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
       <div className={styles.columns}>
         <div className={styles.stack}>
           <section aria-labelledby="grup-saya-title" className={styles.sectionStack}>
-            <h2 id="grup-saya-title" className={styles.sectionTitle}>Grupmu</h2>
-            {!tersimpan && <p role="status">Memuat grupmu…</p>}
+            <h2 id="grup-saya-title" className={styles.sectionTitle}>Grup Anda</h2>
+            {!tersimpan && <p role="status">Memuat Grup Anda…</p>}
             {tersimpan && "gagal" in tersimpan && <GagalMuatGrup pesan={tersimpan.gagal} ulang={() => {
               setTersimpan(undefined);
               setUlangan(n => n + 1);
             }} />}
             {tersimpan && "data" in tersimpan && <>
-              {!tersimpan.data.length && !mine.length && <p className={styles.notice}>Kamu belum bergabung dengan grup.</p>}
+              {!tersimpan.data.length && !mine.length && <p className={styles.notice}>Anda belum bergabung dengan Grup.</p>}
               {tersimpan.data.map(detail => <Link key={detail.id} className={styles.groupRow} href={`/grup?grup=${detail.id}`}>
                 <RingkasanKartuGrup detail={detail} />
               </Link>)}
@@ -264,7 +265,7 @@ function DaftarGrup({ groups, onOpen, onJoinCode }: {
                       </button>
                       {pending > 0 && (
                         <button type="button" className={styles.inline} onClick={() => onOpen(item.detail.id, "permintaan")}>
-                          {pending} permintaan gabung
+                          {pending} permintaan bergabung
                         </button>
                       )}
                     </div>
@@ -309,13 +310,13 @@ function FormPermintaan({ group, onSend, onBack }: { group: GrupDetail; onSend: 
 
   return (
     <div className={styles.narrow}>
-      <button type="button" className={styles.back} onClick={onBack} disabled={proses}>← Kembali ke grup</button>
-      <h1 className="page-title">Minta gabung</h1>
+      <TombolNavigasi onClick={onBack} disabled={proses} className={styles.back}>Kembali ke grup</TombolNavigasi>
+      <h1 className="page-title">Ajukan permintaan bergabung</h1>
       <section className="retro-panel" aria-labelledby="grup-minta-title">
         <h2 id="grup-minta-title" className="panel-title">{group.nama}</h2>
         <form className={styles.panelBody} method="post" onSubmit={submit}>
           <label className={styles.field}>Pesan untuk Owner
-            <textarea name="pesan" rows={5} maxLength={300} placeholder="Halo! Aku ingin ikut belajar bareng." required disabled={proses} />
+            <textarea name="pesan" rows={5} maxLength={300} placeholder="Halo, saya ingin bergabung dengan Grup ini untuk belajar bersama." required disabled={proses} />
           </label>
           {error && <p className={styles.error} role="alert">{error}</p>}
           <button className={styles.primary} type="submit" disabled={proses}>{proses ? "Mengirim…" : "Kirim permintaan"}</button>
@@ -454,10 +455,10 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
     }
   }
 
-  if (!hasil) return <><Link className={styles.back} href="/grup">← Daftar grup</Link><p role="status">Memuat detail grup…</p></>;
+  if (!hasil) return <><TombolNavigasi href="/grup" className={styles.back}>Daftar grup</TombolNavigasi><p role="status">Memuat detail grup…</p></>;
   if ("gagal" in hasil) {
     return <>
-      <Link className={styles.back} href="/grup">← Daftar grup</Link>
+      <TombolNavigasi href="/grup" className={styles.back}>Daftar grup</TombolNavigasi>
       <GagalMuatGrup pesan={hasil.gagal} ulang={() => { setHasil(undefined); muatUlang(); }} />
     </>;
   }
@@ -491,11 +492,11 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
 
   return (
     <>
-      <Link className={styles.back} href="/grup">← Daftar grup</Link>
+      <TombolNavigasi href="/grup" className={styles.back}>Daftar grup</TombolNavigasi>
       <HeroGrup detail={detail} />
       {status && <p className={styles.notice} role="status">{status}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {dibekukanSampai && <p className={styles.notice} role="status">Kamu dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Kamu tetap bisa melihat Grup.</p>}
+      {dibekukanSampai && <p className={styles.notice} role="status">Anda dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Anda tetap dapat melihat Grup.</p>}
 
       {detail.saya.isAnggota ? (
         <div className={styles.columns}>
@@ -521,7 +522,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
               <section className="retro-panel" aria-labelledby="grup-akses-meja-title">
                 <h2 id="grup-akses-meja-title" className="panel-title">Akses Host</h2>
                 <div className={styles.panelBody}>
-                  <p>Kamu punya izin membuka Meja di grup ini.</p>
+                  <p>Anda memiliki izin untuk membuka Meja di Grup ini.</p>
                   <Link className={styles.primary} href={`/grup/${id}/meja/baru`}>+ Buka Meja</Link>
                 </div>
               </section>
@@ -531,7 +532,7 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
                 <h2 id="grup-owner-title" className="panel-title">Panel Owner</h2>
                 <div className={styles.panelBody}>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "anggota"} onClick={() => setPanel("anggota")}>Anggota</button>
-                  <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => setPanel("permintaan")}>Permintaan gabung</button>
+                  <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => setPanel("permintaan")}>Permintaan bergabung</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "undangan"} onClick={() => setPanel("undangan")}>Undang teman</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "moderasi"} onClick={() => setPanel("moderasi")}>Laporan & pembekuan</button>
                   <button className={styles.secondary} type="button" onClick={() => { setStatus(""); setLayar("edit"); }}>Pengaturan grup</button>
@@ -541,14 +542,14 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
               <section className="retro-panel" aria-labelledby="grup-saya-membership-title">
                 <h2 id="grup-saya-membership-title" className="panel-title">Keanggotaan saya</h2>
                 <div className={styles.panelBody}>
-                  <p>Kamu bisa melihat daftar anggota grup ini.</p>
+                  <p>Anda dapat melihat daftar anggota grup ini.</p>
                   {/* Keluar grup: minta konfirmasi dulu */}
                   {confirmLeave ? <div className={styles.actions}>
                     <button type="button" className={styles.danger} disabled={proses} onClick={() => jalankan(async () => {
                       await hapusAnggotaGrup(id, profil.id, { token: accessToken });
                       setConfirmLeave(false);
                       muatUlang();
-                    }, "Kamu keluar dari grup.")}>{proses ? "Memproses…" : "Ya, keluar"}</button>
+                    }, "Anda telah keluar dari Grup.")}>{proses ? "Memproses…" : "Ya, keluar"}</button>
                     <button type="button" className={styles.secondary} disabled={proses} onClick={() => setConfirmLeave(false)}>Batal</button>
                   </div> : <button type="button" className={styles.secondary} onClick={() => setConfirmLeave(true)}>Keluar dari grup</button>}
                 </div>
@@ -559,17 +560,17 @@ function DetailGrupTersimpan({ id, baru }: { id: string; baru: boolean }) {
       ) : (
         /* Bukan anggota: gabung langsung (publik) atau minta gabung (privat) */
         <section className="retro-panel" aria-labelledby="grup-bergabung-title">
-          <h2 id="grup-bergabung-title" className="panel-title">{detail.visibilitas === "publik" ? "Gabung langsung" : "Akses anggota"}</h2>
+          <h2 id="grup-bergabung-title" className="panel-title">{detail.visibilitas === "publik" ? "Bergabung langsung" : "Akses anggota"}</h2>
           <div className={styles.panelBody}>
-            <p>{detail.visibilitas === "publik" ? "Gabung untuk melihat anggota dan ikut Meja grup ini." : "Kirim perkenalan singkat agar Owner dapat meninjau permintaanmu."}</p>
+            <p>{detail.visibilitas === "publik" ? "Bergabunglah untuk melihat daftar anggota dan mengikuti Meja di Grup ini." : "Kirim perkenalan singkat agar pemilik Grup dapat meninjau permintaan Anda."}</p>
             {detail.saya.permintaanPending ? <p className={styles.feedback} role="status">Permintaan terkirim · Menunggu Owner</p>
               : detail.visibilitas === "publik" ? (
                 <button type="button" className={styles.primary} disabled={proses} onClick={() => jalankan(async () => {
                   setHasil({ detail: await gabungGrupApi(id, { token: accessToken }) });
                   setPanel("anggota");
-                }, "Kamu sudah bergabung dengan grup ini.")}>{proses ? "Bergabung…" : "Gabung grup"}</button>
+                }, "Anda sudah bergabung dengan Grup ini.")}>{proses ? "Bergabung…" : "Bergabung dengan Grup"}</button>
               ) : (
-                <button type="button" className={styles.primary} onClick={() => { setStatus(""); setLayar("minta"); }}>Minta gabung</button>
+                <button type="button" className={styles.primary} onClick={() => { setStatus(""); setLayar("minta"); }}>Ajukan permintaan bergabung</button>
               )}
           </div>
         </section>
@@ -601,10 +602,10 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
 
   return (
     <>
-      <button type="button" className={styles.back} onClick={onBack}>← Daftar grup</button>
+      <TombolNavigasi onClick={onBack} className={styles.back}>Daftar grup</TombolNavigasi>
       <HeroGrup detail={detail} />
       {status && <p className={styles.notice} role="status">{status}</p>}
-      {dibekukanSampai && <p className={styles.notice} role="status">Kamu dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Kamu tetap bisa melihat Grup dan Rak.</p>}
+      {dibekukanSampai && <p className={styles.notice} role="status">Anda dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Anda tetap dapat melihat Grup dan Rak.</p>}
       {detail.saya.isAnggota ? (
         <div className={styles.columns}>
           <div className={styles.stack}>
@@ -626,7 +627,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
               <section className="retro-panel" aria-labelledby="grup-akses-meja-title">
                 <h2 id="grup-akses-meja-title" className="panel-title">Akses Host</h2>
                 <div className={styles.panelBody}>
-                  <p>Kamu punya izin membuka Meja di grup ini.</p>
+                  <p>Anda memiliki izin untuk membuka Meja di Grup ini.</p>
                   <button type="button" className={styles.primary} onClick={onBukaMeja}>+ Buka Meja</button>
                 </div>
               </section>
@@ -635,7 +636,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
               <section className="retro-panel" aria-labelledby="grup-owner-title">
                 <h2 id="grup-owner-title" className="panel-title">Panel Owner</h2>
                 <div className={styles.panelBody}>
-                  <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => onPanel("permintaan")}>Permintaan gabung ({pending})</button>
+                  <button className={styles.secondary} type="button" aria-pressed={panel === "permintaan"} onClick={() => onPanel("permintaan")}>Permintaan bergabung ({pending})</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "moderasi"} onClick={() => onPanel("moderasi")}>Moderasi ({reports})</button>
                   <button className={styles.secondary} type="button" aria-pressed={panel === "undangan"} onClick={() => onPanel("undangan")}>Undang teman</button>
                   <button className={styles.secondary} type="button" onClick={onEdit}>Pengaturan grup</button>
@@ -645,7 +646,7 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
               <section className="retro-panel" aria-labelledby="grup-saya-membership-title">
                 <h2 id="grup-saya-membership-title" className="panel-title">Keanggotaan saya</h2>
                 <div className={styles.panelBody}>
-                  <p>Kamu bisa melihat agenda, Rak, dan daftar anggota grup ini.</p>
+                  <p>Anda dapat melihat agenda, Rak, dan daftar anggota grup ini.</p>
                   {confirmLeave ? <div className={styles.actions}>
                     <button type="button" className={styles.danger} onClick={() => { setConfirmLeave(false); onLeave(); }}>Ya, keluar</button>
                     <button type="button" className={styles.secondary} onClick={() => setConfirmLeave(false)}>Batal</button>
@@ -658,12 +659,12 @@ function DetailGrup({ group, panel, status, onPanel, onBack, onJoin, onRequest, 
       ) : (
         <div className={styles.columns}>
           <section className="retro-panel" aria-labelledby="grup-bergabung-title">
-            <h2 id="grup-bergabung-title" className="panel-title">{detail.visibilitas === "publik" ? "Gabung langsung" : "Akses anggota"}</h2>
+            <h2 id="grup-bergabung-title" className="panel-title">{detail.visibilitas === "publik" ? "Bergabung langsung" : "Akses anggota"}</h2>
             <div className={styles.panelBody}>
-              <p>{detail.visibilitas === "publik" ? "Gabung untuk membuka Rak, leaderboard, dan daftar anggota." : "Kirim perkenalan singkat agar Owner dapat meninjau permintaanmu."}</p>
+              <p>{detail.visibilitas === "publik" ? "Bergabunglah untuk melihat Rak, peringkat Grup, dan daftar anggota." : "Kirim perkenalan singkat agar pemilik Grup dapat meninjau permintaan Anda."}</p>
               {detail.saya.permintaanPending ? <p className={styles.feedback} role="status">Permintaan terkirim · Menunggu Owner</p> : (
                 <button type="button" className={styles.primary} onClick={detail.visibilitas === "publik" ? onJoin : onRequest}>
-                  {detail.visibilitas === "publik" ? "Gabung grup" : "Minta gabung"}
+                  {detail.visibilitas === "publik" ? "Bergabung dengan Grup" : "Ajukan permintaan bergabung"}
                 </button>
               )}
             </div>
@@ -709,7 +710,7 @@ function IsiGrup() {
   function join(id: string) {
     gabungGrup(id);
     open(id);
-    setStatus("Kamu sudah bergabung dengan grup contoh.");
+    setStatus("Anda sudah bergabung dengan grup contoh.");
   }
 
   async function joinCode(kode: string): Promise<string | null> {
@@ -783,7 +784,7 @@ function IsiGrup() {
           return { ...current, anggota, detail: { ...current.detail, jumlahAnggota: anggota.length, saya: keanggotaanPengunjung } };
         });
         open(id);
-        setStatus("Kamu keluar dari grup contoh.");
+        setStatus("Anda keluar dari grup contoh.");
       }}
       onUpdate={update}
     />

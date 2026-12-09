@@ -226,10 +226,11 @@ function jarakMeter(a: LatLng, b: LatLng) {
 
 export const radiusSekitarMeter = 5000;
 
-export function hasilContoh(waktu: WaktuMeja, minat: string[], area: string, semuaMeja: MejaContoh[], sekitar: LatLng | null) {
+export function hasilContoh(waktu: WaktuMeja, minat: string, area: string, semuaMeja: MejaContoh[], sekitar: LatLng | null) {
   const peta: PetaRespons = { titik: [], area: [] };
   const daftar: DaftarRespons = { data: [], nextCursor: null };
   let jumlah = 0;
+  const kataKunci = minat.trim().toLowerCase();
 
   const calon = semuaMeja.map(contoh => {
     const { lokasi } = contoh.ringkas;
@@ -243,7 +244,7 @@ export function hasilContoh(waktu: WaktuMeja, minat: string[], area: string, sem
     const kecamatan = lokasi.tingkat === "persis" ? lokasi.tempat.kecamatan : lokasi.area.kecamatan;
     if (area && kecamatan !== area) continue;
     if (sekitar && jarak > radiusSekitarMeter) continue;
-    if (minat.length && !minat.includes(contoh.minat)) continue;
+    if (kataKunci && !ringkas.mapel.toLowerCase().includes(kataKunci) && !ringkas.topik.toLowerCase().includes(kataKunci)) continue;
     if (status === "selesai" || status === "dibatalkan") continue;
     if (waktu === "hari_ini" && !contoh.hariIni && status === "terjadwal") continue;
     if (waktu === "sekarang" && status === "terjadwal") continue;

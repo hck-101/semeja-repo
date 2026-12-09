@@ -33,7 +33,7 @@ function DaftarNotifikasi({ accessToken }: { accessToken: string }) {
     return (
       <div className="notifikasi-pesan">
         <p className="notifikasi-pesan__judul">Belum ada notifikasi</p>
-        <p>Kabar Meja baru, Meja batal, dan permintaan gabung dari Grup yang kamu ikuti akan muncul di sini.</p>
+        <p>Notifikasi Meja baru, Meja batal, dan permintaan bergabung dari Grup yang Anda ikuti akan muncul di sini.</p>
         <Link href="/peta" className="notifikasi-tombol">Cari Meja di Peta</Link>
       </div>
     );
@@ -66,7 +66,7 @@ export function NotifikasiPageClient() {
   return (
     <section className="notifikasi" aria-labelledby="judul-notifikasi">
       <h1 id="judul-notifikasi" className="page-title">Notifikasi</h1>
-      <p className="notifikasi__subjudul">Kabar dari Meja dan Grup yang kamu ikuti.</p>
+      <p className="notifikasi__subjudul">Notifikasi dari Meja dan Grup yang Anda ikuti.</p>
       <DaftarNotifikasi accessToken={accessToken} />
     </section>
   );

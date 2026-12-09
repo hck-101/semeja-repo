@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useEffect, useState, type ReactNode } from "react";
 import { GenerateKontenRespons, KontenSegmen, SimpanPresentasiBody, TampilanRespons } from "@/contracts/challenge";
 import { BukaJawabanRespons } from "@/contracts/bedah-diskusi";
@@ -43,8 +44,8 @@ export function HalamanKonten({ judul, topik, onBack, labelKembali = "Kembali ke
   judul: string; topik: string; onBack: () => void; labelKembali?: string; children: ReactNode;
 }) {
   return (
-    <div className={styles.page}>
-      <button type="button" className={styles.back} onClick={onBack}>← {labelKembali}</button>
+    <div className={styles.page} data-aksen="challenge">
+      <TombolNavigasi onClick={onBack}>{labelKembali}</TombolNavigasi>
       <header className={styles.heading}>
         <h1 className="page-title">{judul}</h1>
         <p>{topik}</p>

@@ -15,9 +15,9 @@ const BATAS_WAKTU_AI_MS = 70_000;
 
 // Pesan server untuk kode ini ditulis endpoint milik dev lain; teks di sini menjamin Host tahu langkah berikutnya.
 const PESAN_PER_KODE: Partial<Record<ErrorCode, string>> = {
-  UNAUTHENTICATED: "Sesi login berakhir. Masuk lagi, lalu coba sekali lagi.",
+  UNAUTHENTICATED: "Sesi Anda telah berakhir. Silakan masuk kembali, lalu coba sekali lagi.",
   CONTENT_LOCKED: "Konten sudah terkunci karena Meja sudah dimulai atau jam mulainya lewat.",
-  NOT_MEJA_HOST: "Hanya Host atau co-host Meja ini yang bisa melakukannya.",
+  NOT_MEJA_HOST: "Hanya Host atau co-host Meja ini yang dapat melakukannya.",
 };
 
 type OpsiPanggil = { batasWaktuMs: number; pesanTimeout: string };
@@ -41,14 +41,14 @@ async function panggil(url: string, accessToken: string, init: RequestInit = {},
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "TimeoutError") throw new Error(opsi.pesanTimeout);
-    throw new Error("Tidak bisa terhubung ke server. Periksa koneksi, lalu coba lagi.");
+    throw new Error("Tidak dapat terhubung ke server. Periksa koneksi, lalu coba lagi.");
   }
 
   const payload: unknown = await response.json().catch(() => null);
   if (response.ok) return payload;
 
   const parsed = ApiError.safeParse(payload);
-  if (!parsed.success) throw new Error("Permintaan gagal diproses server. Coba lagi sebentar lagi.");
+  if (!parsed.success) throw new Error("Permintaan gagal diproses server. Coba kembali dalam beberapa saat.");
   throw new Error(PESAN_PER_KODE[parsed.data.error.code] ?? parsed.data.error.message);
 }
 

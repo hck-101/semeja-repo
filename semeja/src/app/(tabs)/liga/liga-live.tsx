@@ -16,7 +16,7 @@ type Pengukuran = { data: LigaMingguan; diterimaPada: number };
 function waktuLiga(detik: number) {
   const jam = Math.floor(detik / 3600);
   const menit = Math.floor(detik / 60) % 60;
-  return `${jam}j ${menit}m ${detik % 60}d`;
+  return `${jam}\u00a0jam ${menit}\u00a0menit ${detik % 60}\u00a0detik`;
 }
 
 export function LigaLive() {
@@ -49,7 +49,7 @@ export function LigaLive() {
         setPengukuran({ data, diterimaPada: performance.now() });
         setGagal("");
       } catch {
-        if (!controller.signal.aborted) setGagal("Peringkat belum bisa diperbarui. Mencoba lagi.");
+        if (!controller.signal.aborted) setGagal("Peringkat belum dapat diperbarui. Mencoba lagi.");
       } finally {
         if (!controller.signal.aborted) jadwal = setTimeout(perbarui, PERBARUI_MS);
       }
@@ -87,7 +87,7 @@ export function LigaLive() {
   ].filter(Boolean).join(" · ");
 
   return (
-    <div className={studyStyles.narrow}>
+    <div className={studyStyles.narrow} data-aksen="liga">
       <header className={studyStyles.heading}>
         <div>
           <h1 className="page-title">Liga Mingguan</h1>
@@ -127,7 +127,7 @@ export function LigaLive() {
                 <li key={baris.profil.id} value={baris.peringkat} className={styles.baris} data-saya={baris.isSaya}>
                   <span className={styles.posisi} data-zona={naik ? "naik" : turun ? "turun" : undefined}>{baris.peringkat}</span>
                   <div className={styles.identitas}>
-                    <strong>{baris.profil.nama}{baris.isSaya && " (kamu)"}</strong>
+                    <strong>{baris.profil.nama}{baris.isSaya && " (Anda)"}</strong>
                     <span>@{baris.profil.username}{naik ? " · Zona naik" : turun ? " · Zona turun" : ""}</span>
                   </div>
                   <div className={styles.waktu}>

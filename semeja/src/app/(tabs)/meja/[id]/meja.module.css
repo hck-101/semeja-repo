@@ -5,27 +5,13 @@
   min-inline-size: 0;
 }
 
-.back {
-  width: fit-content;
-  min-block-size: 2.25rem;
-  border: 0;
-  padding: 0.25rem 0;
-  background: transparent;
-  color: var(--title);
-  font-size: 0.8125rem;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
 .hero {
   display: grid;
   gap: 0.625rem;
   border: 2px solid var(--border);
   background: var(--sidebar);
   padding: clamp(1rem, 3vw, 1.75rem);
-  box-shadow: 4px 4px var(--border);
+  box-shadow: 4px 4px var(--shadow);
 }
 
 .hero h1,
@@ -234,7 +220,7 @@
   font-size: 0.8125rem;
   font-weight: 700;
   text-align: center;
-  box-shadow: 2px 2px 0 var(--border);
+  box-shadow: 2px 2px 0 var(--shadow);
   cursor: pointer;
 }
 

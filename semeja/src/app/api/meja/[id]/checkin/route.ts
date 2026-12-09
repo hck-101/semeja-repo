@@ -1,4 +1,4 @@
-// Route Handler `/api/meja/:id/checkin` (Dev 3): check-in dengan token QR dari HP Host.
+// Check-in peserta lewat QR, atau mandiri untuk Host/co-host saat Meja berjalan.
 import { CheckinBody } from "@/contracts/meja";
 import { handle, ok, parseBody, requireUser } from "@/lib/api";
 import type { KonteksRoute } from "@/lib/grup";
@@ -8,6 +8,6 @@ import { checkinMeja } from "@/lib/kehadiran-meja";
 export const POST = handle(async (req: Request, ctx: KonteksRoute<{ id: string }>) => {
   const user = await requireUser(req);
   const { id } = await ctx.params;
-  const { token } = await parseBody(req, CheckinBody);
-  return ok(await checkinMeja(id, user.id, token));
+  const input = await parseBody(req, CheckinBody);
+  return ok(await checkinMeja(id, user.id, "token" in input ? input.token : undefined));
 });

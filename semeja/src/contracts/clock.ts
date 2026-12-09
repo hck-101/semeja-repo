@@ -74,7 +74,7 @@ export function segmenBerikutnya(segmen: SegmenJam[], aktifId: string | null): S
   return urut.find((s) => s.urutan > batas && s.status === "menunggu") ?? null;
 }
 
-/** true jika segmen sudah melewati rencananya (untuk warna merah "34 m / rencana 30 m"). */
+/** true jika segmen sudah melewati rencananya (untuk warna merah "34 menit / rencana 30 menit"). */
 export function segmenMolor(seg: SegmenJam, jam: StatusJam, now: Date): boolean {
   const d = detikSegmen(seg, jam, now);
   return d !== null && d > seg.durasiRencanaMenit * 60;
@@ -161,12 +161,12 @@ export function terapkanAksi(jam: StatusJam, segmen: SegmenJam[], aksi: AksiJamM
   }
 }
 
-/** Format "1 j 40 m" untuk tampilan; di bawah semenit "< 1 m", bukan "0 m". */
+/** Format "1 jam 40 menit" untuk tampilan. */
 export function formatDurasi(totalDetik: number): string {
-  if (totalDetik > 0 && totalDetik < 60) return "< 1 m";
+  if (totalDetik > 0 && totalDetik < 60) return "kurang dari 1 menit";
   const j = Math.floor(totalDetik / 3600);
   const m = Math.floor((totalDetik % 3600) / 60);
-  return j > 0 ? `${j} j ${m} m` : `${m} m`;
+  return j > 0 ? `${j} jam ${m} menit` : `${m} menit`;
 }
 
 /** Format "12:05" (menit:detik) atau "1:12:05" untuk timer segmen. */

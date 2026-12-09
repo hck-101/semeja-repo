@@ -28,6 +28,7 @@ export function TabNavigation() {
           key={href}
           href={href}
           className="tab-link"
+          data-aksen={icon === "profil" ? undefined : icon}
           aria-current={pathname === href ? "page" : parentTab(pathname) === href ? "location" : undefined}
         >
           <span className="tab-icon-frame" aria-hidden="true">

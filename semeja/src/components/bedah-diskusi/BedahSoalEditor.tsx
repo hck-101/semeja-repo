@@ -120,7 +120,7 @@ function BedahSoalTerkunci({ item }: { item: BedahSoalItem[] }) {
       <div className={styles.body}>
         <p>Soal terkunci karena Meja sudah dimulai atau jam mulainya lewat.</p>
         {item.length === 0 ? (
-          <p>Segmen ini tidak punya soal.</p>
+          <p>Segmen ini tidak memiliki soal.</p>
         ) : (
           <ol className={styles.bacaSaja}>
             {item.map((soal) => (

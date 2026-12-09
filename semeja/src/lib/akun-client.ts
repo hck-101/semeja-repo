@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Minat } from "@/contracts/akun";
 import { ErrorCode } from "@/contracts/common";
 
-export const pesanKonfigurasiAkun = "Konfigurasi Supabase untuk login belum tersedia.";
+export const pesanKonfigurasiAkun = "Konfigurasi Supabase untuk autentikasi belum tersedia.";
 
 export function tujuanSetelahMasuk() {
   const next = new URLSearchParams(window.location.search).get("next") ?? "/";

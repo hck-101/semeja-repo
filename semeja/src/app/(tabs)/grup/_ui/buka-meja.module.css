@@ -16,18 +16,6 @@
   margin: 0;
 }
 
-.back {
-  inline-size: fit-content;
-  min-block-size: 2.5rem;
-  padding-block: 0.5rem;
-  color: var(--title);
-  font-size: 0.8125rem;
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-  cursor: pointer;
-}
-
 .body,
 .choices,
 .pair,
@@ -71,14 +59,9 @@
 .choice:focus-visible,
 .segmentActions button:focus-visible,
 .primary:focus-visible,
-.secondary:focus-visible,
-.back:focus-visible {
+.secondary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.back:focus-visible {
-  outline-color: var(--accent);
 }
 
 .field textarea {
@@ -102,7 +85,7 @@
   font-size: 0.8125rem;
   line-height: 1.4;
   cursor: pointer;
-  box-shadow: 2px 2px 0 var(--border);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 .choice {

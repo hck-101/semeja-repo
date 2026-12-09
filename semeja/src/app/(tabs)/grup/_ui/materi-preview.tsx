@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useEffect, useRef } from "react";
 import type { RakItemRingkas } from "@/contracts/grup";
 import type { MateriGrup } from "./group-data";
@@ -56,8 +57,8 @@ export function MateriPreview({ materi, kembali, onBack }: { materi: Materi; kem
         {!alamat && !materi.file && !materi.isiContoh && <p>Materi tidak tersedia untuk dibuka.</p>}
         <div className={styles.actions}>
           {alamat && <a className={styles.primary} href={alamat} target="_blank" rel="noreferrer">Buka {materi.jenis === "link" ? "tautan" : "file"}</a>}
-          {materi.file && <button className={styles.primary} type="button" onClick={bukaFile}>Buka file</button>}
-          <button type="button" className={styles.secondary} onClick={onBack}>{kembali}</button>
+          {materi.file && <button className={styles.primary} type="button" onClick={bukaFile}>Buka berkas</button>}
+          <TombolNavigasi onClick={onBack}>{kembali}</TombolNavigasi>
         </div>
       </div>
     </section>

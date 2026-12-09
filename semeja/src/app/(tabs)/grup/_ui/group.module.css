@@ -70,7 +70,7 @@
   min-block-size: 4.25rem;
   padding: 0.625rem;
   border: 2px solid var(--border);
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
   background: var(--panel);
   cursor: pointer;
   color: var(--panel-text);
@@ -131,7 +131,6 @@
   line-height: 1;
 }
 
-/* Avatar grup hanya memakai set palet (#008080, #B9C7E8, #C0C0C0, #55FFFF, #D7F0D7). */
 .privateIcon,
 .personIcon {
   background: var(--panel-alt);
@@ -140,8 +139,7 @@
 
 .primary,
 .secondary,
-.danger,
-.back {
+.danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -157,7 +155,7 @@
 }
 
 .primary {
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
   background: var(--accent);
   color: var(--accent-text);
 }
@@ -167,8 +165,7 @@
   cursor: default;
 }
 
-.secondary,
-.back {
+.secondary {
   border-color: var(--border);
 }
 
@@ -185,7 +182,6 @@
 
 .back {
   margin-block-end: 1rem;
-  box-shadow: 2px 2px 0 var(--border);
 }
 
 .inline {
@@ -205,7 +201,6 @@
 .primary:focus-visible,
 .secondary:focus-visible,
 .danger:focus-visible,
-.back:focus-visible,
 .segmented button:focus-visible,
 .radioOption input:focus-visible + span,
 .panelBody :is(input, textarea, .recordLink, .inline):focus-visible {
@@ -223,6 +218,28 @@
   flex-wrap: wrap;
   gap: 0.625rem;
   align-items: center;
+}
+
+.memberActions {
+  gap: 0.5rem;
+}
+
+.memberActions:empty {
+  display: none;
+}
+
+.memberActions > :is(form, p, .memberConfirmation) {
+  flex-basis: 100%;
+  min-inline-size: 0;
+}
+
+.memberActions button {
+  max-inline-size: 100%;
+}
+
+.memberActions button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .panelBody,
@@ -403,7 +420,7 @@ a.recordLink:hover strong {
 .hero {
   margin-block-end: 1rem;
   border: 2px solid var(--border);
-  box-shadow: 4px 4px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
   background: var(--panel);
   color: var(--panel-text);
 }
@@ -444,7 +461,7 @@ a.recordLink:hover strong {
   min-inline-size: 2.5rem;
   aspect-ratio: 1.6;
   border: 0.25rem solid var(--panel);
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
   background:
     linear-gradient(var(--timer-text), var(--timer-text)) 22% 28% / 62% 13% no-repeat,
     linear-gradient(var(--timer-text), var(--timer-text)) 22% 61% / 36% 11% no-repeat,

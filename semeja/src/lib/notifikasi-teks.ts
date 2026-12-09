@@ -31,7 +31,7 @@ export function teksNotifikasi(notifikasi: DataNotifikasi): TeksNotifikasi {
       if (data.otomatis) {
         return {
           judul: "Meja batal otomatis",
-          isi: `${data.topik} · Tidak ada check-in selama 30 menit.`,
+          isi: `${data.topik} · Tidak ada konfirmasi kehadiran selama 30 menit.`,
           tautan: `/meja/${data.mejaId}`,
         };
       }
@@ -44,19 +44,19 @@ export function teksNotifikasi(notifikasi: DataNotifikasi): TeksNotifikasi {
     case "permintaan_gabung":
       return {
         judul: "Permintaan anggota baru",
-        isi: `@${notifikasi.data.pemohonUsername} ingin gabung ${notifikasi.data.grupNama}.`,
+        isi: `@${notifikasi.data.pemohonUsername} ingin bergabung dengan ${notifikasi.data.grupNama}.`,
         tautan: `/grup/${notifikasi.data.grupId}`,
       };
     case "permintaan_diterima":
       return {
-        judul: "Permintaan gabung disetujui",
+        judul: "Permintaan bergabung disetujui",
         isi: notifikasi.data.grupNama,
         tautan: `/grup/${notifikasi.data.grupId}`,
       };
     case "permintaan_ditolak":
       return {
-        judul: "Permintaan gabung ditolak",
-        isi: `${notifikasi.data.grupNama} · Kamu bisa mencari Grup lain di Peta.`,
+        judul: "Permintaan bergabung ditolak",
+        isi: `${notifikasi.data.grupNama} · Anda dapat mencari Grup lain di Peta.`,
         tautan: "/peta",
       };
     case "laporan_baru":
@@ -67,13 +67,13 @@ export function teksNotifikasi(notifikasi: DataNotifikasi): TeksNotifikasi {
       };
     case "laporan_ditangani":
       return {
-        judul: "Laporanmu sudah ditangani",
+        judul: "Laporan Anda sudah ditangani",
         isi: notifikasi.data.grupNama,
         tautan: `/grup/${notifikasi.data.grupId}`,
       };
     case "dibekukan":
       return {
-        judul: "Kamu dibekukan sementara",
+        judul: "Anda dibekukan sementara",
         isi: `${notifikasi.data.grupNama} · sampai ${tanggalWib(notifikasi.data.sampai)}`,
         tautan: `/grup/${notifikasi.data.grupId}`,
       };

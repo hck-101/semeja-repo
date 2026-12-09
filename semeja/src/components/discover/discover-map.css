@@ -1,15 +1,14 @@
 .discover-map-shell {
   /* Warna peta dipetakan ke token tema global agar ikut berganti gelap/terang. */
-  --map-canvas: var(--sidebar);
+  --map-canvas: color-mix(in srgb, var(--aksen-peta) 12%, var(--sidebar));
   --map-panel: var(--bg);
   --map-ink: var(--panel-text);
   --map-muted: var(--panel-text-muted);
   --map-line: var(--border);
   --map-cream: var(--panel);
   --map-paper: var(--panel);
-  --map-peach: var(--accent);
   --map-lavender: var(--panel-alt);
-  --map-teal: var(--success-bg);
+  --map-teal: color-mix(in srgb, var(--aksen-peta) 28%, var(--panel));
   border: 2px solid var(--map-line);
   background-color: var(--map-canvas);
   background-image:
@@ -19,7 +18,7 @@
   padding: 16px;
   color: var(--text);
   font-family: var(--font-body), monospace;
-  box-shadow: 5px 5px 0 var(--border);
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .discover-map__header {
@@ -36,11 +35,11 @@
   flex: 0 0 auto;
   place-items: center;
   border: 2px solid var(--map-ink);
-  background: var(--map-peach);
-  color: var(--map-ink);
+  background: var(--aksen-peta);
+  color: var(--warm-text);
   font-size: 18px;
   font-weight: 900;
-  box-shadow: 3px 3px 0 var(--map-line);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .discover-map__heading {
@@ -66,7 +65,7 @@
   letter-spacing: normal;
   overflow-wrap: anywhere;
   line-height: 1.15;
-  text-shadow: 1px 1px 0 var(--map-line);
+  text-shadow: 1px 1px 0 var(--shadow);
 }
 
 .discover-map__heading > p:last-child {
@@ -136,11 +135,10 @@
   font-size: 12px;
   font-weight: 800;
   line-height: 1.2;
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .discover-map__filter-control:focus-visible,
-.discover-map__interest-filter:focus-visible,
 .discover-map__sheet button:focus-visible,
 .discover-map__session-link:focus-visible,
 .discover-map__notice button:focus-visible {
@@ -162,87 +160,20 @@
   color: var(--map-ink);
 }
 
-.discover-map__interest-filter {
-  position: relative;
-  z-index: 20;
+.discover-map__interest-input {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  max-inline-size: 18rem;
+  text-align: left;
 }
 
-.discover-map__filter-summary {
-  min-width: 104px;
-  justify-content: space-between;
-  cursor: pointer;
-  list-style: none;
-}
-
-.discover-map__filter-summary::-webkit-details-marker {
-  display: none;
-}
-
-.discover-map__filter-summary::after {
-  content: "▾";
-  margin-left: 14px;
+.discover-map__interest-input::placeholder {
   color: var(--panel-text-muted);
-}
-
-.discover-map__interest-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 30;
-  width: min(280px, calc(100vw - 40px));
-  max-height: 280px;
-  overflow-y: auto;
-  border: 2px solid var(--map-ink);
-  background: var(--map-cream);
-  padding: 13px;
-  color: var(--map-ink);
-  font-size: 12px;
-  box-shadow: 4px 4px 0 var(--border);
-}
-
-.discover-map__interest-menu fieldset {
-  display: grid;
-  gap: 5px;
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.discover-map__interest-menu legend {
-  margin-bottom: 7px;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-}
-
-.discover-map__interest-option {
-  display: flex;
-  min-height: 34px;
-  align-items: center;
-  gap: 9px;
-  border: 1px solid var(--divider);
-  padding: 5px 7px;
-  cursor: pointer;
-}
-
-.discover-map__interest-option input {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--accent);
-}
-
-.discover-map__interest-option input:disabled + span {
-  opacity: 0.55;
-}
-
-.discover-map__filter-hint {
-  margin: 6px 0 0;
-  color: var(--panel-text-muted);
-  font-size: 12px;
 }
 
 .discover-map__locate {
-  background: var(--map-teal);
+  background: var(--aksen-peta);
+  color: var(--warm-text);
   cursor: pointer;
 }
 
@@ -250,14 +181,14 @@
 .discover-map__filter-control:hover {
   filter: brightness(1.04);
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 
 .discover-map__locate:disabled {
   cursor: wait;
   opacity: 0.7;
   transform: none;
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .discover-map__stage {
@@ -267,7 +198,7 @@
   overflow: hidden;
   border: 3px solid var(--map-line);
   background: var(--map-panel);
-  box-shadow: 5px 5px 0 var(--border);
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .discover-map__location-message,
@@ -280,7 +211,7 @@
   color: var(--map-ink);
   font-size: 12px;
   line-height: 1.55;
-  box-shadow: 4px 4px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 
 .discover-map__location-message {
@@ -322,7 +253,7 @@
   font: inherit;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 2px 2px 0 var(--border);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 .discover-map__action--cream {
@@ -340,10 +271,10 @@
   flex-direction: column;
   overflow: hidden;
   border: 2px solid var(--map-ink);
-  border-top: 7px solid var(--map-lavender);
+  border-top: 7px solid var(--aksen-peta);
   background: var(--map-cream);
   color: var(--map-ink);
-  box-shadow: 5px 5px 0 var(--border);
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .discover-map__sheet-header {
@@ -388,7 +319,7 @@
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 2px 2px 0 var(--map-line);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 .discover-map__session-list {
@@ -453,6 +384,7 @@
 }
 
 .discover-map__session-footer {
+  flex-wrap: wrap;
   margin-top: 7px;
 }
 
@@ -537,8 +469,8 @@
 
 .discover-map__view-tab[aria-pressed="true"] {
   border-color: var(--map-ink);
-  background: var(--map-peach);
-  color: var(--accent-text);
+  background: var(--aksen-peta);
+  color: var(--warm-text);
 }
 
 .discover-map__area-search {
@@ -550,7 +482,7 @@
   background: var(--map-cream);
   padding: 6px 10px;
   color: var(--map-ink);
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .discover-map__area-search input {
@@ -568,7 +500,7 @@
   border: 3px solid var(--map-line);
   background: var(--map-panel);
   padding: 12px;
-  box-shadow: 5px 5px 0 var(--border);
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .discover-map__list-content {
@@ -580,7 +512,7 @@
   border: 2px solid var(--map-line);
   background: var(--map-cream);
   color: var(--map-ink);
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .discover-map__group-heading {
@@ -714,13 +646,14 @@
   font-size: 12px;
 }
 
-/* Bagian "Sesuai minatmu": bentuk sama dengan kelompok Grup, judul teal supaya terbedakan dari Grup */
+/* Warna amber menandai bagian rekomendasi. */
 .discover-map__recommendation {
   margin-bottom: 14px;
 }
 
 .discover-map__recommendation-heading {
-  background: var(--map-teal);
+  background: var(--warning-bg);
+  color: var(--warning-text);
   cursor: default;
 }
 
@@ -807,7 +740,13 @@
     min-height: 38px;
     padding: 6px 9px;
     font-size: 12px;
-    box-shadow: 2px 2px 0 var(--border);
+    box-shadow: 2px 2px 0 var(--shadow);
+  }
+
+  .discover-map__interest-input {
+    flex-basis: 100%;
+    max-inline-size: none;
+    font-size: 16px;
   }
 
   .discover-map__sheet {

@@ -105,7 +105,7 @@ function DiskusiTerkunci({ pemantik }: { pemantik: Pemantik[] }) {
       <div className={styles.body}>
         <p>Pemantik terkunci karena Meja sudah dimulai atau jam mulainya lewat.</p>
         {pemantik.length === 0 ? (
-          <p>Segmen ini tidak punya pemantik.</p>
+          <p>Segmen ini tidak memiliki pemantik.</p>
         ) : (
           <ol className={styles.bacaSaja}>
             {pemantik.map((item) => <li key={item.id}>{item.teks}</li>)}

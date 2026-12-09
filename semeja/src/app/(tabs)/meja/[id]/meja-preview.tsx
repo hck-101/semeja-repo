@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -85,7 +86,7 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
     return (
       <div className={styles.page}>
         <h1 className="page-title">Meja tidak ditemukan</h1>
-        <Link className={styles.back} href="/peta">← Kembali ke Peta</Link>
+        <TombolNavigasi href="/peta">Kembali ke Peta</TombolNavigasi>
       </div>
     );
   }
@@ -135,7 +136,7 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href="/peta">← Kembali ke Peta</Link>
+      <TombolNavigasi href="/peta">Kembali ke Peta</TombolNavigasi>
       <header className={styles.hero}>
         <p className={styles.eyebrow}>{meja.grup.nama}</p>
         <h1 className="page-title" ref={judulDetail} tabIndex={-1}>{meja.topik}</h1>
@@ -192,7 +193,7 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
                         <StatusKontenChallenge meja={meja} segmen={segmen} waktu={waktu} onOpen={() => setSegmenEditor(segmen.id)} />
                       )}
                     </div>
-                    <span>{segmen.durasiRencanaMenit} mnt</span>
+                    <span>{segmen.durasiRencanaMenit} menit</span>
                   </li>
                 ))}
               </ol>
@@ -224,10 +225,10 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
                 {bisaGabung && <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>}
               </>
             ) : dibekukanSampai ? (
-              <p className={styles.feedback} role="status">Kamu dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Gabung dan check-in tersedia setelah pembekuan berakhir.</p>
+              <p className={styles.feedback} role="status">Anda dibekukan di Grup ini sampai {formatPembekuan.format(new Date(dibekukanSampai))} WIB. Anda dapat bergabung dan mengonfirmasi kehadiran setelah pembekuan berakhir.</p>
             ) : kelolaKehadiran ? (
               <>
-                <p className={styles.feedback}>Kamu adalah {meja.saya.isHost ? "Host" : "co-host"} Meja ini.</p>
+                <p className={styles.feedback}>Anda adalah {meja.saya.isHost ? "Host" : "co-host"} Meja ini.</p>
                 {disimpan && <p className={styles.feedback} role="status">Perubahan Meja disimpan.</p>}
                 {bisaEdit && <button type="button" className={styles.secondary} onClick={() => { setDisimpan(false); setLayar("edit"); }}>Edit Meja</button>}
                 <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>Buka rundown Host</button>
@@ -237,36 +238,36 @@ export function MejaPreview({ meja: mejaAwal, bisaCheckin }: { meja: MejaDetailP
               hadir ? (
                 <>
                   <p className={styles.feedback} role="status">
-                    {meja.saya.pulangAt ? "Kamu sudah pulang duluan." : <><strong>Check-in berhasil.</strong> Kehadiranmu tercatat di Meja ini.</>}
+                    {meja.saya.pulangAt ? "Anda telah mengakhiri kehadiran." : <><strong>Kehadiran berhasil dikonfirmasi.</strong> Kehadiran Anda tercatat di Meja ini.</>}
                   </p>
                   {sedangJalan ? (
                     <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>
-                      {meja.saya.pulangAt ? "Lihat catatan waktuku" : "Masuk Meja Berlangsung"}
+                      {meja.saya.pulangAt ? "Lihat waktu belajar saya" : "Masuk Meja Berlangsung"}
                     </button>
                   ) : <p>Menunggu Host memulai Meja.</p>}
                 </>
               ) : gabung ? (
                 <>
-                  <p className={styles.feedback} role="status"><strong>Kamu sudah gabung.</strong> {bolehCheckin ? "Scan QR dari Host saat tiba." : "Check-in tersedia pada hari Meja."}</p>
+                  <p className={styles.feedback} role="status"><strong>Anda sudah bergabung.</strong> {bolehCheckin ? "Pindai kode QR dari Host saat tiba." : "Konfirmasi kehadiran tersedia pada hari pelaksanaan Meja."}</p>
                   <div className={styles.actions}>
-                    {bolehCheckin && <button type="button" className={styles.primary} onClick={() => setLayar("scan")}>Check-in QR</button>}
-                    <button type="button" className={styles.secondary} onClick={() => ubahMeja(meja.id, (current) => gabungMejaContoh(current, false))}>Batal gabung</button>
+                    {bolehCheckin && <button type="button" className={styles.primary} onClick={() => setLayar("scan")}>Konfirmasi kehadiran</button>}
+                    <button type="button" className={styles.secondary} onClick={() => ubahMeja(meja.id, (current) => gabungMejaContoh(current, false))}>Batalkan keikutsertaan</button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p>{anggota ? "Gabung untuk ikut sesi dan check-in saat tiba." : "Gabung Meja ini sekaligus menjadi anggota Grup publiknya."}</p>
+                  <p>{anggota ? "Bergabunglah untuk mengikuti sesi dan mengonfirmasi kehadiran saat tiba." : "Bergabung dengan Meja ini juga mendaftarkan Anda sebagai anggota Grup publik tersebut."}</p>
                   <button type="button" className={styles.primary} onClick={() => {
                     if (pembekuanSaya(grup, Date.now(), meja.keanggotaan.dibekukanSampai)) return;
                     ubahMeja(meja.id, current => gabungMejaContoh(current, true));
                     if (!privat && !anggota) gabungGrup(meja.grup.id);
-                  }}>Gabung Meja</button>
+                  }}>Bergabung dengan Meja</button>
                 </>
               )
             ) : (
               <>
                 <p>Keanggotaan Grup diperlukan untuk ikut Meja privat ini.</p>
-                <Link className={styles.primary} href="/grup">Lihat daftar Grup</Link>
+                <TombolNavigasi href="/grup">Lihat daftar Grup</TombolNavigasi>
               </>
             )}
           </div>

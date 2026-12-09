@@ -1,6 +1,5 @@
 "use client";
 
-import type { useDaftarMinat } from "@/lib/akun-client";
 import { DiscoverHeader } from "./DiscoverHeader";
 import { DiscoverListView } from "./DiscoverListView";
 import { PenemuanToolbar } from "./PenemuanToolbar";
@@ -12,14 +11,13 @@ import type { FilterPenemuan } from "./useFilterPenemuan";
 type Props = {
   accessToken: string;
   filter: FilterPenemuan;
-  minat: ReturnType<typeof useDaftarMinat>;
   onViewChange: (view: "peta" | "daftar") => void;
 };
 
-export function DaftarMeja({ accessToken, filter, minat, onViewChange }: Props) {
+export function DaftarMeja({ accessToken, filter, onViewChange }: Props) {
   const daftar = useDaftarMeja(accessToken, {
     waktu: filter.waktu,
-    minat: filter.minat,
+    minatTeks: filter.minatTeks,
     area: filter.area,
     lokasi: filter.lokasiSaya,
   });
@@ -32,7 +30,7 @@ export function DaftarMeja({ accessToken, filter, minat, onViewChange }: Props) 
   return (
     <div className="discover-map-shell">
       <DiscoverHeader fetchState={daftar.status} totalMeja={daftar.totalMeja} view="daftar" onViewChange={onViewChange} />
-      <PenemuanToolbar filter={filter} minat={minat} />
+      <PenemuanToolbar filter={filter} />
 
       <div className="discover-map__list-stage">
         <RekomendasiMeja keadaan={rekomendasi.keadaan} onRetry={rekomendasi.muatUlang} />

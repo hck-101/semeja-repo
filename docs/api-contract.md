@@ -282,6 +282,10 @@ Jika `lokasi.tingkat` = `"area"`, server mengirim `patokanTeks` dan `patokanFoto
 
 Halaman Host meminta token baru setiap ±50 detik (sebelum `berlakuSampai`).
 
+Host tercatat sebagai peserta saat membuat Meja. Pada aksi `mulai`, pengguna yang memulai Meja (Host atau co-host) otomatis check-in. Pengelola lain yang datang belakangan dapat mengirim `{ "mode": "mandiri" }` ke endpoint check-in saat Meja berjalan. Check-in pengelola memakai aturan izin yang sama dengan peserta dan waktunya disimpan ke statistik ketika mengakhiri kehadiran atau Meja selesai.
+
+Untuk ikut menjawab Kuis, Host/co-host mengambil soal melalui `GET /api/segmen/:segmenId/konten?mode=peserta`. Mode peserta mengikuti aturan check-in dan penyaringan jawaban yang berlaku untuk seluruh peserta.
+
 ### 6. `POST /api/meja/:id/clock` dan segmen (Dev 3)
 
 ```jsonc
@@ -323,7 +327,7 @@ Server juga membuat baris `study_sessions` dengan `sumber: "meja"`, sehingga oto
 ### 8. `GET /api/discover/map` (Dev 4)
 
 ```
-GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=hari_ini&minat=m-english-uuid&area=Kebayoran%20Baru
+GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=hari_ini&minatTeks=kalkulus&area=Kebayoran%20Baru
 ```
 
 ```jsonc
@@ -345,14 +349,15 @@ Aturan yang dipakai server:
 - Meja berstatus `selesai` dan `dibatalkan` tidak pernah ikut. `waktu=sekarang` hanya Meja yang jamnya hidup; `hari_ini` memakai batas hari WIB; `minggu_ini` berarti **7 hari ke depan** (beda dari leaderboard yang memakai minggu kalender).
 - Alamat persis hanya ikut jika Grup publik, saya anggota Grup, atau saya sudah bergabung di Meja itu. Selain itu kolomnya dikosongkan di SQL dan Meja masuk ke `area[]` (ADR-0005). `label` dibentuk sebagai `"Area <kecamatan>"`.
 - Meja disaring jika saya saling blokir dengan Host, co-host, atau peserta mana pun.
-- Filter minat mencocokkan nama minat dengan teks `mapel`/`topik`, karena tabel `meja` belum punya kolom minat (keputusan tim masih terbuka).
+- `minatTeks` bersifat opsional. Setelah spasi di awal dan akhir dibuang, nilainya harus 1–120 karakter. Kata kunci dicocokkan sebagai bagian teks di `mapel` atau `topik` tanpa membedakan huruf besar dan kecil.
+- `minat` menerima daftar UUID minat yang dipisahkan koma. Jika dikirim bersama `minatTeks`, Meja harus memenuhi kedua filter.
 - Batas layar diterapkan pada titik yang benar-benar ditampilkan: lokasi tempat untuk `titik[]`, pusat kecamatan untuk `area[]`.
 - Jika `area` diisi, Meja di dalam batas layar disaring berdasarkan nama kecamatan tanpa membedakan huruf besar dan kecil, sama seperti di Daftar.
 
 ### 9. `GET /api/discover/list` (Dev 4)
 
 ```
-GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini
+GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini&minatTeks=kalkulus
 ```
 
 ```jsonc
@@ -369,6 +374,7 @@ GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini
 - Wajib isi `area` (nama kecamatan, huruf besar/kecil bebas) atau `lat`+`lng`; boleh keduanya. Tabel `tempat` belum menyimpan kota, jadi "Jakarta Selatan" belum bisa dipakai sebagai `area`.
 - Dengan `lat`+`lng`: Grup diurutkan dari Meja terdekatnya, Meja di dalam Grup dari yang terdekat. Tanpa lokasi: `jarakMeter: null` dan urutan mengikuti `mulaiRencana`.
 - Satu halaman = 10 Grup utuh (Meja satu Grup tidak terbelah). `cursor` diambil apa adanya dari `nextCursor`.
+- `minatTeks` dan `minat` memakai aturan yang sama seperti pada Peta.
 - `area` dicocokkan ke kecamatan saja, bukan alamat, supaya pencarian tidak membocorkan letak Meja privat (ADR-0005).
 
 ### 10. `GET /api/groups/:id/leaderboard?range=week` (Dev 2)

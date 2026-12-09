@@ -13,7 +13,7 @@ import {
   type UbahMejaBody,
 } from "@/contracts/meja";
 import type { LokasiMeja } from "@/contracts/tempat";
-import { Meja, type MejaPeserta, MejaSegmen } from "@/models/meja";
+import { Meja, MejaPeserta, MejaSegmen } from "@/models/meja";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { ambilGrupDasar, ambilKeanggotaanSaya, kirimNotifikasiGrup, pastikanId } from "./grup";
@@ -57,6 +57,7 @@ export async function buatMeja(grupId: string, hostId: string, body: BuatMejaBod
       body.segmen.map((s, i) => ({ meja_id: meja.id, aktivitas: s.aktivitas, ...isiSegmen(s, i) })),
       { transaction },
     );
+    await MejaPeserta.create({ meja_id: meja.id, profile_id: hostId }, { transaction });
     // Materi Meja dari Rak (US-25); id sudah dicek cekMateriRak di atas
     await gantiMateriMeja(meja.id, body.materiRakIds, transaction);
     await kabariMejaBaru(meja, transaction);
@@ -109,7 +110,7 @@ export async function ubahMeja(mejaId: string, userId: string, body: UbahMejaBod
     const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
     requireHost(meja, userId);
-    if (meja.status !== "terjadwal") throw new HttpError("MEJA_NOT_EDITABLE", "Meja hanya bisa diubah sebelum dimulai");
+    if (meja.status !== "terjadwal") throw new HttpError("MEJA_NOT_EDITABLE", "Meja hanya dapat diubah sebelum dimulai");
     const mulai = body.mulaiRencana ? new Date(body.mulaiRencana) : meja.mulai_rencana;
 
     const lama = await MejaSegmen.findAll({ where: { meja_id: meja.id }, order: [["urutan", "ASC"]], transaction });
@@ -180,7 +181,7 @@ async function cekTempat(grupId: string, tempatId: string) {
   ]);
   if (!baris[0]) throw new HttpError("PLACE_NOT_FOUND", "Tempat tidak ditemukan");
   if (grup.visibilitas === "publik" && !baris[0].is_publik) {
-    throw new HttpError("PLACE_NOT_PUBLIC", "Grup publik hanya bisa memakai tempat umum");
+    throw new HttpError("PLACE_NOT_PUBLIC", "Grup publik hanya dapat menggunakan tempat umum");
   }
 }
 

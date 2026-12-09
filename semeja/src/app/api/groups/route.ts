@@ -66,5 +66,5 @@ export const GET = handle(async (req: Request) => {
     return ok(await temukanGrup(user.id, q));
   }
   // Daftar semua Grup tanpa filter sengaja tidak disediakan: selalu lewat salah satu mode di atas.
-  throw new HttpError("VALIDATION_FAILED", "Data tidak valid", { query: "Pakai mine=1 atau discover=1" });
+  throw new HttpError("VALIDATION_FAILED", "Data tidak valid", { query: "Gunakan mine=1 atau discover=1" });
 });

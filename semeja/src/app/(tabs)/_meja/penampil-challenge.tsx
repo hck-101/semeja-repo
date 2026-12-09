@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useEffect, useRef } from "react";
 import { jumlahItemPenampil, namaItemChallenge, type KontenPenampil, type TampilanChallenge } from "./challenge-preview-data";
 import { labelAktivitas } from "./jadwal-meja";
@@ -17,7 +18,7 @@ type PenampilProps = {
   onBack: () => void;
   onPindah: (arah: -1 | 1) => void;
   onBukaJawaban: (indeks: number) => void;
-  simulasi?: { label: string; onClick: () => void };
+  simulasi?: { label: string; arah: "mundur" | "maju"; onClick: () => void };
 };
 
 export function PenampilChallenge({ konten, tampilan, topik, host, bolehKendalikan = host, sibuk = false, gagal, onBack, onPindah, onBukaJawaban, simulasi }: PenampilProps) {
@@ -36,8 +37,8 @@ export function PenampilChallenge({ konten, tampilan, topik, host, bolehKendalik
   const labelPosisi = `${namaItem[0].toUpperCase()}${namaItem.slice(1)} ${indeks + 1} dari ${jumlah}`;
 
   return (
-    <div className={rundown.page}>
-      <button type="button" className={rundown.back} onClick={onBack}>← Kembali ke rundown</button>
+    <div className={rundown.page} data-aksen="challenge">
+      <TombolNavigasi onClick={onBack}>Kembali ke rundown</TombolNavigasi>
       <header className={rundown.header}>
         <h1 className="page-title" ref={judul} tabIndex={-1}>{labelAktivitas[aktivitas]}</h1>
         <p className={rundown.subtitle}>{topik}</p>
@@ -84,7 +85,7 @@ export function PenampilChallenge({ konten, tampilan, topik, host, bolehKendalik
           </aside>
         )}
       </div>
-      {simulasi && <button type="button" className={rundown.back} onClick={simulasi.onClick}>{simulasi.label}</button>}
+      {simulasi && <TombolNavigasi onClick={simulasi.onClick} arah={simulasi.arah}>{simulasi.label}</TombolNavigasi>}
     </div>
   );
 }

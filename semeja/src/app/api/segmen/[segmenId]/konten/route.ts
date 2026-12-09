@@ -16,18 +16,19 @@ type Ctx = RouteContext<"/api/segmen/[segmenId]/konten">;
 export const GET = handle(async (req: Request, ctx: Ctx) => {
   const user = await requireUser(req);
   const { segmen, meja } = await cariSegmen((await ctx.params).segmenId);
-  const isHost = user.id === meja.host_id || user.id === meja.cohost_id;
+  const modePeserta = new URL(req.url).searchParams.get("mode") === "peserta";
+  const aksesPengelola = !modePeserta && (user.id === meja.host_id || user.id === meja.cohost_id);
 
-  if (!isHost) {
+  if (!aksesPengelola) {
     const peserta = await MejaPeserta.findOne({ where: { meja_id: meja.id, profile_id: user.id } });
     const segmenTerbuka = segmen.status === "berjalan" || segmen.status === "selesai";
     const presentasiDibatalkan = segmen.aktivitas === "presentasi" && meja.status === "dibatalkan";
     if (!peserta?.checkin_at || !segmenTerbuka || presentasiDibatalkan) {
-      throw new HttpError("CONTENT_NOT_OPEN", "Konten terbuka setelah kamu check-in dan segmen dimulai.");
+      throw new HttpError("CONTENT_NOT_OPEN", "Konten terbuka setelah Anda mengonfirmasi kehadiran dan segmen dimulai.");
     }
   }
 
-  const respons = ok(await susunKonten(segmen, meja, isHost, user.id));
+  const respons = ok(await susunKonten(segmen, meja, aksesPengelola, user.id));
   respons.headers.set("Cache-Control", "private, no-store");
   return respons;
 });
@@ -67,7 +68,7 @@ async function cariSegmen(segmenId: string) {
   const meja = segmen ? await Meja.findByPk(segmen.meja_id) : null;
   if (!segmen || !meja) throw new HttpError("NOT_FOUND", "Segmen tidak ditemukan.");
   if (segmen.aktivitas === "belajar_mandiri" || segmen.aktivitas === "istirahat") {
-    throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak punya konten Challenge.");
+    throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak memiliki konten Challenge.");
   }
   return { segmen, meja };
 }
@@ -95,7 +96,7 @@ async function susunKonten(segmen: MejaSegmen, meja: Meja, isHost: boolean, user
       isi = { aktivitas: "presentasi", slide: await ambilSlidePresentasi(segmen.id, isHost ? "host" : "peserta", transaction) };
       break;
     default:
-      throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak punya konten Challenge.");
+      throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini tidak memiliki konten Challenge.");
   }
 
   return {

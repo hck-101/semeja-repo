@@ -20,7 +20,7 @@ export function StatusKontenChallenge({ meja, segmen, waktu, onOpen }: {
       <strong className={styles.status} data-state={terkunci ? "terkunci" : siap ? "siap" : "kosong"}>
         {terkunci ? "Terkunci" : siap ? "Konten siap" : "Belum ada konten"}
       </strong>
-      {siap ? <small>{segmen.jumlahKonten} {nama}</small> : <small>{terkunci ? "Belum ada konten. " : ""}Segmen bisa berjalan sebagai timer biasa.</small>}
+      {siap ? <small>{segmen.jumlahKonten} {nama}</small> : <small>{terkunci ? "Belum ada konten. " : ""}Segmen tetap dapat berjalan dengan pengatur waktu.</small>}
       <button type="button" className={review.secondary}
         aria-label={`${aksi} ${labelAktivitas[segmen.aktivitas]} · segmen ${segmen.urutan}`} onClick={onOpen}>
         {aksi}

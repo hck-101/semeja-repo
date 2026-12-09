@@ -243,7 +243,7 @@ async function hapusKonten(
   transaction: Transaction,
 ): Promise<void> {
   if (jenis === "user") {
-    throw new HttpError("VALIDATION_FAILED", "Laporan terhadap anggota tidak punya konten untuk dihapus", {
+    throw new HttpError("VALIDATION_FAILED", "Laporan terhadap anggota tidak memiliki konten untuk dihapus", {
       aksi: "Pilih abaikan atau bekukan",
     });
   }
@@ -264,7 +264,7 @@ async function hapusKonten(
   );
   if (!m || m.status === "dibatalkan") return;
   if (m.status !== "terjadwal") {
-    throw new HttpError("MEJA_NOT_EDITABLE", "Meja yang sudah dimulai atau selesai tidak bisa dibatalkan. Pilih bekukan atau abaikan.");
+    throw new HttpError("MEJA_NOT_EDITABLE", "Meja yang sudah dimulai atau selesai tidak dapat dibatalkan. Pilih bekukan atau abaikan.");
   }
   await sequelize.query("update meja set status = 'dibatalkan', alasan_batal = $2 where id = $1", {
     bind: [m.id, ALASAN_BATAL],
@@ -305,7 +305,7 @@ async function bekukan(
   );
   if (!pj) throw new HttpError("NOT_FOUND", "Yang dilaporkan sudah tidak ada di Grup ini");
   if (pj.id === ownerId) {
-    throw new HttpError("VALIDATION_FAILED", "Owner tidak bisa membekukan dirinya sendiri", { aksi: "Pilih abaikan" });
+    throw new HttpError("VALIDATION_FAILED", "Owner tidak dapat membekukan dirinya sendiri", { aksi: "Pilih abaikan" });
   }
 
   const sampai = new Date(Date.now() + PEMBEKUAN_HARI * SEHARI_MS);

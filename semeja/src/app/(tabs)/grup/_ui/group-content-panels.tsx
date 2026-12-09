@@ -40,7 +40,7 @@ export function RakPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate
       const file = values.get("file");
       const result = file instanceof File ? MintaUploadBody.safeParse({ namaFile: file.name, mime: file.type, ukuran: file.size }) : null;
       if (!(file instanceof File) || !result?.success) {
-        setError("Pilih file PDF, gambar, atau dokumen yang didukung, maksimal 10 MB.");
+        setError("Pilih berkas PDF, gambar, atau dokumen yang didukung, maksimal 10 MB.");
         return;
       }
       item = { ...base, jenis: "file", url: null, mime: result.data.mime, ukuranByte: result.data.ukuran, file };
@@ -60,7 +60,7 @@ export function RakPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate
       <div className={styles.panelBody}>
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} aria-pressed={jenis === "link"} onClick={() => { setJenis("link"); setError(""); }}>Tambah tautan</button>
-          <button type="button" className={styles.secondary} aria-pressed={jenis === "file"} onClick={() => { setJenis("file"); setError(""); }}>Tambah file</button>
+          <button type="button" className={styles.secondary} aria-pressed={jenis === "file"} onClick={() => { setJenis("file"); setError(""); }}>Tambah berkas</button>
         </div>
         {jenis && (
           <form key={jenis} className={styles.entry} method="post" onSubmit={tambah}>
@@ -68,7 +68,7 @@ export function RakPanel({ group, onUpdate }: { group: GrupPreviewData; onUpdate
             {jenis === "link" ? (
               <label className={styles.field}>URL materi<input name="url" type="url" placeholder="https://…" required /></label>
             ) : (
-              <label className={styles.field}>File materi (maks. 10 MB)
+              <label className={styles.field}>Berkas materi (maksimal 10 MB)
                 <input name="file" type="file" accept={RAK_MIME_DIIZINKAN.join(",")} required />
               </label>
             )}
@@ -144,7 +144,7 @@ export function LeaderboardPanel({ group }: { group: GrupPreviewData }) {
     <section className="retro-panel" aria-labelledby="grup-peringkat-title">
       <h2 id="grup-peringkat-title" className="panel-title">Leaderboard</h2>
       <div className={styles.panelBody}>
-        <div className={styles.segmented} role="group" aria-label="Periode leaderboard">
+        <div className={styles.segmented} role="group" aria-label="Periode peringkat Grup">
           <button type="button" aria-pressed={range === "week"} onClick={() => setRange("week")}>Minggu ini</button>
           <button type="button" aria-pressed={range === "all"} onClick={() => setRange("all")}>Sepanjang waktu</button>
         </div>
@@ -154,7 +154,7 @@ export function LeaderboardPanel({ group }: { group: GrupPreviewData }) {
           {data.baris.map(item => (
             <li key={item.profil.id} className={`${styles.rankRow} ${item.isSaya ? styles.rankMine : ""}`}>
               <strong className={styles.rankNumber}>{item.peringkat}.</strong>
-              <span>{item.profil.nama}{item.isSaya && " (kamu)"}</span>
+              <span>{item.profil.nama}{item.isSaya && " (Anda)"}</span>
               <span>{formatDurasi(item.detik)} · {item.jumlahMeja} Meja</span>
             </li>
           ))}

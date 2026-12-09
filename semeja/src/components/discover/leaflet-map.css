@@ -21,8 +21,24 @@
 }
 
 .leaflet-map-canvas .leaflet-tile-pane {
-  filter: saturate(0.72) contrast(1.08);
+  filter: saturate(0.72) contrast(1.08) brightness(var(--map-tile-brightness));
 }
+
+.leaflet-map-canvas .discover-area-shape {
+  stroke: color-mix(in srgb, var(--aksen-peta) 55%, var(--text));
+  fill: var(--aksen-peta);
+}
+
+.preview-map-block {
+  stroke: var(--divider);
+  fill: var(--panel-alt);
+}
+
+.preview-map-water-edge { stroke: color-mix(in srgb, var(--aksen-peta) 55%, var(--text)); }
+.preview-map-water { stroke: var(--aksen-peta); }
+.preview-map-road-edge { stroke: var(--divider); }
+.preview-map-main-road { stroke: var(--warm); }
+.preview-map-road { stroke: var(--panel); }
 
 .leaflet-map-canvas .leaflet-control-attribution {
   border: 1px solid var(--border);
@@ -40,7 +56,7 @@
   overflow: hidden;
   border: 2px solid var(--border);
   border-radius: 0;
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .leaflet-map-canvas .leaflet-control-zoom a {
@@ -72,17 +88,17 @@
   place-items: center;
   border: 2px solid var(--border);
   border-radius: 2px;
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--aksen-peta);
+  color: var(--warm-text);
   font-size: 14px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .leaflet-marker-icon:hover .discover-pin__count {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 
 .marker-cluster-small,
@@ -100,18 +116,18 @@
   place-items: center;
   border: 2px solid var(--border);
   border-radius: 2px;
-  background: var(--panel-alt);
-  color: var(--panel-text);
+  background: var(--aksen-peta);
+  color: var(--warm-text);
   font-family: var(--font-body), monospace;
   font-size: 13px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   line-height: 34px;
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .discover-area-label {
-  border: 2px solid var(--panel-header);
+  border: 2px solid var(--aksen-peta);
   border-radius: 0;
   background: var(--panel-alt);
   padding: 3px 6px;
@@ -120,7 +136,7 @@
   font-size: 12px;
   font-weight: 900;
   white-space: nowrap;
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .discover-area-label::before {

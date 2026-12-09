@@ -47,7 +47,7 @@ export function useRekomendasiMeja(accessToken: string, filter: FilterRekomendas
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         const pesan = error instanceof AkunApiError && error.code === "UNAUTHENTICATED"
-          ? "Sesi login berakhir. Masuk lagi untuk melihat rekomendasi."
+          ? "Sesi Anda telah berakhir. Silakan masuk kembali untuk melihat rekomendasi."
           : "Rekomendasi belum termuat. Periksa koneksi, lalu coba lagi.";
         setHasil({ kunci, status: "error", pesan });
       });

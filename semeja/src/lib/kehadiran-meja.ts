@@ -33,8 +33,8 @@ export async function batalGabungMeja(mejaId: string, userId: string): Promise<v
   await sequelize.transaction(async (transaction) => {
     await kunciMejaTerbuka(mejaId, transaction);
     const peserta = await ambilPeserta(mejaId, userId, transaction);
-    if (!peserta) throw new HttpError("NOT_FOUND", "Kamu belum gabung Meja ini");
-    if (peserta.checkin_at) throw new HttpError("ALREADY_CHECKED_IN", "Kamu sudah check-in, gunakan Pulang duluan");
+    if (!peserta) throw new HttpError("NOT_FOUND", "Anda belum bergabung dengan Meja ini");
+    if (peserta.checkin_at) throw new HttpError("ALREADY_CHECKED_IN", "Anda sudah mengonfirmasi kehadiran. Pilih Akhiri kehadiran");
     await peserta.destroy({ transaction });
   });
 }
@@ -71,29 +71,47 @@ function tokenSah(meja: Meja, token: string, now: Date): boolean {
 // ---------- Check-in ----------
 
 // Belum gabung → otomatis gabung dengan aturan yang sama seperti POST /join
-export async function checkinMeja(mejaId: string, userId: string, token: string): Promise<CheckinRespons> {
+export async function checkinMeja(mejaId: string, userId: string, token?: string): Promise<CheckinRespons> {
   pastikanId(mejaId, "Meja tidak ditemukan");
-  const awal = await Meja.scope("qr").findByPk(mejaId);
-  if (!awal) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
-  const now = new Date();
-  if (!tokenSah(awal, token, now)) throw new HttpError("INVALID_QR_TOKEN", "QR tidak valid atau sudah kedaluwarsa, scan ulang");
-  const izin = await wajibBolehIkutMeja(mejaId, userId);
+  if (token !== undefined) {
+    const awal = await Meja.scope("qr").findByPk(mejaId);
+    if (!awal) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
+    if (!tokenSah(awal, token, new Date())) throw new HttpError("INVALID_QR_TOKEN", "QR tidak valid atau sudah kedaluwarsa, pindai ulang");
+  }
 
-  const { meja, peserta, jumlahHadir } = await sequelize.transaction(async (transaction) => {
+  const { meja, peserta } = await sequelize.transaction(async (transaction) => {
     const meja = await kunciMejaTerbuka(mejaId, transaction);
+    const now = new Date();
+    if (token === undefined) {
+      requireHost(meja, userId);
+      if (!SEDANG_JALAN.includes(meja.status)) throw new HttpError("INVALID_CLOCK_TRANSITION", "Konfirmasi kehadiran mandiri tersedia setelah Meja dimulai");
+    }
+    const izin = await wajibBolehIkutMeja(mejaId, userId, transaction);
     cekHariIni(meja, now);
-    await jadikanPeserta(izin, mejaId, userId, transaction);
-    const peserta = (await ambilPeserta(mejaId, userId, transaction))!;
-    if (peserta.checkin_at) throw new HttpError("ALREADY_CHECKED_IN", "Kamu sudah check-in di Meja ini");
-    // Detik Meja saat datang disimpan supaya istirahat sebelum peserta tiba tidak memotong waktunya
-    await peserta.update({ checkin_at: now, meja_detik_saat_checkin: detikMeja(keJam(meja), now) }, { transaction });
-    const jumlahHadir = await MejaPeserta.count({ where: { meja_id: mejaId, checkin_at: { [Op.ne]: null } }, transaction });
-    return { meja, peserta, jumlahHadir };
+    const { peserta, baru } = await catatKehadiran(meja, izin, userId, now, transaction);
+    if (!baru) throw new HttpError("ALREADY_CHECKED_IN", "Anda sudah mengonfirmasi kehadiran di Meja ini");
+    return { meja, peserta };
   });
 
-  const profil = await Profile.findByPk(userId, { attributes: ["id", "username", "nama"] });
-  if (profil) await siarkanKeMeja(mejaId, { tipe: "checkin", profil: keProfil(profil), checkinAt: now.toISOString(), jumlahHadir });
+  await siarkanCheckin(peserta);
   return { saya: keSaya(meja, peserta, userId), jam: keJam(meja) };
+}
+
+export async function catatKehadiran(meja: Meja, izin: IzinIkutMeja, userId: string, now: Date, transaction: Transaction) {
+  await jadikanPeserta(izin, meja.id, userId, transaction);
+  const peserta = (await ambilPeserta(meja.id, userId, transaction))!;
+  if (peserta.checkin_at) return { peserta, baru: false };
+  await peserta.update({ checkin_at: now, meja_detik_saat_checkin: detikMeja(keJam(meja), now) }, { transaction });
+  return { peserta, baru: true };
+}
+
+export async function siarkanCheckin(peserta: MejaPeserta) {
+  if (!peserta.checkin_at) return;
+  const [profil, jumlahHadir] = await Promise.all([
+    Profile.findByPk(peserta.profile_id, { attributes: ["id", "username", "nama"] }),
+    MejaPeserta.count({ where: { meja_id: peserta.meja_id, checkin_at: { [Op.ne]: null } } }),
+  ]);
+  if (profil) await siarkanKeMeja(peserta.meja_id, { tipe: "checkin", profil: keProfil(profil), checkinAt: peserta.checkin_at.toISOString(), jumlahHadir });
 }
 
 const tanggalWib = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
@@ -101,7 +119,7 @@ const tanggalWib = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/
 // Meja yang sedang jalan selalu boleh; yang masih terjadwal hanya pada tanggal mulainya (WIB)
 function cekHariIni(meja: Meja, now: Date) {
   if (SEDANG_JALAN.includes(meja.status)) return;
-  if (tanggalWib(meja.mulai_rencana) !== tanggalWib(now)) throw new HttpError("MEJA_NOT_TODAY", "Check-in hanya bisa di hari Meja");
+  if (tanggalWib(meja.mulai_rencana) !== tanggalWib(now)) throw new HttpError("MEJA_NOT_TODAY", "Konfirmasi kehadiran hanya tersedia pada hari pelaksanaan Meja");
 }
 
 // ---------- Bersama ----------

@@ -13,7 +13,7 @@
  * tetap tertahan pembekuannya.
  */
 import "server-only";
-import { QueryTypes } from "sequelize";
+import { QueryTypes, type Transaction } from "sequelize";
 import { Id } from "@/contracts";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
@@ -218,7 +218,7 @@ export async function wajibBolehBukaMeja(grupId: string, userId: string): Promis
  * @returns grupId, keanggotaan saat ini, dan apakah pengguna perlu dijadikan anggota.
  * @throws HttpError 404 NOT_FOUND (Meja tidak ada), 403 FROZEN_IN_GROUP, 403 NOT_GROUP_MEMBER.
  */
-export async function wajibBolehIkutMeja(mejaId: string, userId: string): Promise<IzinIkutMeja> {
+export async function wajibBolehIkutMeja(mejaId: string, userId: string, transaction?: Transaction): Promise<IzinIkutMeja> {
   if (!idValid(mejaId)) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
 
   // Satu query: Meja → Grup (visibilitas) + keanggotaan (left join, boleh kosong) + pembekuan
@@ -237,7 +237,7 @@ export async function wajibBolehIkutMeja(mejaId: string, userId: string): Promis
        join grup g on g.id = m.grup_id
        left join grup_anggota ga on ga.grup_id = m.grup_id and ga.profile_id = $2
       where m.id = $1`,
-    { bind: [mejaId, userId], type: QueryTypes.SELECT },
+    { bind: [mejaId, userId], type: QueryTypes.SELECT, transaction },
   );
 
   const b = baris[0];

@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useId, useState, type FormEvent } from "react";
 import type { z } from "zod";
 import { BuatGrupBody, type GrupDetail } from "@/contracts/grup";
@@ -41,7 +42,7 @@ export function FormGrup({ detail, onSave, onBack }: { detail?: GrupDetail; onSa
 
   return (
     <div className={styles.narrow}>
-      <button type="button" className={styles.back} onClick={onBack} disabled={menyimpan}>← Kembali</button>
+      <TombolNavigasi onClick={onBack} disabled={menyimpan} className={styles.back}>Kembali</TombolNavigasi>
       <h1 className="page-title">{detail ? "Pengaturan grup" : "Buat grup"}</h1>
       <section className="retro-panel" aria-labelledby={judulId}>
         <h2 id={judulId} className="panel-title">{detail ? "Edit info grup" : "Info grup baru"}</h2>
@@ -63,7 +64,7 @@ export function FormGrup({ detail, onSave, onBack }: { detail?: GrupDetail; onSa
               ))}
             </div>
           </fieldset>
-          <p className={styles.tip}>{visibilitas === "publik" ? "Pengunjung bisa langsung bergabung." : "Pengunjung perlu mengirim permintaan atau memakai kode undangan."}</p>
+          <p className={styles.tip}>{visibilitas === "publik" ? "Pengunjung dapat langsung bergabung." : "Pengunjung perlu mengirim permintaan atau menggunakan kode undangan."}</p>
           {error && <p className={styles.error} role="alert">{error}</p>}
           <div className={styles.actions}>
             <button type="submit" className={styles.primary} disabled={menyimpan}>{menyimpan ? "Menyimpan…" : detail ? "Simpan perubahan" : "Buat grup"}</button>

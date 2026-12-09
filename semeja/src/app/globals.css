@@ -1,109 +1,135 @@
 @import "tailwindcss";
 
-/*
- * Palet Semeja (terinspirasi Windows 98). Default = dark mode. Light mode aktif bila sistem
- * memakai tema terang (kecuali pengguna memilih gelap) atau bila pengguna memilihnya lewat
- * tombol tema (atribut data-theme di <html>, lihat components/tema).
- * Token di luar tabel palet (ditandai "tambahan") dibuat agar teks tetap terbaca di kedua mode.
- */
+/* Palet Arcade Malam. Pilihan manual didahulukan atas preferensi sistem. */
 :root {
   color-scheme: dark;
-  --bg: #101828;                  /* bg halaman */
-  --bg-grid: #1c2540;             /* pola kotak-kotak bg */
-  --sidebar: #1a2238;             /* sidebar, header mobile, tab bar */
-  --sidebar-active: #000080;      /* menu aktif/hover */
-  --sidebar-active-text: #55ffff;
-  --panel: #c0c0c0;               /* permukaan panel/kartu, tombol sekunder */
-  --panel-text: #000000;          /* teks di dalam panel (kedua mode) */
-  --panel-header: #000080;        /* bar judul panel */
-  --panel-header-text: #ffffff;
-  --highlight: #2a3a6a;           /* kartu profil, avatar, item terpilih */
-  --title: #55ffff;               /* judul halaman, tautan di bg halaman */
-  --text: #e0e0e0;                /* teks di atas bg halaman/sidebar */
-  --text-muted: #a0a0a0;
-  --accent: #008080;              /* tombol utama, logo "S", badge notif */
-  --accent-text: #ffffff;         /* teks di atas accent */
-  --ring: #55ffff;                /* lingkaran timer */
-  --timer-bg: #000000;
-  --timer-text: #55ff55;          /* angka timer ala LCD */
-  --timer-label: #55ffff;
-  --chart-bar: #55ffff;
-  --success-bg: #c8f0c8;
-  --success: #006000;
-  --danger: #ff5555;              /* teks error di atas bg halaman */
-  --info: #5555ff;
-  --border: #000000;              /* border + pixel shadow */
-  --highlight-text: #ffffff;      /* tambahan: teks di atas --highlight */
-  --panel-alt: #b9c7e8;           /* tambahan: catatan/kartu sekunder di dalam panel */
-  --panel-text-muted: #333333;    /* tambahan: teks sekunder di dalam panel */
-  --field: #ffffff;               /* tambahan: input, textarea, select */
-  --divider: #606060;             /* tambahan: garis pemisah tipis di dalam panel */
-  --link: #000080;                /* tambahan: tautan/tombol teks di dalam panel */
-  --panel-danger: #900000;        /* tambahan: teks error di dalam panel */
-  --danger-bg: #f0c8c8;           /* tambahan: kartu error/batal, tombol hapus */
-  --warning-bg: #f0f0c0;          /* tambahan: status menunggu */
-  --timer-alert: #ff5555;         /* tambahan: angka timer saat molor */
+  --bg: #191329;
+  --bg-grid: #251B3A;
+  --sidebar: #2C2147;
+  --panel: #2C2147;
+  --text: #FBF0FF;
+  --text-muted: #CDBDE1;
+  --accent: #C7A0FF;
+  --accent-text: #191329;
+  --warm: #FEE87E;
+  --warm-text: #281B42;
+  --amber: #473724;
+  --aksen-grup: #FF9FD0;
+  --aksen-peta: #7EF3CF;
+  --aksen-challenge: #A1BCFF;
+  --aksen-liga: #FFAD85;
+  --highlight: #44326A;
+  --panel-alt: #372955;
+  --field: #1D1530;
+  --border: #9378B6;
+  --divider: #786292;
+  --shadow: #0E0918;
+  --timer-bg: #201533;
+  --timer-alert: #FFACC4;
+  --success-bg: #233D36;
+  --success: #9EE4CB;
+  --danger: #FFACC4;
+  --danger-bg: #4B273C;
+  --map-tile-brightness: 0.78;
+  --sidebar-active: var(--highlight);
+  --sidebar-active-text: var(--accent);
+  --panel-text: var(--text);
+  --panel-text-muted: var(--text-muted);
+  --panel-header: var(--accent);
+  --panel-header-text: var(--accent-text);
+  --highlight-text: var(--text);
+  --title: var(--accent);
+  --ring: var(--warm);
+  --timer-text: var(--warm);
+  --timer-label: var(--accent);
+  --chart-bar: var(--warm);
+  --info: var(--accent);
+  --link: var(--accent);
+  --panel-danger: var(--danger);
+  --warning-bg: var(--amber);
+  --warning-text: var(--warm);
   --foreground: var(--text);
 }
 
-/*
- * Light mode. Nilainya ditulis dua kali (CSS tidak punya mixin): sekali untuk preferensi
- * sistem, sekali untuk pilihan manual lewat tombol. Jaga keduanya tetap sama.
- */
+/* Kedua blok mode terang harus sama untuk pilihan sistem dan pilihan manual. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --bg: #d4d0c8;
-    --bg-grid: #c4c0b8;
-    --sidebar: #c0c0c0;
-    --sidebar-active: #b9c7e8;
-    --sidebar-active-text: #000080;
-    --panel: #ffffff;
-    --highlight: #b9c7e8;
-    --title: #000080;
-    --text: #000000;
-    --text-muted: #555555;
-    --ring: #008080;
-    --timer-text: #00ff00;
-    --chart-bar: #008080;
-    --success-bg: #d7f0d7;
-    --success: #007000;
-    --danger: #c00000;
-    --info: #0000c0;
-    --highlight-text: #000000;
-    --panel-text-muted: #555555;
-    --divider: #808080;
-    --panel-danger: #c00000;
-    --danger-bg: #ffd8d8;
-    --warning-bg: #ffffe1;
+    --bg: #EFE8FA;
+    --bg-grid: #E4D8F4;
+    --sidebar: #E7DDF7;
+    --panel: #FFFAFF;
+    --text: #281B42;
+    --text-muted: #574B6B;
+    --accent: #6139B4;
+    --accent-text: #FFFAFF;
+    --warm: #F5DF68;
+    --warm-text: #281B42;
+    --amber: #5F4304;
+    --aksen-grup: #F6AFD1;
+    --aksen-peta: #79D9C4;
+    --aksen-challenge: #9DBBFF;
+    --aksen-liga: #FFA77E;
+    --highlight: #E7DBFF;
+    --panel-alt: #EEE3FB;
+    --field: #FFFCFF;
+    --border: #281B42;
+    --divider: #8A76A6;
+    --shadow: var(--border);
+    --timer-label: #E9DBFF;
+    --chart-bar: #6C45AD;
+    --success-bg: #DDF4E9;
+    --success: #235941;
+    --danger: #9D234D;
+    --danger-bg: #FBE2EB;
+    --map-tile-brightness: 1;
+    --warning-bg: var(--warm);
+    --warning-text: var(--amber);
   }
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #d4d0c8;
-  --bg-grid: #c4c0b8;
-  --sidebar: #c0c0c0;
-  --sidebar-active: #b9c7e8;
-  --sidebar-active-text: #000080;
-  --panel: #ffffff;
-  --highlight: #b9c7e8;
-  --title: #000080;
-  --text: #000000;
-  --text-muted: #555555;
-  --ring: #008080;
-  --timer-text: #00ff00;
-  --chart-bar: #008080;
-  --success-bg: #d7f0d7;
-  --success: #007000;
-  --danger: #c00000;
-  --info: #0000c0;
-  --highlight-text: #000000;
-  --panel-text-muted: #555555;
-  --divider: #808080;
-  --panel-danger: #c00000;
-  --danger-bg: #ffd8d8;
-  --warning-bg: #ffffe1;
+  --bg: #EFE8FA;
+  --bg-grid: #E4D8F4;
+  --sidebar: #E7DDF7;
+  --panel: #FFFAFF;
+  --text: #281B42;
+  --text-muted: #574B6B;
+  --accent: #6139B4;
+  --accent-text: #FFFAFF;
+  --warm: #F5DF68;
+  --warm-text: #281B42;
+  --amber: #5F4304;
+  --aksen-grup: #F6AFD1;
+  --aksen-peta: #79D9C4;
+  --aksen-challenge: #9DBBFF;
+  --aksen-liga: #FFA77E;
+  --highlight: #E7DBFF;
+  --panel-alt: #EEE3FB;
+  --field: #FFFCFF;
+  --border: #281B42;
+  --divider: #8A76A6;
+  --shadow: var(--border);
+  --timer-label: #E9DBFF;
+  --chart-bar: #6C45AD;
+  --success-bg: #DDF4E9;
+  --success: #235941;
+  --danger: #9D234D;
+  --danger-bg: #FBE2EB;
+  --map-tile-brightness: 1;
+  --warning-bg: var(--warm);
+  --warning-text: var(--amber);
+}
+
+[data-aksen="timer"] { --panel-header: var(--warm); }
+[data-aksen="grup"] { --panel-header: var(--aksen-grup); }
+[data-aksen="peta"] { --panel-header: var(--aksen-peta); }
+[data-aksen="challenge"] { --panel-header: var(--aksen-challenge); }
+[data-aksen="liga"] { --panel-header: var(--aksen-liga); }
+
+[data-aksen] {
+  --panel-header-text: var(--warm-text);
 }
 
 @theme inline {
@@ -195,10 +221,10 @@ body {
   place-items: center;
   inline-size: 2rem;
   block-size: 2rem;
-  border: 1px solid var(--panel-text);
-  box-shadow: 2px 2px 0 var(--border);
-  background: var(--accent);
-  color: var(--accent-text);
+  border: 1px solid var(--border);
+  box-shadow: 2px 2px 0 var(--shadow);
+  background: var(--warm);
+  color: var(--warm-text);
   font-size: 1.75rem;
   line-height: 1;
 }
@@ -233,7 +259,7 @@ body {
 .retro-panel,
 .empty-panel {
   border: 2px solid var(--border);
-  box-shadow: 4px 4px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
   background: var(--panel);
   color: var(--panel-text);
 }
@@ -338,8 +364,8 @@ body {
   inline-size: 1.625rem;
   block-size: 1.5rem;
   border: 1px solid var(--border);
-  background: var(--highlight);
-  color: var(--highlight-text);
+  background: var(--panel-header);
+  color: var(--panel-header-text);
 }
 
 .tab-link[aria-current] {
@@ -347,9 +373,8 @@ body {
 }
 
 .tab-link[aria-current] .tab-icon-frame {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-text);
+  border-color: var(--panel-text);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 /* Tombol tema: ikon di header, di kanan lonceng; ukuran & bingkai disamakan dengan lonceng. */
@@ -532,7 +557,7 @@ body {
 
   .tab-link[aria-current] {
     border-color: var(--border);
-    box-shadow: inset 3px 0 var(--accent);
+    box-shadow: inset 3px 0 var(--panel-header);
     background: var(--sidebar-active);
   }
 

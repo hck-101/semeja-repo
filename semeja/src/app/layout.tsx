@@ -23,14 +23,14 @@ const body = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: { default: "Semeja", template: "%s | Semeja" },
-  description: "Atur waktu belajar solo dan temukan teman belajar di sekitarmu.",
+  description: "Atur waktu belajar solo dan temukan teman belajar di sekitar Anda.",
 };
 
 export const viewport: Viewport = {
   // Warna bar browser mengikuti warna sidebar (--sidebar) di tiap tema sistem.
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#1a2238" },
-    { media: "(prefers-color-scheme: light)", color: "#c0c0c0" },
+    { media: "(prefers-color-scheme: dark)", color: "#2C2147" },
+    { media: "(prefers-color-scheme: light)", color: "#E7DDF7" },
   ],
   viewportFit: "cover",
 };

@@ -52,7 +52,7 @@ export async function unggahFotoPatokan(grupId: string, file: File, token: strin
   const izin = await requestMeja(`/api/groups/${grupId}/meja/patokan-upload-url`, PatokanUploadRespons, {
     token, method: "POST", body: { mime: file.type, ukuran: file.size },
   });
-  if (!supabase) throw new MejaApiError("INTERNAL", "Upload foto belum tersedia.");
+  if (!supabase) throw new MejaApiError("INTERNAL", "Pengunggahan foto belum tersedia.");
   const { error } = await supabase.storage.from("patokan-meja").uploadToSignedUrl(izin.path, izin.token, file, { contentType: file.type });
   if (error) throw new MejaApiError("INTERNAL", "Foto belum berhasil diunggah. Coba lagi.");
   return izin.path;

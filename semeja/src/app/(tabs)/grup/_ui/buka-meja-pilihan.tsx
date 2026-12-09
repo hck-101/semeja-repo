@@ -26,7 +26,7 @@ export function PilihTempat({ visibilitas, terpilih, onPilih }: {
         Nama atau alamat
         <input type="search" value={cari} onChange={(event) => setCari(event.target.value)} placeholder="Cari tempat di Jakarta Selatan" />
       </label>
-      {visibilitas === "publik" && <p className={styles.hint}>Grup publik hanya bisa memakai tempat umum.</p>}
+      {visibilitas === "publik" && <p className={styles.hint}>Grup publik hanya dapat menggunakan tempat umum.</p>}
       {hasil.length > 0 ? (
         <div className={styles.choices} role="group" aria-label="Hasil pencarian tempat">
           {hasil.map((item) => (
@@ -42,7 +42,7 @@ export function PilihTempat({ visibilitas, terpilih, onPilih }: {
         </div>
       ) : <p role="status">Tempat belum ditemukan. Coba kata kunci lain.</p>}
       <button type="button" className={styles.primary} disabled={!tempat} onClick={() => tempat && onPilih(tempat)}>
-        {tempat ? `Pakai ${tempat.nama}` : "Pakai lokasi"}
+        {tempat ? `Gunakan ${tempat.nama}` : "Gunakan lokasi"}
       </button>
     </div>
   );
@@ -65,7 +65,7 @@ export function CariTempat({ accessToken, visibilitas, terpilih, onPilih }: {
         <input type="search" autoComplete="off" value={picker.query} onChange={(event) => picker.changeQuery(event.target.value)}
           placeholder="Cari nama tempat atau alamat" aria-busy={picker.searchState === "loading" || picker.resolving} />
       </label>
-      {visibilitas === "publik" && <p className={styles.hint}>Grup publik hanya bisa memakai tempat umum.</p>}
+      {visibilitas === "publik" && <p className={styles.hint}>Grup publik hanya dapat menggunakan tempat umum.</p>}
       {picker.dariCache && <p className={styles.hint}>Kuota pencarian hari ini hampir habis; hasil diambil dari tempat yang pernah dipakai.</p>}
       {picker.searchState === "loading" && <p role="status">Mencari tempat…</p>}
       {picker.resolving && <p role="status">Memuat detail tempat…</p>}
@@ -128,7 +128,7 @@ export function IsiPatokan({ patokan, onSimpan, unggah }: {
     }
     const reader = new FileReader();
     reader.onload = () => setFoto(typeof reader.result === "string" ? reader.result : null);
-    reader.onerror = () => setError("Foto belum bisa dibaca. Pilih ulang file.");
+    reader.onerror = () => setError("Foto belum dapat dibaca. Pilih kembali berkas foto.");
     reader.onloadend = () => setMembaca(false);
     reader.readAsDataURL(file);
   }
@@ -145,7 +145,7 @@ export function IsiPatokan({ patokan, onSimpan, unggah }: {
         />
       </label>
       <label className={styles.field}>
-        Foto patokan <span className={styles.hint}>Opsional · JPG, PNG, atau WebP maks. 2 MB</span>
+        Foto patokan <span className={styles.hint}>Opsional · JPG, PNG, atau WebP maksimal 2 MB</span>
         <input type="file" accept={PATOKAN_TIPE.join(",")} disabled={membaca} onChange={(event) => {
           void pilihFoto(event.target.files?.[0]);
           event.target.value = "";
@@ -173,7 +173,7 @@ export function PilihCohost({ anggota, cohost, onPilih }: {
   return (
     <div className={styles.body}>
       {anggota.length > 0 ? (
-        <div className={styles.choices} role="group" aria-label="Anggota yang bisa dipilih">
+        <div className={styles.choices} role="group" aria-label="Anggota yang dapat dipilih">
           {anggota.map((orang) => (
             <button type="button" key={orang.id} className={styles.choice} aria-pressed={pilihan?.id === orang.id}
               onClick={() => setPilihan(orang)}
@@ -182,7 +182,7 @@ export function PilihCohost({ anggota, cohost, onPilih }: {
             </button>
           ))}
         </div>
-      ) : <p>Belum ada anggota lain yang bisa dipilih.</p>}
+      ) : <p>Belum ada anggota lain yang dapat dipilih.</p>}
       <div className={styles.actions}>
         {pilihan && <button type="button" className={styles.primary} onClick={() => onPilih(pilihan)}>Pilih {pilihan.nama}</button>}
         <button type="button" className={styles.secondary} onClick={() => onPilih(null)}>Tanpa co-host</button>

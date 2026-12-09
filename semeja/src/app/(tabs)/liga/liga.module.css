@@ -1,8 +1,8 @@
 .ringkasan {
   padding: 0.5rem 0.75rem;
   border: 2px solid var(--border);
-  background: var(--panel-alt);
-  color: var(--panel-text);
+  background: var(--aksen-liga);
+  color: var(--warm-text);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -43,8 +43,8 @@
 }
 
 .baris[data-saya="true"] {
-  background: var(--highlight);
-  color: var(--highlight-text);
+  background: color-mix(in srgb, var(--aksen-liga) 18%, var(--panel));
+  color: var(--panel-text);
 }
 
 .posisi {
@@ -78,9 +78,9 @@
 .identitas span,
 .waktu small { font-size: 0.75rem; }
 .waktu {
+  max-inline-size: clamp(7rem, 35vw, 13rem);
   text-align: end;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .pesan {

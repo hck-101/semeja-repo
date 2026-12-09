@@ -63,9 +63,18 @@ export function ubahJamContoh(meja: MejaContoh, aksi: AksiJamMeja, now: Date, ca
   const hasil = terapkanAksi(detail.jam, detail.segmen, aksi, now);
   const segmen = detail.segmen.map((item, index) => ({ ...item, ...hasil.segmen[index] }));
   const aktif = segmen.find((item) => item.id === hasil.jam.segmenAktifId);
+  const mulaiHadir = aksi === "mulai" && !detail.saya.checkinAt;
+  const selesaiHadir = hasil.jam.status === "selesai" && detail.saya.checkinAt && !detail.saya.pulangAt;
+  const durasiSaya = selesaiHadir ? detikPeserta(hasil.jam, detail.saya.mejaDetikSaatCheckin ?? 0, null, now) : meja.durasiSaya;
+  const saya = mulaiHadir
+    ? { ...detail.saya, sudahGabung: true, checkinAt: now.toISOString(), mejaDetikSaatCheckin: 0 }
+    : selesaiHadir ? { ...detail.saya, pulangAt: now.toISOString(), durasiDetik: durasiSaya ?? null } : detail.saya;
 
-  return simpanDetail({ ...meja, catatanHost: catatanHost ?? meja.catatanHost }, {
+  return simpanDetail({ ...meja, durasiSaya, catatanHost: catatanHost ?? meja.catatanHost }, {
     ...detail, segmen,
+    saya,
+    jumlahGabung: detail.jumlahGabung + Number(mulaiHadir && !detail.saya.sudahGabung),
+    jumlahHadir: detail.jumlahHadir + Number(mulaiHadir),
     jam: { ...hasil.jam, serverNow: now.toISOString() },
     status: hasil.jam.status,
     aktivitasSekarang: aktif?.aktivitas ?? null,
@@ -145,6 +154,6 @@ export function pulangDuluanContoh(meja: MejaContoh, demo: boolean, now: Date): 
     return { ...meja, pesertaDemo: { ...meja.pesertaDemo, pulangAt: now.toISOString(), durasi } };
   }
   return simpanDetail({ ...meja, durasiSaya: durasi }, {
-    ...detail, saya: { ...detail.saya, pulangAt: now.toISOString() },
+    ...detail, saya: { ...detail.saya, pulangAt: now.toISOString(), durasiDetik: durasi },
   });
 }

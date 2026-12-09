@@ -1,16 +1,10 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import type { useDaftarMinat } from "@/lib/akun-client";
 import { DiscoverMapFilters } from "./DiscoverMapFilters";
 import type { FilterPenemuan } from "./useFilterPenemuan";
 
-type Props = {
-  filter: FilterPenemuan;
-  minat: ReturnType<typeof useDaftarMinat>;
-};
-
-export function PenemuanToolbar({ filter, minat }: Props) {
+export function PenemuanToolbar({ filter }: { filter: FilterPenemuan }) {
   const [kecamatan, setKecamatan] = useState(filter.area ?? "");
 
   function kirim(event: FormEvent<HTMLFormElement>) {
@@ -25,10 +19,9 @@ export function PenemuanToolbar({ filter, minat }: Props) {
       <DiscoverMapFilters
         waktu={filter.waktu}
         minat={filter.minat}
-        minatOptions={minat.minat ?? []}
         isLocating={filter.mencariLokasi}
         onWaktuChange={filter.setWaktu}
-        onToggleMinat={filter.ubahMinat}
+        onMinatChange={filter.setMinat}
         onLocate={filter.cariLokasiSaya}
         locationActive={Boolean(filter.lokasiSaya)}
       />
@@ -46,14 +39,6 @@ export function PenemuanToolbar({ filter, minat }: Props) {
         />
         <button type="submit" className="discover-map__filter-control">Cari</button>
       </form>
-      {minat.error && (
-        <p role="status" className="discover-map__filter-hint">
-          {minat.error}{" "}
-          <button type="button" onClick={minat.muatUlang}>
-            Muat ulang minat
-          </button>
-        </p>
-      )}
       {filter.pesanLokasi && (
         <p role="status" className="discover-map__location-message">
           {filter.pesanLokasi}

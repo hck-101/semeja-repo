@@ -60,7 +60,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?` | `{ saran, sumber }`. Proxy Geoapify Address Autocomplete, dibatasi ke Indonesia; mulai 90% kuota harian, saran diambil dari tempat tersimpan (`sumber: "cache"`). sessionToken opsional untuk kompatibilitas klien | P0 |
+| GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?, umum=1?` | `{ saran, sumber }`. Proxy Geoapify Address Autocomplete untuk Indonesia. `umum=1` mencari titik tempat untuk Grup publik. Mulai 90% kuota harian, saran diambil dari tempat tersimpan (`sumber: "cache"`), dengan kategori umum jika diminta. sessionToken opsional untuk kompatibilitas klien | P0 |
 | POST | `/api/places/resolve` | `{ placeId, sessionToken? }` | Autentikasi, cek cache `tempat`, ambil Place Details bila perlu, simpan kecamatan, pusat kecamatan, kota/kabupaten, dan provinsi. Respons memuat kategori dan `isPublik` | P0 |
 | GET | `/api/groups/:id/meja` | — | Hanya anggota. `{ akanDatang: MejaRingkas[], riwayat: MejaRingkas[] }`: akan datang = belum selesai/dibatalkan, mulai paling awal dulu; riwayat = selesai/dibatalkan, terbaru dulu (maks. 20). Meja yang melibatkan pengguna yang saling blokir disembunyikan | P0 |
 | POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?, topik?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?, materiRakIds?` | Hanya Owner/anggota berizin. Pengguna yang dibekukan di Grup ini → 403 `FROZEN_IN_GROUP`. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |

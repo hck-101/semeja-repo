@@ -18,10 +18,11 @@ export const TIPE_TEMPAT_UMUM = [
   "office.coworking",
 ] as const;
 
-/** GET /api/places/autocomplete?q=kcf&lat=&lng= (sessionToken opsional, tidak dipakai provider). */
+/** GET /api/places/autocomplete?q=kcf&umum=1 (sessionToken opsional, tidak dipakai provider). */
 export const AutocompleteQuery = z
   .object({
     q: z.string().min(2).max(100),
+    umum: z.literal("1").optional().transform(nilai => nilai === "1"),
     sessionToken: z.string().uuid().optional(),
     lat: z.coerce.number().optional(),
     lng: z.coerce.number().optional(),

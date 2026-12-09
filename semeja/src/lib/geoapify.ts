@@ -124,7 +124,7 @@ async function selectRows<T extends z.ZodType>(
   return rows.data;
 }
 
-type CariTempatInput = { q: string; lat?: number; lng?: number };
+type CariTempatInput = { q: string; umum?: boolean; lat?: number; lng?: number };
 
 /** Saran dari tempat yang sudah tersimpan; dipakai saat kuota autocomplete habis. Memilihnya tidak memakan kredit. */
 async function cariTempatTersimpan(input: CariTempatInput): Promise<SaranTempat[]> {
@@ -133,7 +133,8 @@ async function cariTempatTersimpan(input: CariTempatInput): Promise<SaranTempat[
   const rows = await selectRows(
     `SELECT external_place_id, nama, alamat
     FROM tempat
-    WHERE nama ILIKE :pola ESCAPE '\\' OR alamat ILIKE :pola ESCAPE '\\'
+    WHERE (NOT :umum OR is_publik)
+      AND (nama ILIKE :pola ESCAPE '\\' OR alamat ILIKE :pola ESCAPE '\\')
     ORDER BY
       (nama ILIKE :awalan ESCAPE '\\') DESC,
       CASE WHEN :hasOrigin THEN extensions.ST_Distance(
@@ -143,7 +144,7 @@ async function cariTempatTersimpan(input: CariTempatInput): Promise<SaranTempat[
       nama ASC
     LIMIT 8`,
     z.object({ external_place_id: z.string(), nama: z.string(), alamat: z.string() }),
-    { pola: `%${aman}%`, awalan: `${aman}%`, hasOrigin, lat: input.lat ?? 0, lng: input.lng ?? 0 },
+    { pola: `%${aman}%`, awalan: `${aman}%`, umum: input.umum ?? false, hasOrigin, lat: input.lat ?? 0, lng: input.lng ?? 0 },
   );
   return rows.map((row) => ({ placeId: row.external_place_id, judul: row.nama, subjudul: row.alamat }));
 }
@@ -153,6 +154,7 @@ export async function searchGeoapifyPlaces(input: CariTempatInput): Promise<Auto
   const url = new URL("https://api.geoapify.com/v1/geocode/autocomplete");
   url.searchParams.set("text", input.q);
   url.searchParams.set("filter", "countrycode:id");
+  if (input.umum) url.searchParams.set("type", "amenity");
   url.searchParams.set("lang", "id");
   url.searchParams.set("limit", "8");
   url.searchParams.set("apiKey", geoapifyApiKey());

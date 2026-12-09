@@ -185,7 +185,7 @@ Klien wajib menangani kedua bentuk (`switch (lokasi.tingkat)`).
   "lokasi": { "lat": -6.2615, "lng": 106.8106 }, "tipeUtama": "catering.cafe", "isPublik": true, "kecamatan": "Mampang Prapatan" } }
 ```
 
-`GET /api/places/autocomplete` menerima `q` (minimal 2 karakter), `lat` dan `lng` opsional berpasangan. `sessionToken` opsional dan tidak memengaruhi penagihan Geoapify. Hasil dibatasi ke Indonesia.
+`GET /api/places/autocomplete` menerima `q` (minimal 2 karakter), `lat` dan `lng` opsional berpasangan, serta `umum=1` dari pemilih lokasi Grup publik. `umum=1` mencari titik tempat di Geoapify dan membatasi hasil dari cache ke tempat umum. Kategori setiap pilihan diperiksa kembali saat detail tempat dimuat. `sessionToken` opsional dan tidak memengaruhi penagihan Geoapify. Hasil dibatasi ke Indonesia.
 
 ```jsonc
 // GET /api/places/autocomplete?q=kcf
@@ -209,7 +209,7 @@ select tanggal, jenis, jumlah from geoapify_pemakaian order by tanggal desc, jen
 
 Tanpa rundown, klien mengirim satu segmen `{ "aktivitas": "belajar_mandiri", "durasiRencanaMenit": <durasi pilihan Host> }`.
 
-Form Buka Meja di Grup publik menonaktifkan tempat dengan `isPublik: false` dan menampilkan pesan "Grup publik hanya bisa memakai tempat umum".
+Form Buka Meja di Grup publik menolak pilihan dengan `isPublik: false` setelah detail lokasi dimuat. Grup privat dapat memilih tempat umum maupun alamat lain yang berhasil dimuat.
 
 ### 3. `POST /api/groups/:id/meja` (Dev 3)
 

@@ -1,24 +1,25 @@
 .discover-map-shell {
-  --map-canvas: #1f1a32;
-  --map-panel: #28213d;
-  --map-ink: #19152a;
-  --map-muted: #6b617d;
-  --map-line: #5b4778;
-  --map-cream: #f5e8c5;
-  --map-paper: #fff2d4;
-  --map-peach: #ffa65b;
-  --map-lavender: #cbb7ed;
-  --map-teal: #69c9bd;
+  /* Warna peta dipetakan ke token tema global agar ikut berganti gelap/terang. */
+  --map-canvas: var(--sidebar);
+  --map-panel: var(--bg);
+  --map-ink: var(--panel-text);
+  --map-muted: var(--panel-text-muted);
+  --map-line: var(--border);
+  --map-cream: var(--panel);
+  --map-paper: var(--panel);
+  --map-peach: var(--accent);
+  --map-lavender: var(--panel-alt);
+  --map-teal: var(--success-bg);
   border: 2px solid var(--map-line);
   background-color: var(--map-canvas);
   background-image:
-    linear-gradient(rgb(91 71 120 / 19%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(91 71 120 / 19%) 1px, transparent 1px);
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
   background-size: 22px 22px;
   padding: 16px;
-  color: var(--map-paper);
-  font-family: var(--font-plex-mono, "IBM Plex Mono", ui-monospace, monospace);
-  box-shadow: 5px 5px 0 #100d1a;
+  color: var(--text);
+  font-family: var(--font-body), monospace;
+  box-shadow: 5px 5px 0 var(--border);
 }
 
 .discover-map__header {
@@ -48,25 +49,29 @@
 
 .discover-map__eyebrow {
   margin: 0 0 3px;
-  color: var(--map-muted);
-  font-size: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
 }
 
+/* Judul halaman discover pakai font pixel; letter-spacing negatif dihapus karena merusak grid piksel font pixel. */
 .discover-map__heading h1 {
   margin: 0;
-  color: var(--map-paper);
-  font-size: clamp(20px, 4vw, 26px);
-  font-weight: 900;
-  letter-spacing: -0.045em;
+  color: var(--title);
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: clamp(28px, 6vw, 36px);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
   line-height: 1.15;
   text-shadow: 1px 1px 0 var(--map-line);
 }
 
 .discover-map__heading > p:last-child {
   margin: 4px 0 0;
-  color: #d2c9de;
+  color: var(--text-muted);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -80,8 +85,8 @@
   border: 2px solid var(--map-line);
   background: var(--map-panel);
   padding: 6px 10px;
-  color: var(--map-paper);
-  font-size: 11px;
+  color: var(--text);
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -91,16 +96,16 @@
   width: 9px;
   height: 9px;
   border: 1px solid var(--map-ink);
-  background: var(--map-teal);
+  background: var(--success);
 }
 
 .discover-map__status-dot--loading {
-  background: #ffe177;
+  background: var(--info);
   animation: discover-map-blink 0.8s steps(2, end) infinite;
 }
 
 .discover-map__status-dot--error {
-  background: #ef9b9f;
+  background: var(--danger);
 }
 
 @keyframes discover-map-blink {
@@ -131,7 +136,7 @@
   font-size: 12px;
   font-weight: 800;
   line-height: 1.2;
-  box-shadow: 3px 3px 0 #100d1a;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .discover-map__filter-control:focus-visible,
@@ -139,7 +144,7 @@
 .discover-map__sheet button:focus-visible,
 .discover-map__session-link:focus-visible,
 .discover-map__notice button:focus-visible {
-  outline: 3px solid var(--map-teal);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -176,7 +181,7 @@
 .discover-map__filter-summary::after {
   content: "▾";
   margin-left: 14px;
-  color: #574573;
+  color: var(--panel-text-muted);
 }
 
 .discover-map__interest-menu {
@@ -192,7 +197,7 @@
   padding: 13px;
   color: var(--map-ink);
   font-size: 12px;
-  box-shadow: 4px 4px 0 #100d1a;
+  box-shadow: 4px 4px 0 var(--border);
 }
 
 .discover-map__interest-menu fieldset {
@@ -205,7 +210,7 @@
 
 .discover-map__interest-menu legend {
   margin-bottom: 7px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.06em;
 }
@@ -215,7 +220,7 @@
   min-height: 34px;
   align-items: center;
   gap: 9px;
-  border: 1px solid #c6b78f;
+  border: 1px solid var(--divider);
   padding: 5px 7px;
   cursor: pointer;
 }
@@ -223,7 +228,7 @@
 .discover-map__interest-option input {
   width: 16px;
   height: 16px;
-  accent-color: #483568;
+  accent-color: var(--accent);
 }
 
 .discover-map__interest-option input:disabled + span {
@@ -232,8 +237,8 @@
 
 .discover-map__filter-hint {
   margin: 6px 0 0;
-  color: #655a72;
-  font-size: 10px;
+  color: var(--panel-text-muted);
+  font-size: 12px;
 }
 
 .discover-map__locate {
@@ -245,14 +250,14 @@
 .discover-map__filter-control:hover {
   filter: brightness(1.04);
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 #100d1a;
+  box-shadow: 4px 4px 0 var(--border);
 }
 
 .discover-map__locate:disabled {
   cursor: wait;
   opacity: 0.7;
   transform: none;
-  box-shadow: 3px 3px 0 #100d1a;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .discover-map__stage {
@@ -262,7 +267,7 @@
   overflow: hidden;
   border: 3px solid var(--map-line);
   background: var(--map-panel);
-  box-shadow: 5px 5px 0 #100d1a;
+  box-shadow: 5px 5px 0 var(--border);
 }
 
 .discover-map__location-message,
@@ -273,9 +278,9 @@
   border: 2px solid var(--map-ink);
   padding: 12px 14px;
   color: var(--map-ink);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
-  box-shadow: 4px 4px 0 #100d1a;
+  box-shadow: 4px 4px 0 var(--border);
 }
 
 .discover-map__location-message {
@@ -291,7 +296,7 @@
 }
 
 .discover-map__notice--error {
-  border-top: 6px solid #963f56;
+  border-top: 6px solid var(--panel-danger);
 }
 
 .discover-map__notice--empty {
@@ -317,7 +322,7 @@
   font: inherit;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 2px 2px 0 #100d1a;
+  box-shadow: 2px 2px 0 var(--border);
 }
 
 .discover-map__action--cream {
@@ -338,7 +343,7 @@
   border-top: 7px solid var(--map-lavender);
   background: var(--map-cream);
   color: var(--map-ink);
-  box-shadow: 5px 5px 0 #100d1a;
+  box-shadow: 5px 5px 0 var(--border);
 }
 
 .discover-map__sheet-header {
@@ -346,15 +351,18 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 2px solid #d2c39c;
+  border-bottom: 2px solid var(--divider);
   padding: 11px 13px;
 }
 
+/* Judul sheet Meja terpilih: font pixel; ellipsis mencegah teks meluber. */
 .discover-map__sheet-header h2 {
   overflow: hidden;
   margin: 0;
-  font-size: 16px;
-  font-weight: 900;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -363,8 +371,8 @@
   display: -webkit-box;
   overflow: hidden;
   margin: 4px 0 0;
-  color: #655a72;
-  font-size: 10px;
+  color: var(--panel-text-muted);
+  font-size: 12px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -377,7 +385,7 @@
   padding: 5px 8px;
   color: var(--map-ink);
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
   box-shadow: 2px 2px 0 var(--map-line);
@@ -393,7 +401,7 @@
 }
 
 .discover-map__session-card {
-  border: 2px solid #dfd0a9;
+  border: 2px solid var(--divider);
   background: var(--map-paper);
   padding: 10px;
 }
@@ -419,7 +427,7 @@
   flex: 0 0 auto;
   border: 1px solid var(--map-ink);
   padding: 3px 6px;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -433,14 +441,14 @@
 
 .discover-map__session-topic {
   margin: 6px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .discover-map__session-meta {
   margin: 4px 0 0;
-  color: #655a72;
-  font-size: 9px;
+  color: var(--panel-text-muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -450,18 +458,18 @@
 
 .discover-map__session-status {
   overflow: hidden;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .discover-map__session-status--terjadwal {
-  color: #655a72;
+  color: var(--panel-text-muted);
 }
 
 .discover-map__session-status:not(.discover-map__session-status--terjadwal) {
-  color: #17675f;
+  color: var(--success);
 }
 
 .discover-map__session-link {
@@ -469,8 +477,8 @@
   min-height: 34px;
   flex: 0 0 auto;
   align-items: center;
-  color: #302044;
-  font-size: 10px;
+  color: var(--link);
+  font-size: 12px;
   font-weight: 900;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -478,8 +486,8 @@
 
 .discover-map__attribution {
   margin: 12px 0 0;
-  color: #bbb1ca;
-  font-size: 9px;
+  color: var(--text-muted);
+  font-size: 12px;
   letter-spacing: 0.025em;
 }
 
@@ -499,8 +507,8 @@
   min-height: 320px;
   background-color: var(--map-panel);
   background-image:
-    linear-gradient(rgb(91 71 120 / 24%) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(91 71 120 / 24%) 1px, transparent 1px);
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
   background-size: 22px 22px;
   animation: discover-map-loading-shift 1.4s steps(2, end) infinite;
 }
@@ -520,9 +528,9 @@
   border: 1px solid transparent;
   background: transparent;
   padding: 5px 9px;
-  color: var(--map-paper);
+  color: var(--text);
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   cursor: pointer;
 }
@@ -530,7 +538,7 @@
 .discover-map__view-tab[aria-pressed="true"] {
   border-color: var(--map-ink);
   background: var(--map-peach);
-  color: var(--map-ink);
+  color: var(--accent-text);
 }
 
 .discover-map__area-search {
@@ -542,7 +550,7 @@
   background: var(--map-cream);
   padding: 6px 10px;
   color: var(--map-ink);
-  box-shadow: 3px 3px 0 #100d1a;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .discover-map__area-search input {
@@ -560,7 +568,7 @@
   border: 3px solid var(--map-line);
   background: var(--map-panel);
   padding: 12px;
-  box-shadow: 5px 5px 0 #100d1a;
+  box-shadow: 5px 5px 0 var(--border);
 }
 
 .discover-map__list-content {
@@ -572,7 +580,7 @@
   border: 2px solid var(--map-line);
   background: var(--map-cream);
   color: var(--map-ink);
-  box-shadow: 3px 3px 0 #100d1a;
+  box-shadow: 3px 3px 0 var(--border);
 }
 
 .discover-map__group-heading {
@@ -602,7 +610,7 @@
 
 .discover-map__group-heading span {
   margin-inline-start: auto;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -625,7 +633,7 @@
 
 .discover-map__list-card {
   min-width: 0;
-  border: 2px solid #dfd0a9;
+  border: 2px solid var(--divider);
   background: var(--map-paper);
   padding: 10px;
 }
@@ -646,7 +654,7 @@
 .discover-map__list-address {
   overflow: hidden;
   margin: 7px 0 0;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -654,8 +662,8 @@
 
 .discover-map__list-address {
   margin-top: 2px;
-  color: #655a72;
-  font-size: 9px;
+  color: var(--panel-text-muted);
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -666,7 +674,7 @@
   background: var(--map-cream);
   padding: 14px;
   color: var(--map-ink);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -675,7 +683,7 @@
 }
 
 .discover-map__list-notice--error {
-  border-top-color: #963f56;
+  border-top-color: var(--panel-danger);
 }
 
 .discover-map__list-skeleton {
@@ -686,7 +694,7 @@
 .discover-map__list-skeleton span {
   min-height: 76px;
   border: 2px solid var(--map-line);
-  background: linear-gradient(90deg, var(--map-panel) 25%, #47385f 50%, var(--map-panel) 75%);
+  background: linear-gradient(90deg, var(--map-panel) 25%, var(--bg-grid) 50%, var(--map-panel) 75%);
   background-size: 200% 100%;
   animation: discover-map-loading-shift 1.4s steps(2, end) infinite;
 }
@@ -702,8 +710,8 @@
 
 .discover-map__list-more-error {
   margin: 0;
-  color: #ffd6da;
-  font-size: 11px;
+  color: var(--danger);
+  font-size: 12px;
 }
 
 /* Bagian "Sesuai minatmu": bentuk sama dengan kelompok Grup, judul teal supaya terbedakan dari Grup */
@@ -730,7 +738,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -742,7 +750,7 @@
   overflow: hidden;
   margin: 4px 0 0;
   color: var(--map-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -751,7 +759,7 @@
 .discover-map__view-tab:focus-visible,
 .discover-map__area-search:focus-within,
 .discover-map__load-more:focus-visible {
-  outline: 3px solid var(--map-teal);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -777,14 +785,14 @@
 
   .discover-map__heading > p:last-child {
     max-width: 220px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .discover-map__count {
     min-height: 30px;
     gap: 6px;
     padding: 5px 7px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .discover-map__view-tabs {
@@ -798,8 +806,8 @@
   .discover-map__filter-control {
     min-height: 38px;
     padding: 6px 9px;
-    font-size: 10px;
-    box-shadow: 2px 2px 0 #100d1a;
+    font-size: 12px;
+    box-shadow: 2px 2px 0 var(--border);
   }
 
   .discover-map__sheet {

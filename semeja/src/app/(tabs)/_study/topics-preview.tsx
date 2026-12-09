@@ -11,7 +11,8 @@ import { useStudyPreview } from "./study-preview";
 import styles from "./study.module.css";
 
 type TopicView = { screen: "list" | "add" } | { screen: "edit" | "delete"; item: Topik };
-const colors = ["#6DCCBD", "#CAB8E8", "#FFA54D"];
+// Warna default topik baru, bergiliran; diambil dari set avatar palet Windows 98.
+const colors = ["#008080", "#B9C7E8", "#55FFFF"];
 
 export function TopikPreview() {
   const { topik, topikAktif, setTopik, sesi, accessToken } = useStudyPreview();

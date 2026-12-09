@@ -23,30 +23,34 @@
 
 .info span,
 .info strong {
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   padding: 0.25rem 0.5rem;
-  background: #cab8e8;
+  background: var(--highlight);
   font-size: 0.75rem;
+  color: var(--highlight-text);
 }
 
 .info span {
-  background: var(--teal);
+  background: var(--success-bg);
+  color: var(--panel-text);
 }
 
 .layar {
   align-content: center;
   min-block-size: clamp(12rem, 30vw, 25rem);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   padding: clamp(1rem, 3vw, 2.5rem);
-  background: #fff4d7;
+  background: var(--panel);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  color: var(--panel-text);
 }
 
 .layar h3 {
-  font-family: var(--font-pixelify), monospace;
-  font-size: clamp(1.625rem, 4vw, 3.25rem);
-  font-weight: 700;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: clamp(2.25rem, 5.5vw, 4.5rem);
   line-height: 1.15;
 }
 
@@ -67,13 +71,16 @@
 }
 
 .jawaban {
-  border: 1px solid #5d8f81;
+  border: 1px solid var(--success);
   padding: 0.65rem 0.75rem;
-  background: #cae8df;
+  background: var(--success-bg);
+  color: var(--panel-text);
 }
 
 .hint { font-size: 0.8125rem; }
-.catatan { background: #decff1; }
+.catatan { background: var(--panel-alt);
+  color: var(--panel-text);
+}
 
 @media (min-width: 60rem) {
   .denganCatatan { grid-template-columns: minmax(0, 1.9fr) minmax(13rem, 1fr); }

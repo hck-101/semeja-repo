@@ -135,10 +135,12 @@ export default function DiscoverMapCanvas({ data, focusLocation, initialZoom = 1
       const label = `${area.label} · ${area.jumlahMeja} Meja privat`;
       const circle = L.circle([area.pusat.lat, area.pusat.lng], {
         radius: 420,
-        color: "#5b4778",
+        // Leaflet menulis warna ke atribut SVG yang tidak membaca CSS variable, jadi pakai hex palet:
+        // garis = --panel-header (#000080), isi = --panel-alt (#B9C7E8); sama di kedua mode.
+        color: "#000080",
         weight: 2,
         dashArray: "5 4",
-        fillColor: "#cbb7ed",
+        fillColor: "#b9c7e8",
         fillOpacity: 0.28,
       });
       const selectArea = () => areaCallbackRef.current(area);

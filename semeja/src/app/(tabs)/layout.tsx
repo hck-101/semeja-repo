@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { NotifikasiBell } from "@/components/notifikasi/NotifikasiBell";
+import { ThemeToggle } from "@/components/tema/ThemeToggle";
 import { TabNavigation } from "./tab-navigation";
 import { AkunGate } from "./akun-gate";
 import { MejaPreviewProvider } from "./_meja/meja-preview-store";
@@ -21,6 +22,8 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
                   <span className="brand-mark" aria-hidden="true">S</span>
                   <span className="brand-name">Semeja</span>
                   <NotifikasiBell />
+                  {/* Tombol gelap/terang di kanan lonceng notifikasi */}
+                  <ThemeToggle />
                 </header>
                 <TabNavigation />
               </div>

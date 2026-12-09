@@ -12,7 +12,7 @@
 }
 
 .heading p {
-  color: #d4c8df;
+  color: var(--text-muted);
   font-size: 0.8125rem;
   line-height: 1.55;
 }
@@ -37,14 +37,15 @@
 
 .sectionTitle,
 .hero h1 {
-  font-family: var(--font-pixelify), monospace;
-  font-weight: 700;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
 .sectionTitle {
-  font-size: 1.625rem;
+  font-size: 2.25rem;
 }
 
 .narrow {
@@ -60,7 +61,7 @@
   gap: 0.625rem;
   inline-size: 100%;
   min-inline-size: 0;
-  color: var(--ink);
+  color: var(--panel-text);
   text-align: start;
   overflow-wrap: anywhere;
 }
@@ -68,32 +69,48 @@
 .groupRow {
   min-block-size: 4.25rem;
   padding: 0.625rem;
-  border: 2px solid var(--line);
-  box-shadow: 3px 3px 0 #080713;
-  background: var(--foreground);
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--border);
+  background: var(--panel);
   cursor: pointer;
+  color: var(--panel-text);
 }
 
 .groupRow:hover {
-  border-color: var(--teal);
+  border-color: var(--accent);
 }
 
+/* Nama item: IBM Plex Mono 600, 15px. */
 .groupRow strong,
 .recordLink strong {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
+/* Plex Mono lebar: nama grup panjang dipotong satu baris (truncate) supaya kartu tidak meluber. */
+.groupRow strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Info di bawah nama (mis. "Publik · 4 anggota"): 400, 13px, sedikit diredupkan. */
 .groupRow small,
 .recordLink small {
   display: block;
   margin-block-start: 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   line-height: 1.45;
 }
 
+.groupRow small:not(.pendingText),
+.recordLink small:not(.pendingText) {
+  opacity: 0.78;
+}
+
 .pendingText {
-  color: #50327b;
+  color: var(--link);
   font-weight: 600;
 }
 
@@ -104,18 +121,21 @@
   place-items: center;
   inline-size: 2rem;
   block-size: 2rem;
-  border: 1px solid #351d4548;
-  background: var(--teal);
-  color: var(--ink);
-  font-family: var(--font-pixelify), monospace;
-  font-size: 1.125rem;
-  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 1.5rem;
   line-height: 1;
 }
 
+/* Avatar grup hanya memakai set palet (#008080, #B9C7E8, #C0C0C0, #55FFFF, #D7F0D7). */
 .privateIcon,
 .personIcon {
-  background: #cab8e8;
+  background: var(--panel-alt);
+  color: var(--panel-text);
 }
 
 .primary,
@@ -127,9 +147,9 @@
   justify-content: center;
   min-block-size: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--ink);
-  background: var(--foreground);
-  color: var(--ink);
+  border: 1px solid var(--panel-text);
+  background: var(--panel);
+  color: var(--panel-text);
   text-align: center;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -137,8 +157,9 @@
 }
 
 .primary {
-  box-shadow: 3px 3px 0 #100d20;
-  background: var(--orange);
+  box-shadow: 3px 3px 0 var(--border);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .primary:disabled {
@@ -148,28 +169,30 @@
 
 .secondary,
 .back {
-  border-color: var(--line);
+  border-color: var(--border);
 }
 
 .secondary[aria-pressed="true"] {
-  background: #cab8e8;
-  box-shadow: inset 3px 0 0 var(--panel-bar);
+  background: var(--highlight);
+  box-shadow: inset 3px 0 0 var(--panel-header);
+  color: var(--highlight-text);
 }
 
 .danger {
-  background: #ffb4a9;
+  background: var(--danger-bg);
+  color: var(--panel-text);
 }
 
 .back {
   margin-block-end: 1rem;
-  box-shadow: 2px 2px 0 #100d20;
+  box-shadow: 2px 2px 0 var(--border);
 }
 
 .inline {
   justify-self: start;
   min-block-size: 2.75rem;
   padding-inline: 0.25rem;
-  color: #483568;
+  color: var(--link);
   font-size: 0.75rem;
   font-weight: 600;
   text-align: start;
@@ -186,13 +209,13 @@
 .segmented button:focus-visible,
 .radioOption input:focus-visible + span,
 .panelBody :is(input, textarea, .recordLink, .inline):focus-visible {
-  outline: 2px solid var(--teal);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .panelBody :is(button, input, select, textarea, a):focus-visible,
 .radioOption input:focus-visible + span {
-  outline-color: #483568;
+  outline-color: var(--accent);
 }
 
 .actions {
@@ -221,8 +244,9 @@
 .entry {
   gap: 0.5rem;
   padding: 0.625rem;
-  border: 1px solid var(--line);
-  background: #fbefd1;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .entry h3 {
@@ -237,7 +261,7 @@
 
 .entryHeader p {
   margin-block-start: 0.125rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .recordLink {
@@ -281,9 +305,9 @@ a.recordLink:hover strong {
   min-inline-size: 0;
   min-block-size: 2.75rem;
   padding: 0.5rem 0.625rem;
-  border: 1px solid var(--line);
-  background: #fff3d4;
-  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--panel-text);
   font-size: 1rem;
   font-weight: 400;
 }
@@ -293,7 +317,7 @@ a.recordLink:hover strong {
 }
 
 .error {
-  color: #8e1638;
+  color: var(--panel-danger);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -302,30 +326,31 @@ a.recordLink:hover strong {
 .tip,
 .notice {
   padding: 0.625rem 0.75rem;
-  border-inline-start: 3px solid #287d71;
-  background: #e6edcf;
-  color: var(--ink);
+  border-inline-start: 3px solid var(--success);
+  background: var(--success-bg);
+  color: var(--panel-text);
   font-size: 0.75rem;
   line-height: 1.55;
 }
 
 .tip {
-  border-color: var(--panel-bar);
-  background: #e8d8f4;
+  border-color: var(--panel-header);
+  background: var(--panel-alt);
+  color: var(--panel-text);
 }
 
 .notice {
   margin-block: 0.875rem;
-  border-color: var(--teal);
-  background: var(--frame);
-  color: var(--foreground);
+  border-color: var(--accent);
+  background: var(--sidebar);
+  color: var(--text);
 }
 
 .segmented {
   display: flex;
   gap: 1px;
-  border: 1px solid var(--line);
-  background: var(--line);
+  border: 1px solid var(--border);
+  background: var(--border);
 }
 
 .segmented button,
@@ -334,9 +359,9 @@ a.recordLink:hover strong {
   min-inline-size: 0;
   min-block-size: 2.75rem;
   padding: 0.375rem 0.25rem;
-  background: var(--frame);
-  color: var(--foreground);
-  font-size: clamp(0.625rem, 2.7vw, 0.75rem);
+  background: var(--sidebar);
+  color: var(--text);
+  font-size: 0.75rem;
   font-weight: 600;
   text-align: center;
   overflow-wrap: anywhere;
@@ -345,9 +370,9 @@ a.recordLink:hover strong {
 
 .segmented button[aria-pressed="true"],
 .radioOption:has(input:checked) {
-  box-shadow: inset 0 -2px var(--orange);
-  background: #cab8e8;
-  color: var(--ink);
+  box-shadow: inset 0 -2px var(--accent);
+  background: var(--highlight);
+  color: var(--highlight-text);
 }
 
 .segmented button:focus-visible {
@@ -377,15 +402,16 @@ a.recordLink:hover strong {
 
 .hero {
   margin-block-end: 1rem;
-  border: 2px solid var(--line);
-  box-shadow: 4px 4px 0 #080713;
-  background: var(--foreground);
-  color: var(--ink);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .heroPrivate {
-  border-block-start: 0.375rem solid var(--panel-bar);
-  background: #cab8e8;
+  border-block-start: 0.375rem solid var(--panel-header);
+  background: var(--highlight);
+  color: var(--highlight-text);
 }
 
 .banner {
@@ -393,11 +419,11 @@ a.recordLink:hover strong {
   display: grid;
   min-block-size: 6.25rem;
   place-items: center;
-  border-block-end: 2px solid var(--line);
+  border-block-end: 2px solid var(--border);
   background:
-    linear-gradient(#d2acef15 1px, transparent 1px),
-    linear-gradient(90deg, #d2acef15 1px, transparent 1px),
-    #332445;
+    linear-gradient(color-mix(in srgb, var(--panel-header-text) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--panel-header-text) 8%, transparent) 1px, transparent 1px),
+    var(--panel-header);
   background-size: 16px 16px;
 }
 
@@ -408,7 +434,7 @@ a.recordLink:hover strong {
   gap: 0.875rem;
   inline-size: min(78%, 26rem);
   padding: 0.875rem 0.625rem 0.5rem;
-  border-block-end: 0.375rem solid #ffb071;
+  border-block-end: 0.375rem solid var(--accent);
 }
 
 .bannerDesk span {
@@ -417,12 +443,12 @@ a.recordLink:hover strong {
   inline-size: 27%;
   min-inline-size: 2.5rem;
   aspect-ratio: 1.6;
-  border: 0.25rem solid var(--foreground);
-  box-shadow: 3px 3px 0 #161325;
+  border: 0.25rem solid var(--panel);
+  box-shadow: 3px 3px 0 var(--border);
   background:
-    linear-gradient(#acf0df, #acf0df) 22% 28% / 62% 13% no-repeat,
-    linear-gradient(#acf0df, #acf0df) 22% 61% / 36% 11% no-repeat,
-    #315e6b;
+    linear-gradient(var(--timer-text), var(--timer-text)) 22% 28% / 62% 13% no-repeat,
+    linear-gradient(var(--timer-text), var(--timer-text)) 22% 61% / 36% 11% no-repeat,
+    var(--timer-bg);
 }
 
 .bannerDesk span::after {
@@ -431,16 +457,17 @@ a.recordLink:hover strong {
   inset-inline-start: 42%;
   inline-size: 16%;
   block-size: 0.375rem;
-  background: var(--foreground);
+  background: var(--panel);
   content: "";
+  color: var(--panel-text);
 }
 
 .bannerDesk span:nth-child(2) {
   inline-size: 34%;
   background:
-    linear-gradient(#f2c99c, #f2c99c) 22% 30% / 58% 12% no-repeat,
-    linear-gradient(#f2c99c, #f2c99c) 22% 62% / 40% 11% no-repeat,
-    #59416e;
+    linear-gradient(var(--timer-label), var(--timer-label)) 22% 30% / 58% 12% no-repeat,
+    linear-gradient(var(--timer-label), var(--timer-label)) 22% 62% / 40% 11% no-repeat,
+    var(--timer-bg);
 }
 
 .heroCopy {
@@ -450,7 +477,7 @@ a.recordLink:hover strong {
 }
 
 .hero h1 {
-  font-size: clamp(1.75rem, 6vw, 2.625rem);
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
 }
 
 .hero p {
@@ -467,22 +494,25 @@ a.recordLink:hover strong {
 
 .badges span {
   padding: 0.125rem 0.375rem;
-  border: 1px solid var(--line);
-  background: var(--teal);
-  font-size: 0.6875rem;
+  border: 1px solid var(--border);
+  background: var(--success-bg);
+  font-size: 0.75rem;
   font-weight: 600;
+  color: var(--panel-text);
 }
 
 .badges span:nth-child(2) {
-  background: var(--orange);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .document {
   display: grid;
   gap: 0.5rem;
   padding: 1.375rem 0.875rem;
-  border: 1px solid var(--line);
-  background: #e8d8f4;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--panel-text);
 }
 
 .isiMateri {
@@ -493,9 +523,10 @@ a.recordLink:hover strong {
 }
 
 .document h3 {
-  font-family: var(--font-pixelify), monospace;
-  font-size: 1.375rem;
-  font-weight: 700;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 1.875rem;
 }
 
 .rankRow {
@@ -504,22 +535,26 @@ a.recordLink:hover strong {
   align-items: center;
   gap: 0.25rem 0.625rem;
   padding: 0.625rem;
-  border: 1px solid var(--line);
-  background: #fbefd1;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
 }
 
 .rankRow > span:last-child {
   grid-column: 2;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .rankNumber {
-  font-family: var(--font-pixelify), monospace;
-  font-size: 1.125rem;
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 1.5rem;
 }
 
 .rankMine {
-  background: var(--teal);
+  background: var(--highlight);
+  color: var(--highlight-text);
 }
 
 @media (min-width: 60rem) {
@@ -552,6 +587,6 @@ a.recordLink:hover strong {
 }
 
 .profileLink:focus-visible {
-  outline: 2px solid var(--panel-bar);
+  outline: 2px solid var(--panel-header);
   outline-offset: 2px;
 }

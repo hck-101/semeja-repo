@@ -27,8 +27,9 @@
 
 .manual input {
   min-block-size: 2.5rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--panel-text);
   padding: 0.4rem 0.6rem;
-  background: var(--foreground);
+  background: var(--panel);
   font: inherit;
+  color: var(--panel-text);
 }

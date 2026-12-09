@@ -170,9 +170,12 @@ export async function searchGeoapifyPlaces(input: CariTempatInput): Promise<Auto
   const result = GeoFeatureCollection.safeParse(payload);
   if (!result.success) throw new GeoapifyError("Format respons Geoapify tidak dikenali.", "INTERNAL");
 
+  // Geoapify bisa mengirim place_id yang sama lebih dari sekali; placeId dipakai sebagai key list di klien.
+  const placeIdTerlihat = new Set<string>();
   const saran = result.data.features.flatMap(({ properties }) => {
     const judul = properties.name ?? properties.address_line1;
-    if (!judul) return [];
+    if (!judul || placeIdTerlihat.has(properties.place_id)) return [];
+    placeIdTerlihat.add(properties.place_id);
     return [SaranTempat.parse({
       placeId: properties.place_id,
       judul,

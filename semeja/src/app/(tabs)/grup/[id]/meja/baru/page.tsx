@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Buka Meja" };
 
 async function BukaMeja({ params }: PageProps<"/grup/[id]/meja/baru">) {
   const { id } = await params;
-  return <BukaMejaClient key={id} grupId={id} />;
+  return <div data-aksen="grup"><BukaMejaClient key={id} grupId={id} /></div>;
 }
 
 // params dibaca di dalam Suspense supaya halaman tetap bisa di-prerender sebagian (cacheComponents)

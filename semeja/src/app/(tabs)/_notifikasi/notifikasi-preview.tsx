@@ -11,11 +11,11 @@ import styles from "./notifikasi.module.css";
 type Entri = Omit<Notifikasi, "dibaca">;
 
 const contoh: Entri[] = [
-  { id: "80000000-0000-4000-8000-000000000001", jenis: "meja_batal", judul: "Meja batal otomatis", isi: "Latihan soal · Tidak ada peserta check-in dalam 30 menit.", tautan: `/meja/${mejaId.latihan}/review`, dibuatAt: "2026-12-07T04:30:00.000Z" },
+  { id: "80000000-0000-4000-8000-000000000001", jenis: "meja_batal", judul: "Meja batal otomatis", isi: "Latihan soal · Tidak ada peserta yang mengonfirmasi kehadiran dalam 30 menit.", tautan: `/meja/${mejaId.latihan}/review`, dibuatAt: "2026-12-07T04:30:00.000Z" },
   { id: "80000000-0000-4000-8000-000000000002", jenis: "meja_batal", judul: "Meja dibatalkan Host", isi: "Kosakata santai · Buka riwayat untuk melihat alasan.", tautan: `/meja/${mejaId.kosakata}/review`, dibuatAt: "2026-12-07T03:30:00.000Z" },
   { id: "80000000-0000-4000-8000-000000000003", jenis: "meja_baru", judul: "Speaking practice dibuka", isi: "English Club Jaksel · Sabtu, 12 Desember", tautan: `/meja/${mejaId.speaking}`, dibuatAt: "2026-12-06T11:00:00.000Z" },
-  { id: "80000000-0000-4000-8000-000000000004", jenis: "permintaan_diterima", judul: "Permintaan gabung disetujui", isi: "Kamu sudah menjadi anggota Ruang Desain UI.", tautan: "/grup", dibuatAt: "2026-12-06T09:00:00.000Z" },
-  { id: "80000000-0000-4000-8000-000000000005", jenis: "permintaan_gabung", judul: "Permintaan anggota baru", isi: "Ada permintaan gabung di English Club Jaksel.", tautan: "/grup", dibuatAt: "2026-12-06T07:30:00.000Z" },
+  { id: "80000000-0000-4000-8000-000000000004", jenis: "permintaan_diterima", judul: "Permintaan bergabung disetujui", isi: "Anda sudah menjadi anggota Ruang Desain UI.", tautan: "/grup", dibuatAt: "2026-12-06T09:00:00.000Z" },
+  { id: "80000000-0000-4000-8000-000000000005", jenis: "permintaan_gabung", judul: "Permintaan anggota baru", isi: "Ada permintaan bergabung di English Club Jaksel.", tautan: "/grup", dibuatAt: "2026-12-06T07:30:00.000Z" },
 ];
 
 const ikon: Record<Notifikasi["jenis"], string> = {

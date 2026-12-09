@@ -26,7 +26,7 @@ export const labelAktivitas: Record<AktivitasRundown, string> = {
   istirahat: "Istirahat",
   diskusi: "Diskusi",
   flashcard: "Flashcard",
-  quiz: "Quiz",
+  quiz: "Kuis",
   presentasi: "Presentasi",
   bedah_soal: "Bedah soal",
 };

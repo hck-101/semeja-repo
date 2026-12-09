@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { z } from "zod";
@@ -66,7 +66,7 @@ export function BukaMejaClient({ grupId }: { grupId: string }) {
   const { grup, anggota, rak } = muat;
   if (grup.saya.dibekukanSampai) {
     const sampai = new Date(grup.saya.dibekukanSampai);
-    return <Pesan judul="Belum bisa membuka Meja" teks={`Kamu dibekukan di ${grup.nama} sampai ${formatTanggalMeja.format(sampai)} · ${formatJamMeja.format(sampai)} WIB.`} />;
+    return <Pesan judul="Belum bisa membuka Meja" teks={`Anda dibekukan di ${grup.nama} sampai ${formatTanggalMeja.format(sampai)} · ${formatJamMeja.format(sampai)} WIB.`} />;
   }
   if (!grup.saya.bolehBukaMeja) {
     return <Pesan judul="Belum bisa membuka Meja" teks={`Minta Owner ${grup.nama} memberi izin buka Meja untukmu.`} />;
@@ -95,7 +95,7 @@ export function BukaMejaClient({ grupId }: { grupId: string }) {
 function Pesan({ judul, teks, children }: { judul: string; teks: string; children?: ReactNode }) {
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href="/grup">← Grup</Link>
+      <TombolNavigasi href="/grup">Daftar grup</TombolNavigasi>
       <h1 className="page-title">{judul}</h1>
       <section className="retro-panel">
         <div className={styles.body}>

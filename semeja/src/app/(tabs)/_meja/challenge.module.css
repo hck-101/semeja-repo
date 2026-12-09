@@ -106,11 +106,12 @@
   padding: 0.125rem 0.375rem;
   border: 1px solid var(--border);
   background: var(--warning-bg);
-  color: var(--panel-text);
+  color: var(--warning-text);
   font-size: 0.75rem;
 }
 
 .status[data-state="siap"] { background: var(--success-bg);
+  color: var(--panel-text);
   color: var(--panel-text);
 }
 .status[data-state="terkunci"] { background: var(--panel-alt);

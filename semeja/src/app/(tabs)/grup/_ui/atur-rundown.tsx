@@ -1,3 +1,4 @@
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useState, type FormEvent } from "react";
 import { AktivitasRundown } from "@/contracts/enums";
 import { SegmenRencana } from "@/contracts/meja";
@@ -119,10 +120,10 @@ export function AturRundown({ awal, durasiMandiri, mapel, topik, suasana, mulai,
       <aside className={styles.stack} aria-label="Saran AI dan perkiraan waktu">
         <RingkasanWaktuRencana mulai={mulai} total={total} />
         <section className="retro-panel" aria-labelledby="judul-ai-rundown">
-          <h2 className="panel-title" id="judul-ai-rundown">Saran rundown dengan AI · P2</h2>
+          <h2 className="panel-title" id="judul-ai-rundown">Saran rundown dengan AI</h2>
           {ai ? (
             <div className={styles.aiBody}>
-              <button type="button" className={styles.secondary} onClick={() => { setAi(null); setError(""); }}>Kembali ke rundown manual</button>
+              <TombolNavigasi onClick={() => { setAi(null); setError(""); }}>Kembali ke rundown manual</TombolNavigasi>
             </div>
           ) : (
             <form className={styles.aiBody} onSubmit={(event) => void buatSaran(event)}>

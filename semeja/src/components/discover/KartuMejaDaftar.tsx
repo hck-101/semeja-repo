@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import type { MejaDiDaftar } from "@/contracts/discover";
 import type { MejaRingkas } from "@/contracts/meja";
 import { ActiveSince } from "./ActiveSince";
@@ -57,7 +57,7 @@ export function KartuMejaDaftar({ item, tampilkanGrup = false }: { item: MejaDiD
         <span className={`discover-map__session-status discover-map__session-status--${item.status}`}>
           {activityLabel(item)}
         </span>
-        <Link href={`/meja/${item.id}`} className="discover-map__session-link">Lihat Meja</Link>
+        <TombolNavigasi href={`/meja/${item.id}`} arah="maju">Lihat Meja</TombolNavigasi>
       </div>
     </li>
   );

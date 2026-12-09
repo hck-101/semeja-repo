@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useState } from "react";
 import type { KartuChallenge } from "./challenge-preview-data";
 import styles from "./rundown-meja.module.css";
@@ -16,8 +17,8 @@ export function FlashcardPreview({ daftar, topik, onBack }: { daftar: KartuChall
   }
 
   return (
-    <div className={styles.page}>
-      <button type="button" className={styles.back} onClick={onBack}>← Kembali ke rundown</button>
+    <div className={styles.page} data-aksen="challenge">
+      <TombolNavigasi onClick={onBack}>Kembali ke rundown</TombolNavigasi>
       <h1 className="page-title">{topik}</h1>
       <p className={styles.subtitle}>Flashcard · {index + 1} dari {daftar.length} kartu</p>
       <section className={`retro-panel ${styles.flashcard}`} data-jawaban={jawaban}>

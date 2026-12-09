@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MejaDetail, ReviewBody, ReviewMeja, type Segmen } from "@/contracts/meja";
@@ -76,7 +77,7 @@ function RingkasanAi({ ringkasan, buat }: { ringkasan: string | null; buat?: () 
     <section className="retro-panel" aria-labelledby="review-ai-title">
       <h2 id="review-ai-title" className="panel-title">Ringkasan materi (AI)</h2>
       <div className={styles.body}>
-        <p className={styles.noteText}>{ringkasan || "Belum ada ringkasan. Host bisa membuatnya dari catatan, refleksi, dan konten Challenge."}</p>
+        <p className={styles.noteText}>{ringkasan || "Belum ada ringkasan. Host dapat membuatnya dari catatan, refleksi, dan konten Challenge."}</p>
         {gagal && <p role="alert">{gagal}</p>}
         {buat && <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => void klik()}>
           {sibuk ? "Membuat ringkasan…" : ringkasan ? "Buat ulang ringkasan" : "Buat ringkasan dengan AI"}
@@ -123,7 +124,7 @@ function EditorReview({ editor, topik, awal, onBack, onSave }: {
 
   return (
     <div className={styles.page}>
-      <button type="button" className={styles.back} onClick={onBack} disabled={menyimpan}>← Kembali ke Review</button>
+      <TombolNavigasi onClick={onBack} disabled={menyimpan}>Kembali ke Review</TombolNavigasi>
       <div className={styles.heading}>
         <h1 className="page-title" ref={judul} tabIndex={-1}>{refleksi ? "Refleksi Meja" : "Catatan Host"}</h1>
         <p>{topik}</p>
@@ -134,7 +135,7 @@ function EditorReview({ editor, topik, awal, onBack, onSave }: {
           <div className={styles.field}>
             <label htmlFor="review-editor-isi">{refleksi ? "Satu kalimat pemahamanmu" : "Catatan Host"}</label>
             <textarea id="review-editor-isi" name="isi" rows={5} maxLength={maxLength} required defaultValue={awal}
-              placeholder={refleksi ? "Aku belajar bahwa…" : "Apa yang perlu peserta ingat dari sesi ini?"}
+              placeholder={refleksi ? "Saya belajar bahwa…" : "Apa yang perlu peserta ingat dari sesi ini?"}
             />
           </div>
           {error && <p role="alert" className={styles.error}>{error}</p>}
@@ -162,8 +163,8 @@ export function MejaReviewPreview({ id }: { id: string }) {
     return (
       <div className={styles.page}>
         <h1 className="page-title">Review tidak tersedia</h1>
-        <p className="empty-panel">Buka Riwayat untuk memilih Meja yang bisa kamu lihat.</p>
-        <Link className={styles.back} href="/profil/riwayat">← Riwayat Meja</Link>
+        <p className="empty-panel">Buka Riwayat untuk memilih Meja yang dapat Anda lihat.</p>
+        <TombolNavigasi href="/profil/riwayat">Riwayat Meja</TombolNavigasi>
       </div>
     );
   }
@@ -175,7 +176,7 @@ export function MejaReviewPreview({ id }: { id: string }) {
       <div className={styles.page}>
         <h1 className="page-title">Review belum tersedia</h1>
         <p className="empty-panel">Review terbuka setelah Meja berakhir.</p>
-        <Link className={styles.back} href={`/meja/${id}`}>← Kembali ke detail Meja</Link>
+        <TombolNavigasi href={`/meja/${id}`}>Kembali ke detail Meja</TombolNavigasi>
       </div>
     );
   }
@@ -197,7 +198,7 @@ export function MejaReviewPreview({ id }: { id: string }) {
         </div>
       )}
       tampilkanQuiz={(segmen, onBack) => <QuizMejaPreview key={segmen.id} mejaId={id} segmenId={segmen.id} demo={demo}
-        labelKembali="← Kembali ke Review Meja" onBack={onBack} />}
+        labelKembali="Kembali ke Review Meja" onBack={onBack} />}
       simpan={(editor, isi) => {
         ubahMeja(id, (current) => {
           if (current.detail.status !== "selesai") return current;
@@ -236,7 +237,7 @@ function MejaReviewLive({ id }: { id: string }) {
   if ("gagal" in muat) {
     return (
       <div className={styles.page}>
-        <Link className={styles.back} href={detailPath}>← Detail Meja</Link>
+        <TombolNavigasi href={detailPath}>Detail Meja</TombolNavigasi>
         <h1 className="page-title">{muat.belumSelesai ? "Review belum tersedia" : "Review tidak dapat dibuka"}</h1>
         <p className="empty-panel" role="alert">{muat.gagal}</p>
         <button type="button" className={styles.secondary} onClick={() => { setMuat(null); setUlangan((n) => n + 1); }}>Coba lagi</button>
@@ -311,7 +312,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href={hrefKembali}>← {labelKembali}</Link>
+      <TombolNavigasi href={hrefKembali}>{labelKembali}</TombolNavigasi>
       <header className={styles.heading}>
         <p className={styles.eyebrow}>Review Meja</p>
         <h1 className="page-title">{meja.topik}</h1>
@@ -333,21 +334,21 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
             </div>
             <div><dt>Belajar bersama</dt><dd>{durasiBelajar(review.totalBersamaDetik)}</dd></div>
           </dl>
-          {review.waktuSayaDetik !== null && <p className={styles.personal}>Kamu belajar {durasiBelajar(review.waktuSayaDetik)}</p>}
+          {review.waktuSayaDetik !== null && <p className={styles.personal}>Anda belajar {durasiBelajar(review.waktuSayaDetik)}</p>}
           {pesan && <p role="status" className={styles.personal}>{pesan}</p>}
           <div className={styles.columns}>
             <div className={styles.side}>
               <GrafikSegmen segmen={review.perSegmen} />
               {hasilQuiz.length > 0 && (
                 <section className="retro-panel" aria-labelledby="review-quiz-title">
-                  <h2 id="review-quiz-title" className="panel-title">Hasil Quiz</h2>
+                  <h2 id="review-quiz-title" className="panel-title">Hasil Kuis</h2>
                   <ul className={`${styles.body} ${styles.quizSegments}`}>
                     {hasilQuiz.map(({ item, segmen }) => {
                       const ringkasan = segmen.status === "dilewati" ? "Dilewati" : item.skorSaya !== null
                         ? `${item.skorSaya} / ${item.totalSoal} benar` : `${item.totalSoal} soal`;
                       return <li key={item.segmenId}>
                         <button type="button" className={styles.quizSegment} onClick={() => setQuizId(item.segmenId)}>
-                          <strong>Quiz segmen {segmen.urutan}{segmen.topik && ` · ${segmen.topik}`}</strong><span>{ringkasan}</span>
+                          <strong>Kuis segmen {segmen.urutan}{segmen.topik && ` · ${segmen.topik}`}</strong><span>{ringkasan}</span>
                         </button>
                       </li>;
                     })}
@@ -373,7 +374,7 @@ function TampilanReview({ meja, review, idPenulis, host, bolehRefleksi, bolehLih
                     <ul className={styles.notes}>
                       {review.kalimat.map(({ profil: penulis, kalimat }) => (
                         <li key={penulis.id}>
-                          <strong>{penulis.id === idPenulis ? "Refleksi kamu" : penulis.nama}</strong>
+                          <strong>{penulis.id === idPenulis ? "Refleksi Anda" : penulis.nama}</strong>
                           <p className={styles.noteText}>{kalimat}</p>
                         </li>
                       ))}

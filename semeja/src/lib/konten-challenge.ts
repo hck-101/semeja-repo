@@ -80,12 +80,12 @@ export async function cariSegmenQuiz(segmenId: string) {
   const segmen = Id.safeParse(segmenId).success ? await MejaSegmen.findByPk(segmenId) : null;
   const meja = segmen ? await Meja.findByPk(segmen.meja_id) : null;
   if (!segmen || !meja) throw new HttpError("NOT_FOUND", "Segmen tidak ditemukan.");
-  if (segmen.aktivitas !== "quiz") throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini bukan Quiz.");
+  if (segmen.aktivitas !== "quiz") throw new HttpError("SEGMENT_TYPE_MISMATCH", "Segmen ini bukan Kuis.");
   return { segmen, meja };
 }
 
 /** Peserta yang sudah check-in dan belum pulang. */
-export async function hadirDiMeja(mejaId: string, userId: string): Promise<boolean> {
-  const peserta = await MejaPeserta.findOne({ where: { meja_id: mejaId, profile_id: userId } });
+export async function hadirDiMeja(mejaId: string, userId: string, transaction?: Transaction): Promise<boolean> {
+  const peserta = await MejaPeserta.findOne({ where: { meja_id: mejaId, profile_id: userId }, transaction });
   return Boolean(peserta?.checkin_at && !peserta.pulang_at);
 }

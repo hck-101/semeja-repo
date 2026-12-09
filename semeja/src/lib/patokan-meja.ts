@@ -19,7 +19,7 @@ export async function buatUrlUploadPatokan(grupId: string, userId: string, body:
   const { data, error } = await storage().createSignedUploadUrl(path);
   if (error) {
     console.error("Signed upload URL foto patokan gagal", error);
-    throw new HttpError("INTERNAL", "Upload foto belum bisa disiapkan, coba lagi");
+    throw new HttpError("INTERNAL", "Pengunggahan foto belum dapat disiapkan, coba lagi");
   }
   return { path, token: data.token };
 }

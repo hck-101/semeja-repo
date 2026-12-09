@@ -8,7 +8,9 @@ import { pulangkanPeserta } from "./akhir-meja";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
 import { pastikanId } from "./grup";
+import { wajibBolehIkutMeja } from "./izin-grup";
 import { requireHost, requireMejaTerbuka } from "./izin-meja";
+import { catatKehadiran, siarkanCheckin } from "./kehadiran-meja";
 import { hitungKonten, isiSegmen, keDaftarSegmen, keJam, keStatusJam, tambahMenit } from "./meja";
 import { siarkanKeMeja } from "./realtime";
 
@@ -22,9 +24,9 @@ const tgl = (s: string | null) => (s ? new Date(s) : null);
 // Transisi dihitung terapkanAksi() di clock.ts, server hanya menyimpan hasilnya lalu menyiarkan event `jam`
 export async function ubahJam(mejaId: string, userId: string, aksi: AksiJamMeja): Promise<JamRespons> {
   pastikanId(mejaId, "Meja tidak ditemukan");
-  const now = new Date();
-  const { meja, baris } = await sequelize.transaction(async (transaction) => {
+  const { meja, baris, kehadiran } = await sequelize.transaction(async (transaction) => {
     const meja = await kunciMejaHost(mejaId, userId, transaction);
+    const now = new Date();
     const baris = await ambilSegmen(meja.id, transaction);
     const hasil = hitungAksi(keStatusJam(meja), baris.map(keSegmenJam), aksi, now);
     await simpanSegmen(baris, hasil.segmen, transaction);
@@ -39,12 +41,16 @@ export async function ubahJam(mejaId: string, userId: string, aksi: AksiJamMeja)
       },
       { transaction },
     );
+    const kehadiran = aksi === "mulai"
+      ? await catatKehadiran(meja, await wajibBolehIkutMeja(mejaId, userId, transaction), userId, now, transaction)
+      : null;
     if (hasil.jam.status === "selesai") await catatWaktuPeserta(meja, hasil.jam, now, transaction);
-    return { meja, baris };
+    return { meja, baris, kehadiran };
   });
 
   const respons = { jam: keJam(meja), segmen: await keSegmen(meja, baris) };
   await siarkanKeMeja(meja.id, { tipe: "jam", ...respons });
+  if (kehadiran?.baru) await siarkanCheckin(kehadiran.peserta);
   return respons;
 }
 
@@ -53,7 +59,7 @@ function hitungAksi(jam: StatusJam, segmen: SegmenJam[], aksi: AksiJamMeja, now:
     return terapkanAksi(jam, segmen, aksi, now);
   } catch (e) {
     if (e instanceof Error && e.message === "INVALID_CLOCK_TRANSITION") {
-      throw new HttpError("INVALID_CLOCK_TRANSITION", `Aksi "${aksi}" tidak bisa dilakukan saat Meja ${jam.status}`);
+      throw new HttpError("INVALID_CLOCK_TRANSITION", `Aksi "${aksi}" tidak dapat dilakukan saat Meja ${jam.status}`);
     }
     throw e;
   }
@@ -109,7 +115,7 @@ export async function lewatiSegmen(mejaId: string, segmenId: string, userId: str
     const baris = await ambilSegmen(meja.id, transaction);
     const segmen = baris.find((s) => s.id === segmenId);
     if (!segmen) throw new HttpError("NOT_FOUND", "Segmen tidak ditemukan");
-    if (segmen.status !== "menunggu") throw new HttpError("INVALID_CLOCK_TRANSITION", "Hanya segmen yang belum dimulai yang bisa dilewati");
+    if (segmen.status !== "menunggu") throw new HttpError("INVALID_CLOCK_TRANSITION", "Hanya segmen yang belum dimulai yang dapat dilewati");
     if (meja.status === "terjadwal" && baris.filter((s) => s.status === "menunggu").length <= 1) {
       throw new HttpError("INVALID_CLOCK_TRANSITION", "Sisakan minimal satu segmen sebelum Meja dimulai");
     }

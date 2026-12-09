@@ -20,7 +20,7 @@ export const POST = handle(async (req: Request) => {
   const meja = await Meja.findByPk(mejaId);
   if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
   requireHost(meja, user.id);
-  if (meja.status !== "selesai") throw new HttpError("MEJA_NOT_EDITABLE", "Ringkasan bisa dibuat setelah Meja selesai.");
+  if (meja.status !== "selesai") throw new HttpError("MEJA_NOT_EDITABLE", "Ringkasan dapat dibuat setelah Meja selesai.");
 
   const [segmen, peserta] = await Promise.all([
     MejaSegmen.findAll({ where: { meja_id: meja.id }, order: [["urutan", "ASC"]] }),

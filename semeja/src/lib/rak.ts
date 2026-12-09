@@ -150,7 +150,7 @@ export async function buatUploadUrlRak(grupId: string, userId: string, namaFile:
   const { data, error } = await supabaseAdmin.storage.from(RAK_BUCKET).createSignedUploadUrl(storagePath);
   if (error || !data) {
     console.error("Signed upload URL Rak gagal dibuat", error);
-    throw new HttpError("INTERNAL", "Upload belum bisa dimulai. Coba lagi.");
+    throw new HttpError("INTERNAL", "Pengunggahan belum dapat dimulai. Coba lagi.");
   }
   return { uploadUrl: data.signedUrl, storagePath };
 }
@@ -169,12 +169,12 @@ export async function catatFileRak(
   body: z.infer<typeof CatatFileBody>,
 ): Promise<RakItemData> {
   if (!body.storagePath.startsWith(prefixUpload(grupId, userId)) || body.storagePath.includes("..")) {
-    throw new HttpError("FORBIDDEN", "File ini bukan unggahanmu");
+    throw new HttpError("FORBIDDEN", "Berkas ini bukan unggahan Anda");
   }
 
   const storage = supabaseAdmin.storage.from(RAK_BUCKET);
   const { data: info, error } = await storage.info(body.storagePath);
-  if (error || !info) throw new HttpError("NOT_FOUND", "File belum selesai diunggah");
+  if (error || !info) throw new HttpError("NOT_FOUND", "Berkas belum selesai diunggah");
 
   const ukuran = info.size ?? body.ukuran;
   const mime = info.contentType ?? body.mime;
@@ -191,7 +191,7 @@ export async function catatFileRak(
      returning id`,
     { bind: [grupId, userId, body.judul.trim(), body.storagePath, mime, ukuran], type: QueryTypes.SELECT },
   );
-  if (!b) throw new HttpError("VALIDATION_FAILED", "Data tidak valid", { storagePath: "File ini sudah ada di Rak" });
+  if (!b) throw new HttpError("VALIDATION_FAILED", "Data tidak valid", { storagePath: "Berkas ini sudah ada di Rak" });
   return ambilRakItem(b.id);
 }
 

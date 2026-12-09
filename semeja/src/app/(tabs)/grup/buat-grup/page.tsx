@@ -4,5 +4,5 @@ import { BuatGrupClient } from "./buat-grup-client";
 export const metadata: Metadata = { title: "Buat Grup" };
 
 export default function BuatGrupPage() {
-  return <BuatGrupClient />;
+  return <div data-aksen="grup"><BuatGrupClient /></div>;
 }

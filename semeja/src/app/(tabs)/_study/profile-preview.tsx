@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { UbahProfilBody, ProfilSaya, Statistik } from "@/contracts/akun";
@@ -30,7 +31,7 @@ function dataGrafik(data: Statistik) {
     const minggu = data.perHari.slice(index * 7, (index + 1) * 7);
     return {
       tanggal: minggu[0].tanggal,
-      label: `M${index + 1}`,
+      label: `Minggu ${index + 1}`,
       soloDetik: minggu.reduce((sum, row) => sum + row.soloDetik, 0),
       mejaDetik: minggu.reduce((sum, row) => sum + row.mejaDetik, 0),
     };
@@ -116,7 +117,7 @@ function EditMinat({ minat, onSave, onCancel }: {
           <div className={styles.actions}>
             <button type="submit" className={styles.primary} disabled={!pilihan}>Simpan minat</button>
             {gagalMuat && <button type="button" className={styles.secondary} onClick={muatUlang}>Muat ulang minat</button>}
-            <button type="button" className={styles.secondary} onClick={onCancel}>Kembali</button>
+            <TombolNavigasi onClick={onCancel}>Kembali</TombolNavigasi>
           </div>
         </form>
       </section>
@@ -228,7 +229,7 @@ export function ProfilPreview() {
         if (!controller.signal.aborted) setHasil({ range, data });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setHasil({ range, error: "Statistik belum bisa dimuat." });
+        if (!controller.signal.aborted) setHasil({ range, error: "Statistik belum dapat dimuat." });
       });
     return () => controller.abort();
   }, [accessToken, range, ulangan]);
@@ -332,9 +333,9 @@ export function ProfilPreview() {
             setKeluarError("");
             try {
               const result = await supabase?.auth.signOut({ scope: "local" });
-              if (result?.error) setKeluarError("Belum bisa keluar. Coba lagi.");
+              if (result?.error) setKeluarError("Belum dapat keluar. Coba lagi.");
             } catch {
-              setKeluarError("Belum bisa keluar. Coba lagi.");
+              setKeluarError("Belum dapat keluar. Coba lagi.");
             }
           }}>Keluar</button>
           {keluarError && <p className={styles.error} role="alert">{keluarError}</p>}

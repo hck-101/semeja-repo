@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { BuatTopikBody, Topik } from "@/contracts/akun";
@@ -12,7 +12,7 @@ import styles from "./study.module.css";
 
 type TopicView = { screen: "list" | "add" } | { screen: "edit" | "delete"; item: Topik };
 // Warna default topik baru, bergiliran; diambil dari set avatar palet Windows 98.
-const colors = ["#008080", "#B9C7E8", "#55FFFF"];
+const colors = ["#6139B4", "#F5DF68", "#F6AFD1", "#79D9C4", "#9DBBFF", "#FFA77E"];
 
 export function TopikPreview() {
   const { topik, topikAktif, setTopik, sesi, accessToken } = useStudyPreview();
@@ -123,7 +123,7 @@ export function TopikPreview() {
           <h1 className="page-title">Topik belajar</h1>
           <p>Topik dipakai pada timer dan statistik.</p>
         </div>
-        <Link href="/" className={styles.secondary}>Kembali ke Timer</Link>
+        <TombolNavigasi href="/">Kembali ke Timer</TombolNavigasi>
       </header>
       {message && <p className={styles.notice} role="status">{message}</p>}
       <section className="retro-panel" aria-labelledby="topic-list-title">

@@ -18,8 +18,8 @@ export async function jawabSoalKosong(
   if (belumDijawab.length === 0) {
     const adaSoal = isian.some((baris) => baris.soal.trim());
     throw new Error(adaSoal
-      ? "Semua soal sudah punya jawaban. Kosongkan jawaban yang mau diisi AI, lalu coba lagi."
-      : "Tulis soalnya dulu. AI akan mengisi jawaban untuk soal yang jawabannya masih kosong.");
+      ? "Semua soal sudah memiliki jawaban. Kosongkan jawaban yang ingin diisi oleh AI, lalu coba lagi."
+      : "Tulis soal terlebih dahulu. AI akan mengisi jawaban untuk soal yang jawabannya masih kosong.");
   }
 
   const target = belumDijawab.slice(0, MAKS_SOAL_DIJAWAB_AI);

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import type { ReactNode } from "react";
 import styles from "./account.module.css";
 
@@ -24,16 +24,14 @@ export function AccountScreen({ page, children }: AccountScreenProps) {
     <div className={styles.shell}>
       <header className={styles.mobileHeader}>
         {isRegistration ? (
-          <Link href="/masuk" className={styles.backLink}>
-            <span aria-hidden="true">←</span> Kembali ke masuk
-          </Link>
+          <TombolNavigasi href="/masuk">Kembali ke masuk</TombolNavigasi>
         ) : <AccountBrand />}
       </header>
       <main className={styles.content}>
         <div className={`${styles.intro} ${isRegistration ? styles.registrationIntro : ""}`}>
           <div className={styles.desktopBrand}><AccountBrand /></div>
           <div>
-            <p className={styles.tagline}>Belajar sendiri.<br />Duduk bareng.</p>
+            <p className={styles.tagline}>Belajar sendiri.<br />Duduk bersama.</p>
             <p className={styles.introText}>Mulai fokus sendiri atau temukan teman belajar di Meja.</p>
           </div>
           <div className={styles.art} aria-hidden="true">

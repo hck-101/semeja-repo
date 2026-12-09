@@ -2,12 +2,13 @@
 
 import { type AuthError, isAuthRetryableFetchError, isAuthWeakPasswordError } from "@supabase/supabase-js";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { z } from "zod";
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { BuatProfilBody, type Minat, ProfilSaya } from "@/contracts/akun";
 import { AkunApiError, pesanKonfigurasiAkun, requestAkun, tujuanSetelahMasuk, useDaftarMinat } from "@/lib/akun-client";
-import { supabase } from "@/lib/supabase";
+import { getSupabasePendaftaran, supabase } from "@/lib/supabase";
 import { cukupUsia } from "@/lib/tanggal-lahir";
 import { useSesiAkun } from "../akun-session";
 import styles from "./account.module.css";
@@ -16,6 +17,13 @@ type Credentials = { email: string; password: string };
 type Registration = Credentials & { profil: BuatProfilBody };
 type Interest = z.infer<typeof Minat>;
 type RegisterErrors = { tanggalLahir?: string; minat?: string; form?: string };
+
+function tujuanSetelahDaftar(status: "berhasil" | "verifikasi") {
+  const params = new URLSearchParams({ daftar: status });
+  const next = tujuanSetelahMasuk();
+  if (next !== "/") params.set("next", next);
+  return `/masuk?${params}`;
+}
 
 /**
  * Membaca jenis karakter wajib dari pesan Supabase, misalnya
@@ -44,11 +52,11 @@ function pesanGagalDaftar(error: AuthError): string {
     if (error.reasons.includes("length")) alasan.push(minimal ? `minimal ${minimal} karakter` : "lebih panjang");
     if (error.reasons.includes("characters")) alasan.push(`berisi ${jenisKarakterWajib(error.message)}`);
     if (alasan.length > 0) return `Kata sandi harus ${alasan.join(" dan ")}.`;
-    if (error.reasons.includes("pwned")) return "Kata sandi ini pernah bocor di internet. Pakai kata sandi lain yang lebih unik.";
+    if (error.reasons.includes("pwned")) return "Kata sandi ini pernah terungkap dalam kebocoran data. Gunakan kata sandi lain yang lebih unik.";
     return "Kata sandi belum memenuhi ketentuan keamanan.";
   }
   // Fetch gagal (offline / URL Supabase salah) tidak punya error.code.
-  if (isAuthRetryableFetchError(error)) return "Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.";
+  if (isAuthRetryableFetchError(error)) return "Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi.";
 
   switch (error.code) {
     case "over_email_send_rate_limit":
@@ -59,7 +67,7 @@ function pesanGagalDaftar(error: AuthError): string {
     case "email_exists":
       return "Email ini sudah terdaftar. Silakan masuk.";
     case "email_address_invalid":
-      return "Alamat email tidak bisa dipakai. Gunakan alamat email lain yang aktif.";
+      return "Alamat email tidak dapat digunakan. Gunakan alamat email lain yang aktif.";
     case "email_address_not_authorized":
       return "Alamat email ini belum diizinkan untuk menerima email pendaftaran.";
     case "signup_disabled":
@@ -114,10 +122,11 @@ function MasukForm({ onSubmit, sibuk, gagal }: { onSubmit: (data: Credentials) =
   );
 }
 
-function DaftarForm({ minat, onSubmit, lengkapi, sibuk, gagal }: {
+function DaftarForm({ minat, onSubmit, lengkapi, sudahMasuk, sibuk, gagal }: {
   minat: Interest[];
   onSubmit: (data: Registration) => void;
   lengkapi: boolean;
+  sudahMasuk: boolean;
   sibuk: boolean;
   gagal: string;
 }) {
@@ -223,7 +232,7 @@ function DaftarForm({ minat, onSubmit, lengkapi, sibuk, gagal }: {
       </fieldset>
       <label className={styles.field}>
         Bio (opsional)
-        <textarea name="bio" rows={3} maxLength={160} placeholder="Ceritakan apa yang sedang kamu pelajari." />
+        <textarea name="bio" rows={3} maxLength={160} placeholder="Ceritakan hal yang sedang Anda pelajari." />
       </label>
       {errors.form && <p className={styles.error} role="alert">{errors.form}</p>}
       {gagal && <p className={styles.error} role="alert">{gagal}</p>}
@@ -231,7 +240,9 @@ function DaftarForm({ minat, onSubmit, lengkapi, sibuk, gagal }: {
         <button type="submit" className={styles.submit} disabled={sibuk}>
           {sibuk ? "Menyimpan…" : lengkapi ? "Simpan profil" : "Daftar"}
         </button>
-        {!lengkapi && <Link href="/masuk" className={styles.textLink}>Sudah punya akun? Masuk</Link>}
+        {!sudahMasuk && (lengkapi
+          ? <TombolNavigasi href="/masuk">Ke halaman masuk</TombolNavigasi>
+          : <Link href="/masuk" className={styles.textLink}>Sudah memiliki akun? Masuk</Link>)}
       </div>
     </form>
   );
@@ -239,6 +250,7 @@ function DaftarForm({ minat, onSubmit, lengkapi, sibuk, gagal }: {
 
 export function AkunMasuk() {
   const router = useRouter();
+  const statusDaftar = useSearchParams().get("daftar");
   const session = useSesiAkun();
   const [sibuk, setSibuk] = useState(false);
   const [gagal, setGagal] = useState("");
@@ -254,17 +266,23 @@ export function AkunMasuk() {
       if (error) {
         setGagal(error.code === "email_not_confirmed"
           ? "Konfirmasi email terlebih dahulu, lalu coba masuk lagi."
-          : error.code === "invalid_credentials" ? "Email atau kata sandi tidak sesuai." : "Belum bisa masuk. Coba lagi.");
+          : error.code === "invalid_credentials" ? "Email atau kata sandi tidak sesuai." : "Belum dapat masuk. Coba lagi.");
         return;
       }
       router.replace(tujuanSetelahMasuk());
     } catch {
-      setGagal("Belum bisa masuk. Coba lagi.");
+      setGagal("Belum dapat masuk. Coba lagi.");
     } finally {
       setSibuk(false);
     }
   }
-  return <MasukForm onSubmit={masuk} sibuk={sibuk} gagal={gagal} />;
+  return (
+    <>
+      {statusDaftar === "berhasil" && <p role="status">Pendaftaran berhasil. Silakan masuk.</p>}
+      {statusDaftar === "verifikasi" && <p role="status">Periksa email untuk mengonfirmasi akun, lalu masuk.</p>}
+      <MasukForm onSubmit={masuk} sibuk={sibuk} gagal={gagal} />
+    </>
+  );
 }
 
 export function AkunDaftar() {
@@ -273,31 +291,34 @@ export function AkunDaftar() {
   const { minat, error, muatUlang } = useDaftarMinat();
   const [sibuk, setSibuk] = useState(false);
   const [gagal, setGagal] = useState("");
-  const [tungguEmail, setTungguEmail] = useState(false);
+  const [tokenPendaftaran, setTokenPendaftaran] = useState<string>();
 
   async function daftar({ profil, email, password }: Registration) {
     if (!supabase || sibuk) return;
     setSibuk(true);
     setGagal("");
     try {
-      let token = session?.access_token;
+      let token = session?.access_token ?? tokenPendaftaran;
       if (!token) {
-        const result = await supabase.auth.signUp({
+        const pendaftaran = getSupabasePendaftaran();
+        if (!pendaftaran) return;
+        const result = await pendaftaran.auth.signUp({
           email, password,
-          options: { emailRedirectTo: new URL("/daftar", window.location.origin).href },
+          options: { emailRedirectTo: new URL("/masuk", window.location.origin).href },
         });
         if (result.error) {
           setGagal(pesanGagalDaftar(result.error));
           return;
         }
         token = result.data.session?.access_token;
-      }
-      if (!token) {
-        setTungguEmail(true);
-        return;
+        if (!token) {
+          router.replace(tujuanSetelahDaftar("verifikasi"));
+          return;
+        }
+        setTokenPendaftaran(token);
       }
       await requestAkun("/api/profile", ProfilSaya, { token, method: "POST", body: profil });
-      router.replace(tujuanSetelahMasuk());
+      router.replace(session ? tujuanSetelahMasuk() : tujuanSetelahDaftar("berhasil"));
     } catch (error) {
       setGagal(error instanceof AkunApiError ? error.message : "Profil belum tersimpan. Coba lagi.");
     } finally {
@@ -306,12 +327,6 @@ export function AkunDaftar() {
   }
 
   if (!supabase) return <p className={styles.error} role="alert">{pesanKonfigurasiAkun}</p>;
-  if (tungguEmail && !session) return (
-    <div className={styles.form}>
-      <p role="status">Periksa email untuk mengonfirmasi akun. Setelah itu, lengkapi profil untuk memakai Semeja.</p>
-      <Link href="/masuk" className={styles.textLink}>Ke halaman masuk</Link>
-    </div>
-  );
   if (error) return (
     <div className={styles.form}>
       <p className={styles.error} role="alert">{error}</p>
@@ -319,5 +334,14 @@ export function AkunDaftar() {
     </div>
   );
   if (!minat || session === undefined) return <p role="status">Memuat formulir…</p>;
-  return <DaftarForm minat={minat} onSubmit={daftar} lengkapi={Boolean(session)} sibuk={sibuk} gagal={gagal} />;
+  return (
+    <DaftarForm
+      minat={minat}
+      onSubmit={daftar}
+      lengkapi={Boolean(session || tokenPendaftaran)}
+      sudahMasuk={Boolean(session)}
+      sibuk={sibuk}
+      gagal={gagal}
+    />
+  );
 }

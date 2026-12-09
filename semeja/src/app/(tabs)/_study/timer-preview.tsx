@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Sesi, type Topik } from "@/contracts/akun";
@@ -68,7 +69,7 @@ function AturDurasi({ settings, onSave, onCancel }: {
           )}
           <div className={styles.actions}>
             <button type="submit" className={styles.primary}>Simpan durasi</button>
-            <button type="button" className={styles.secondary} onClick={onCancel}>Kembali</button>
+            <TombolNavigasi onClick={onCancel}>Kembali</TombolNavigasi>
           </div>
         </form>
       </section>
@@ -176,7 +177,7 @@ export function TimerPreview() {
       setView({ screen: "running", sesi: aktif, putaran });
     } catch (error) {
       if (error instanceof AkunApiError && error.code === "SESSION_ALREADY_ACTIVE") setView({ screen: "loading" });
-      else setError(error instanceof AkunApiError ? error.message : "Timer belum bisa dimulai. Coba lagi.");
+      else setError(error instanceof AkunApiError ? error.message : "Timer belum dapat dimulai. Coba lagi.");
     } finally {
       requestPending.current = false;
       setPending(false);
@@ -209,7 +210,7 @@ export function TimerPreview() {
       }
     } catch (error) {
       if (error instanceof AkunApiError && error.code === "SESSION_NOT_ACTIVE") setView({ screen: "loading" });
-      else setError(error instanceof AkunApiError ? error.message : "Sesi belum bisa disimpan. Coba lagi.");
+      else setError(error instanceof AkunApiError ? error.message : "Sesi belum dapat disimpan. Coba lagi.");
     } finally {
       requestPending.current = false;
       setPending(false);
@@ -255,7 +256,7 @@ export function TimerPreview() {
         </section>
         <div className={styles.actions}>
           <Link href="/profil" className={styles.primary}>Lihat statistik</Link>
-          <button type="button" className={styles.secondary} onClick={() => setView({ screen: "ready" })}>Kembali ke Timer</button>
+          <TombolNavigasi onClick={() => setView({ screen: "ready" })}>Kembali ke Timer</TombolNavigasi>
         </div>
       </div>
     );

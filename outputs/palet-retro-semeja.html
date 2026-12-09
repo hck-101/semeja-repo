@@ -1,0 +1,150 @@
+<section id="semeja-palettes" aria-label="Pilihan palet warna Semeja">
+  <div class="viz-controls palette-controls">
+    <label class="form-label">Palet
+      <select class="form-control" data-palette>
+        <option value="lab">Laboratorium Retro</option>
+        <option value="library">Perpustakaan 70-an</option>
+        <option value="arcade">Arcade Malam</option>
+        <option value="cafeteria">Kantin Retro</option>
+      </select>
+    </label>
+    <div class="viz-row" role="group" aria-label="Mode warna">
+      <button type="button" class="btn" data-mode="light" aria-pressed="true">Terang</button>
+      <button type="button" class="btn" data-mode="dark" aria-pressed="false">Gelap</button>
+    </div>
+  </div>
+
+  <div class="palette-comparison" aria-live="polite">
+    <div class="semeja-sample" aria-label="Contoh penerapan warna pada Semeja">
+      <div class="sample-brand"><span aria-hidden="true">S</span> Semeja</div>
+      <div class="sample-panel">
+        <div class="sample-heading">Timer pribadi</div>
+        <div class="sample-clock">25:00</div>
+        <span class="sample-action">Mulai Pomodoro</span>
+      </div>
+      <ul class="sample-features" aria-label="Aksen fitur">
+        <li>Grup</li><li>Peta</li><li>Challenge</li><li>Liga</li>
+      </ul>
+    </div>
+    <ul class="palette-swatches" aria-label="Kode warna" data-swatches></ul>
+  </div>
+</section>
+
+<style>
+#semeja-palettes .palette-controls { align-items: end; gap: 0.75rem; margin-block-end: 1rem; }
+#semeja-palettes .palette-comparison { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1rem; }
+#semeja-palettes .semeja-sample {
+  --shadow: color-mix(in srgb, var(--ink) 45%, var(--screen) 55%);
+  display: grid; align-content: start; gap: 0.9rem; padding: 1rem;
+  background-color: var(--background-app);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 16px 16px; color: var(--ink); font-family: ui-monospace, Consolas, monospace;
+}
+#semeja-palettes :is(.sample-brand, .sample-heading, .sample-action, .sample-features) { font-weight: 700; }
+#semeja-palettes .sample-brand { display: flex; align-items: center; gap: 0.55rem; }
+#semeja-palettes .sample-brand span { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; background: var(--timer); color: var(--timer-ink); border: 1px solid var(--ink); }
+#semeja-palettes .sample-panel { border: 1px solid var(--ink); box-shadow: 3px 3px var(--shadow); background: var(--panel-app); }
+#semeja-palettes .sample-heading { padding: 0.45rem 0.65rem; background: var(--primary-app); color: var(--primary-app-ink); }
+#semeja-palettes .sample-clock { text-align: center; margin: 0.75rem; padding: 0.4rem; border: 1px solid var(--timer); background: var(--screen); color: var(--timer); font-size: clamp(2rem, 7vw, 3.5rem); font-weight: 700; line-height: 1.1; }
+#semeja-palettes .sample-action { display: inline-block; margin: 0 0.75rem 0.75rem; padding: 0.45rem 0.6rem; background: var(--primary-app); color: var(--primary-app-ink); border: 1px solid var(--ink); }
+#semeja-palettes .sample-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; padding: 0; margin: 0; list-style: none; }
+#semeja-palettes .sample-features li { padding: 0.35rem 0.45rem; border: 1px solid var(--ink); overflow-wrap: anywhere; background: var(--tile); color: var(--tile-ink); }
+#semeja-palettes .sample-features li:nth-child(1) { --tile: var(--group); --tile-ink: var(--group-ink); }
+#semeja-palettes .sample-features li:nth-child(2) { --tile: var(--map); --tile-ink: var(--map-ink); }
+#semeja-palettes .sample-features li:nth-child(3) { --tile: var(--challenge); --tile-ink: var(--challenge-ink); }
+#semeja-palettes .sample-features li:nth-child(4) { --tile: var(--league); --tile-ink: var(--league-ink); }
+#semeja-palettes .palette-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; margin: 0; padding: 0; list-style: none; align-content: start; }
+#semeja-palettes .palette-swatch { display: grid; gap: 0.2rem; min-inline-size: 0; }
+#semeja-palettes .palette-swatch span { display: block; min-block-size: 2.15rem; background: var(--sample-color); border: 1px solid var(--border); }
+#semeja-palettes .palette-swatch strong { font-weight: 500; overflow-wrap: anywhere; }
+#semeja-palettes .palette-swatch code { justify-self: start; }
+@media (max-width: 560px) { #semeja-palettes .palette-comparison { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById("semeja-palettes");
+  const picker = root.querySelector("[data-palette]");
+  const modeButtons = root.querySelectorAll("[data-mode]");
+  const sample = root.querySelector(".semeja-sample");
+  const swatches = root.querySelector("[data-swatches]");
+  const roles = [
+    ["background-app", "Latar"], ["panel-app", "Panel"], ["ink", "Teks"],
+    ["primary-app", "Tombol utama"], ["timer", "Timer"], ["group", "Grup"],
+    ["map", "Peta"], ["challenge", "Challenge"], ["league", "Liga"],
+  ];
+  const palettes = {
+    lab: {
+      light: ["#EDF2FB", "#FFFCF3", "#1A2845", "#2848B6", "#FFD56B", "#F7A487", "#91D4BE", "#C5B5F2", "#8DC6F3"],
+      dark: ["#141D33", "#242D48", "#EEF2FF", "#A3B7FF", "#FFDA77", "#FFA58A", "#8EE3CB", "#D1B7FF", "#91CBFF"],
+    },
+    library: {
+      light: ["#F4E6CF", "#FFF6E5", "#39291F", "#A0432A", "#F2C14E", "#B6C780", "#A3C8D8", "#C4A5CA", "#E8A5A8"],
+      dark: ["#211C19", "#352A25", "#FFEDDB", "#F7A17D", "#FFD074", "#C2D592", "#9FD3E1", "#D8B5E1", "#F7A7AD"],
+    },
+    arcade: {
+      light: ["#EFE8FA", "#FFFAFF", "#281B42", "#6139B4", "#F5DF68", "#F6AFD1", "#79D9C4", "#9DBBFF", "#FFA77E"],
+      dark: ["#191329", "#2C2147", "#FBF0FF", "#C7A0FF", "#FEE87E", "#FF9FD0", "#7EF3CF", "#A1BCFF", "#FFAD85"],
+    },
+    cafeteria: {
+      light: ["#F2EEE2", "#FFF9EE", "#203D37", "#006657", "#F8CE65", "#96BFF2", "#9DDBA7", "#F59873", "#CCABD9"],
+      dark: ["#152923", "#253D34", "#F2F6E8", "#81DCCD", "#FFD978", "#A8CCFF", "#A6E6AE", "#FFA681", "#D4B7E4"],
+    },
+  };
+  let mode = "light";
+
+  function luminance(hex) {
+    const channels = hex.slice(1).match(/../g).map((pair) => parseInt(pair, 16) / 255);
+    const linear = channels.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  }
+
+  function foreground(background, dark, light) {
+    const ratio = (first, second) => (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+    const shade = luminance(background);
+    return ratio(luminance(dark), shade) > ratio(luminance(light), shade) ? dark : light;
+  }
+
+  function render() {
+    const palette = palettes[picker.value];
+    const colors = palette[mode];
+    sample.style.setProperty("--grid", `color-mix(in srgb, ${colors[2]} 11%, ${colors[0]})`);
+    sample.style.setProperty("--screen", palette.light[2]);
+    swatches.replaceChildren(...roles.map(([role, label], index) => {
+      const color = colors[index];
+      sample.style.setProperty(`--${role}`, color);
+      sample.style.setProperty(`--${role}-ink`, foreground(color, palette.light[2], palette.dark[2]));
+      const item = document.createElement("li");
+      item.className = "palette-swatch";
+      const chip = document.createElement("span");
+      chip.setAttribute("aria-hidden", "true");
+      chip.style.setProperty("--sample-color", color);
+      const name = document.createElement("strong");
+      name.textContent = label;
+      const code = document.createElement("code");
+      code.textContent = color;
+      item.append(chip, name, code);
+      return item;
+    }));
+    for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+  }
+
+  function restore(state) {
+    if (Object.hasOwn(palettes, state?.modelContent?.palette)) picker.value = state.modelContent.palette;
+    if (["light", "dark"].includes(state?.modelContent?.mode)) mode = state.modelContent.mode;
+    render();
+  }
+
+  function change() {
+    render();
+    window.openai?.setWidgetState?.({ modelContent: { palette: picker.value, mode } })?.catch(() => {});
+  }
+
+  picker.addEventListener("change", change);
+  for (const button of modeButtons) button.addEventListener("click", () => { mode = button.dataset.mode; change(); });
+  window.addEventListener("openai:set_globals", (event) => {
+    if (event.detail?.globals?.widgetState) restore(event.detail.globals.widgetState);
+  });
+  restore(window.openai?.widgetState);
+})();
+</script>

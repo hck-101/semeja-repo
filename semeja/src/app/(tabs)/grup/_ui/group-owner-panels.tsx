@@ -85,35 +85,35 @@ export function AnggotaPanel({ group, onUpdate }: { group: GrupPreviewData; onUp
                   <p>@{profil.username} · {peran === "owner" ? "Owner" : "Anggota"}</p>
                 </div>
               </div>
-              <p>{bolehBukaMeja ? "Boleh buka Meja" : "Belum punya izin buka Meja"}</p>
-              <div>
+              <p>{bolehBukaMeja ? "Dapat membuka Meja" : "Belum memiliki izin untuk membuka Meja"}</p>
+              <div className={`${styles.actions} ${styles.memberActions}`} role="group" aria-label={`Tindakan untuk ${profil.nama}`}>
                 <LaporkanTarget grupId={group.detail.id} target={{
                   targetJenis: "user", targetId: profil.id, targetLabel: profil.nama, penanggungJawab: profil,
                 }} />
+                {owner && peran !== "owner" && (
+                  hapusId === profil.id ? (
+                    <div className={`${styles.actions} ${styles.memberConfirmation}`}>
+                      <button type="button" className={styles.danger} onClick={() => hapus(profil.id)}>Ya, keluarkan {profil.nama}</button>
+                      <button type="button" className={styles.secondary} onClick={() => setHapusId(null)}>Batal</button>
+                    </div>
+                  ) : (
+                    <>
+                      <button type="button" className={styles.secondary} aria-pressed={bolehBukaMeja}
+                        aria-label={`Izin buka Meja untuk ${profil.nama}`}
+                        onClick={() => {
+                          onUpdate(current => ({
+                            ...current,
+                            anggota: current.anggota.map(item => item.profil.id === profil.id
+                              ? { ...item, bolehBukaMeja: !item.bolehBukaMeja }
+                              : item),
+                          }));
+                          setStatus(bolehBukaMeja ? "Izin Host dicabut." : "Izin Host diberikan.");
+                        }}>{bolehBukaMeja ? "Cabut izin Host" : "Beri izin Host"}</button>
+                      <button type="button" className={styles.danger} aria-label={`Keluarkan ${profil.nama}`} onClick={() => setHapusId(profil.id)}>Keluarkan</button>
+                    </>
+                  )
+                )}
               </div>
-              {owner && peran !== "owner" && (
-                hapusId === profil.id ? (
-                  <div className={styles.actions}>
-                    <button type="button" className={styles.danger} onClick={() => hapus(profil.id)}>Ya, keluarkan {profil.nama}</button>
-                    <button type="button" className={styles.secondary} onClick={() => setHapusId(null)}>Batal</button>
-                  </div>
-                ) : (
-                  <div className={styles.actions}>
-                    <button type="button" className={styles.secondary} aria-pressed={bolehBukaMeja}
-                      aria-label={`Izin buka Meja untuk ${profil.nama}`}
-                      onClick={() => {
-                        onUpdate(current => ({
-                          ...current,
-                          anggota: current.anggota.map(item => item.profil.id === profil.id
-                            ? { ...item, bolehBukaMeja: !item.bolehBukaMeja }
-                            : item),
-                        }));
-                        setStatus(bolehBukaMeja ? "Izin Host dicabut." : "Izin Host diberikan.");
-                      }}>{bolehBukaMeja ? "Cabut izin Host" : "Beri izin Host"}</button>
-                    <button type="button" className={styles.inline} aria-label={`Keluarkan ${profil.nama}`} onClick={() => setHapusId(profil.id)}>Keluarkan</button>
-                  </div>
-                )
-              )}
             </li>
           ))}
         </ul>
@@ -138,9 +138,9 @@ export function PermintaanPanel({ group, onUpdate }: { group: GrupPreviewData; o
 
   return (
     <section className="retro-panel" aria-labelledby="grup-permintaan-title">
-      <h2 id="grup-permintaan-title" className="panel-title">Permintaan gabung</h2>
+      <h2 id="grup-permintaan-title" className="panel-title">Permintaan bergabung</h2>
       <div className={styles.panelBody}>
-        {!group.permintaan.length && <p>Belum ada permintaan gabung.</p>}
+        {!group.permintaan.length && <p>Belum ada permintaan bergabung.</p>}
         {group.permintaan.map(item => (
           <article key={item.id} className={styles.entry}>
             <div className={styles.entryHeader}>
@@ -298,11 +298,11 @@ export function UndanganPanel({ kode, onOpen }: { kode: string; onOpen: () => vo
         <label className={styles.field}>Kode undangan
           <input readOnly value={kode} onFocus={event => event.currentTarget.select()} />
         </label>
-        <p>Bagikan link undangan atau berikan kode untuk diisi di halaman Grup.</p>
+        <p>Bagikan tautan undangan atau berikan kode untuk diisi di halaman Grup.</p>
         <div className={styles.actions}>
-          <button type="button" className={styles.primary} onClick={() => salin(true)}>Salin link</button>
+          <button type="button" className={styles.primary} onClick={() => salin(true)}>Salin tautan</button>
           <button type="button" className={styles.secondary} onClick={() => salin(false)}>Salin kode</button>
-          <Link className={styles.inline} href={path} onNavigate={onOpen}>Buka link undangan</Link>
+          <Link className={styles.inline} href={path} onNavigate={onOpen}>Buka tautan undangan</Link>
         </div>
         {status && <p role="status" className={styles.feedback}>{status}</p>}
       </div>

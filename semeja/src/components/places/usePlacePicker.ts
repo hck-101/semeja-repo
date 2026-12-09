@@ -121,7 +121,7 @@ export function usePlacePicker({
         return;
       }
       if (grupVisibilitas === "publik" && !result.data.isPublik) {
-        setMessage("Grup publik hanya bisa memakai tempat umum.");
+        setMessage("Grup publik hanya dapat menggunakan tempat umum.");
         return;
       }
       onChange(result.data);

@@ -1,16 +1,15 @@
 "use client";
 
+import { MAKS_PANJANG_MINAT_TEKS } from "@/contracts/discover";
 import { RentangWaktu } from "@/contracts/enums";
 
-type MinatOption = { id: string; nama: string };
 type WaktuFilter = "sekarang" | "hari_ini" | "minggu_ini";
 type Props = {
   waktu: WaktuFilter;
-  minat: string[];
-  minatOptions: MinatOption[];
+  minat: string;
   isLocating: boolean;
   onWaktuChange: (waktu: WaktuFilter) => void;
-  onToggleMinat: (id: string) => void;
+  onMinatChange: (minat: string) => void;
   onLocate?: () => void;
   locationActive?: boolean;
 };
@@ -18,10 +17,9 @@ type Props = {
 export function DiscoverMapFilters({
   waktu,
   minat,
-  minatOptions,
   isLocating,
   onWaktuChange,
-  onToggleMinat,
+  onMinatChange,
   onLocate,
   locationActive,
 }: Props) {
@@ -44,33 +42,6 @@ export function DiscoverMapFilters({
         </select>
       </label>
 
-      <details className="discover-map__interest-filter">
-        <summary className="discover-map__filter-control discover-map__filter-summary">
-          Minat{minat.length > 0 ? ` · ${minat.length}` : ""}
-        </summary>
-        <div className="discover-map__interest-menu">
-          {minatOptions.length === 0 ? (
-            <p>Daftar minat belum tersedia.</p>
-          ) : (
-            <fieldset>
-              <legend>SARING BERDASARKAN MINAT</legend>
-              {minatOptions.map((option) => (
-                <label key={option.id} className="discover-map__interest-option">
-                  <input
-                    type="checkbox"
-                    checked={minat.includes(option.id)}
-                    disabled={minat.length >= 20 && !minat.includes(option.id)}
-                    onChange={() => onToggleMinat(option.id)}
-                  />
-                  <span>{option.nama}</span>
-                </label>
-              ))}
-              {minatOptions.length > 20 && <p className="discover-map__filter-hint">Pilih maksimal 20 minat.</p>}
-            </fieldset>
-          )}
-        </div>
-      </details>
-
       {onLocate && (
         <button
           type="button"
@@ -82,6 +53,17 @@ export function DiscoverMapFilters({
           {isLocating ? "Mencari lokasi…" : "Sekitar saya"}
         </button>
       )}
+
+      <input
+        type="search"
+        aria-label="Cari minat atau topik"
+        placeholder="Cari minat atau topik"
+        autoComplete="off"
+        maxLength={MAKS_PANJANG_MINAT_TEKS}
+        value={minat}
+        onChange={(event) => onMinatChange(event.target.value)}
+        className="discover-map__filter-control discover-map__interest-input"
+      />
     </div>
   );
 }

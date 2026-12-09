@@ -37,7 +37,7 @@ export function EditorFlashcardQuizLive({ meja, segmen, accessToken, onBack, onS
   const path = `/api/segmen/${segmen.id}/konten`;
   const { hasil, muatUlang } = useAmbil(path, KontenSegmen, accessToken);
   const topik = segmen.topik ?? meja.topik;
-  const judul = segmen.aktivitas === "quiz" ? "Siapkan Quiz" : "Editor Flashcard";
+  const judul = segmen.aktivitas === "quiz" ? "Siapkan Kuis" : "Editor Flashcard";
 
   async function simpan(body: object) {
     try {
@@ -99,28 +99,36 @@ export function FlashcardLive({ meja, segmen, accessToken, onBack }: PropsSegmen
 
 // ---------- Quiz ----------
 
-/** Peserta menjawab saat berjalan; Host melihat progres; semua melihat hasil setelah ditutup. */
+/** Pengelola memantau progres dan dapat ikut menjawab jika hadir. */
 export function QuizLive({ labelKembali, ...props }: PropsSegmen & { labelKembali?: string }) {
   const { meja, segmen, onBack } = props;
   const host = meja.saya.isHost || meja.saya.isCohost;
   const tertutup = segmen.status === "selesai" || segmen.status === "dilewati";
-  const judul = tertutup ? "Hasil Quiz" : host ? "Progres Quiz" : "Quiz Meja";
+  const bisaMenjawab = Boolean(meja.saya.checkinAt && !meja.saya.pulangAt);
+  const judul = tertutup ? "Hasil Kuis" : "Kuis Meja";
   return (
     <HalamanKonten judul={judul} topik={`${segmen.topik ?? meja.topik} · Segmen ${segmen.urutan}`} onBack={onBack} labelKembali={labelKembali}>
-      {tertutup ? <HasilQuizLive {...props} /> : host ? <ProgresQuizHost {...props} /> : <JawabQuizLive {...props} />}
+      {tertutup ? <HasilQuizLive {...props} /> : (
+        <>
+          {host && <ProgresQuizHost {...props} />}
+          {bisaMenjawab ? <JawabQuizLive {...props} /> : (
+            <p className="empty-panel">{meja.saya.pulangAt ? "Kehadiran Anda sudah berakhir." : "Konfirmasikan kehadiran di rundown untuk ikut menjawab Kuis."}</p>
+          )}
+        </>
+      )}
     </HalamanKonten>
   );
 }
 
 function JawabQuizLive({ segmen, accessToken }: PropsSegmen) {
-  const { hasil, muatUlang } = useAmbil(`/api/segmen/${segmen.id}/konten`, KontenSegmen, accessToken);
+  const { hasil, muatUlang } = useAmbil(`/api/segmen/${segmen.id}/konten?mode=peserta`, KontenSegmen, accessToken);
   const [pilihan, setPilihan] = useState<Record<string, number>>({});
   const [terkirim, setTerkirim] = useState<Record<string, number>>({});
   const [gagal, setGagal] = useState("");
 
   if (!hasil) return <p role="status">Memuat soal…</p>;
   if ("gagal" in hasil) return <GagalKonten pesan={hasil.gagal} cobaLagi={muatUlang} />;
-  if (hasil.data.aktivitas !== "quiz" || hasil.data.soal.length === 0) return <p className="empty-panel">Belum ada soal Quiz pada segmen ini.</p>;
+  if (hasil.data.aktivitas !== "quiz" || hasil.data.soal.length === 0) return <p className="empty-panel">Belum ada soal Kuis pada segmen ini.</p>;
 
   const soal = hasil.data.soal as SoalPeserta[];
   const jawabanSaya = (s: SoalPeserta) => terkirim[s.id] ?? s.jawabanSaya;
@@ -134,7 +142,7 @@ function JawabQuizLive({ segmen, accessToken }: PropsSegmen) {
       await requestMeja(`/api/segmen/${segmen.id}/quiz/jawab`, JawabRespons, {
         token: accessToken, method: "POST", body: { soalId, pilihan: pilihan[soalId] },
       });
-      setTerkirim({ ...terkirim, [soalId]: pilihan[soalId] });
+      setTerkirim((current) => ({ ...current, [soalId]: pilihan[soalId] }));
     } catch (e) {
       setGagal(pesanGagal(e));
     }
@@ -181,19 +189,18 @@ function ProgresQuizHost({ meja, segmen }: PropsSegmen) {
       <h2 className="panel-title" id="quiz-progress-title">Jawaban peserta</h2>
       <div className={styles.body}>
         <p role="status">{progres ? `${progres.selesai} dari ${progres.hadir} peserta selesai menjawab semua soal.` : "Menunggu peserta menjawab…"}</p>
-        <p>Skor dan pembahasan tersedia saat segmen Quiz ditutup.</p>
+        <p>Skor dan pembahasan tersedia saat segmen Kuis ditutup.</p>
       </div>
     </section>
   );
 }
 
 function HasilQuizLive({ meja, segmen, accessToken }: PropsSegmen) {
-  const host = meja.saya.isHost || meja.saya.isCohost;
   const { hasil, muatUlang } = useAmbil(`/api/segmen/${segmen.id}/quiz/hasil`, HasilQuiz, accessToken);
   if (!hasil) return <p role="status">Memuat hasil…</p>;
   if ("gagal" in hasil) return <GagalKonten pesan={hasil.gagal} cobaLagi={muatUlang} />;
   const { skor, soal, totalSoal } = hasil.data;
-  if (totalSoal === 0) return <p className="empty-panel">Belum ada soal Quiz pada segmen ini.</p>;
+  if (totalSoal === 0) return <p className="empty-panel">Belum ada soal Kuis pada segmen ini.</p>;
   return (
     <div className={styles.columns}>
       <section className="retro-panel" aria-labelledby="quiz-score-title">
@@ -202,10 +209,10 @@ function HasilQuizLive({ meja, segmen, accessToken }: PropsSegmen) {
           {skor.length ? (
             <ol className={styles.quizList}>
               {skor.map((s) => (
-                <li key={s.profil.id}><strong>{s.profil.nama}{s.isSaya ? " (kamu)" : ""}</strong> · {s.benar} / {totalSoal} benar</li>
+                <li key={s.profil.id}><strong>{s.profil.nama}{s.isSaya ? " (Anda)" : ""}</strong> · {s.benar} / {totalSoal} benar</li>
               ))}
             </ol>
-          ) : <p>Belum ada peserta yang check-in.</p>}
+          ) : <p>Belum ada peserta yang telah mengonfirmasi kehadiran.</p>}
         </div>
       </section>
       <section className="retro-panel" aria-labelledby="quiz-explanations-title">
@@ -214,7 +221,7 @@ function HasilQuizLive({ meja, segmen, accessToken }: PropsSegmen) {
           {soal.map((item) => (
             <li key={item.id}>
               <strong>{item.pertanyaan}</strong>
-              {!host && <p>Jawabanmu · {item.jawabanSaya === null ? "Tidak dijawab" : item.pilihan[item.jawabanSaya]}</p>}
+              {meja.saya.checkinAt && <p>Jawaban Anda · {item.jawabanSaya === null ? "Tidak dijawab" : item.pilihan[item.jawabanSaya]}</p>}
               <p>Jawaban benar · {item.pilihan[item.jawabanBenar]}</p>
               {item.pembahasan && <p>{item.pembahasan}</p>}
             </li>

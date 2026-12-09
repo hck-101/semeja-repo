@@ -134,7 +134,7 @@ export async function simpanReviewMeja(mejaId: string, userId: string, body: z.i
   if (konteks.status !== "selesai") throw new HttpError("MEJA_CLOSED", "Review Meja yang dibatalkan tidak dapat diedit.");
 
   if ("catatanHost" in body && konteks.meja.host_id !== userId) {
-    throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang bisa mengisi catatan.");
+    throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang dapat mengisi catatan.");
   }
 
   return sequelize.transaction(async (transaction) => {
@@ -145,7 +145,7 @@ export async function simpanReviewMeja(mejaId: string, userId: string, body: z.i
         where: { meja_id: mejaId, profile_id: userId, checkin_at: { [Op.ne]: null } },
         transaction,
       });
-      if (!terubah) throw new HttpError("NOT_CHECKED_IN", "Kamu perlu check-in untuk menulis refleksi.");
+      if (!terubah) throw new HttpError("NOT_CHECKED_IN", "Anda perlu mengonfirmasi kehadiran untuk menulis refleksi.");
     }
     // Baca catatan terbaru juga saat peserta dan Host menyimpan secara bersamaan.
     await konteks.meja.reload({ transaction });

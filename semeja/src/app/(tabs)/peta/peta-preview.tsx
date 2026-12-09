@@ -8,7 +8,7 @@ import { DiscoverListView } from "@/components/discover/DiscoverListView";
 import { DiscoverMapFilters } from "@/components/discover/DiscoverMapFilters";
 import { DiscoverMapSelectionSheet, type Selection } from "@/components/discover/DiscoverMapSelectionSheet";
 import "@/components/discover/discover-map.css";
-import { areaContoh, hasilContoh, lokasiContoh, lokasiUntukPengunjung, minatContoh, radiusSekitarMeter, type WaktuMeja } from "../_meja/meja-contoh";
+import { areaContoh, hasilContoh, lokasiContoh, lokasiUntukPengunjung, radiusSekitarMeter, type WaktuMeja } from "../_meja/meja-contoh";
 import { useMejaPreview } from "../_meja/meja-preview-store";
 import { mejaDiblokir, useGrupPreview } from "../grup/_ui/grup-preview-store";
 import { gambarPetaContoh } from "./peta-contoh";
@@ -22,7 +22,7 @@ const DiscoverMapCanvas = dynamic(() => import("@/components/discover/DiscoverMa
 export function PetaPreview() {
   const [view, setView] = useState<"peta" | "daftar">("peta");
   const [waktu, setWaktu] = useState<WaktuMeja>("minggu_ini");
-  const [minat, setMinat] = useState<string[]>([]);
+  const [minat, setMinat] = useState("");
   const [area, setArea] = useState("");
   const [sekitar, setSekitar] = useState<{ lokasi: LatLng; contoh: boolean } | null>(null);
   const [mencariLokasi, setMencariLokasi] = useState(false);
@@ -55,16 +55,16 @@ export function PetaPreview() {
     })),
   ] satisfies (Selection & { id: string })[];
   const selection = pilihan === "awal" ? lokasi[0] : lokasi.find((item) => item.id === pilihan);
-  const adaFilter = area || sekitar || mencariLokasi || pesanLokasi || minat.length > 0 || waktu !== "minggu_ini";
+  const adaFilter = area || sekitar || mencariLokasi || pesanLokasi || minat.trim() || waktu !== "minggu_ini";
 
-  function toggleMinat(id: string) {
-    setMinat((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  function ubahMinat(value: string) {
+    setMinat(value);
     setPilihan("awal");
   }
 
   function resetFilter() {
     setWaktu("minggu_ini");
-    setMinat([]);
+    setMinat("");
     ubahArea("");
   }
 
@@ -84,7 +84,7 @@ export function PetaPreview() {
 
   function cariLokasi() {
     if (!navigator.geolocation) {
-      setPesanLokasi("Lokasi perangkat tidak tersedia di browser ini.");
+      setPesanLokasi("Lokasi perangkat tidak tersedia di peramban ini.");
       return;
     }
     const permintaan = ++permintaanLokasi.current;
@@ -114,10 +114,9 @@ export function PetaPreview() {
         <DiscoverMapFilters
           waktu={waktu}
           minat={minat}
-          minatOptions={minatContoh}
           isLocating={mencariLokasi}
           onWaktuChange={(value) => { setWaktu(value); setPilihan("awal"); }}
-          onToggleMinat={toggleMinat}
+          onMinatChange={ubahMinat}
           onLocate={cariLokasi}
           locationActive={Boolean(sekitar)}
         />
@@ -130,7 +129,7 @@ export function PetaPreview() {
               <button type="button" className={styles.reset} onClick={() => pakaiLokasi(lokasiContoh, true)}>Gunakan lokasi contoh</button>
             </>
           )}
-          {sekitar && <p role="status">Dalam radius {radiusSekitarMeter / 1000} km dari {sekitar.contoh ? "lokasi contoh" : "lokasimu"}.</p>}
+          {sekitar && <p role="status">Dalam radius {radiusSekitarMeter / 1000} km dari {sekitar.contoh ? "lokasi contoh" : "lokasi Anda"}.</p>}
           <button type="button" className={styles.reset} onClick={resetFilter}>Hapus filter</button>
         </div>
       )}

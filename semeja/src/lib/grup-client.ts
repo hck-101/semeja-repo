@@ -31,14 +31,14 @@ type UbahGrupInput = Partial<z.infer<typeof BuatGrupBody>>;
 // jadi kode khusus Grup diterjemahkan di sini sebelum ditampilkan.
 const pesanKode: Partial<Record<ErrorCode, string>> = {
   NOT_FOUND: "Data tidak ditemukan. Mungkin sudah dihapus.",
-  NOT_GROUP_MEMBER: "Kamu belum menjadi anggota grup ini.",
-  NOT_GROUP_OWNER: "Hanya Owner grup yang bisa melakukan ini.",
+  NOT_GROUP_MEMBER: "Anda belum menjadi anggota grup ini.",
+  NOT_GROUP_OWNER: "Hanya Owner grup yang dapat melakukan ini.",
   ALREADY_MEMBER: "Sudah menjadi anggota grup ini.",
-  GROUP_IS_PRIVATE: "Grup ini privat. Kirim permintaan gabung atau pakai kode undangan.",
+  GROUP_IS_PRIVATE: "Grup ini privat. Kirim permintaan bergabung atau gunakan kode undangan.",
   REQUEST_ALREADY_PENDING: "Permintaanmu masih menunggu keputusan Owner.",
   INVALID_INVITE_CODE: "Kode undangan tidak ditemukan. Periksa lagi kodenya.",
-  FILE_TOO_LARGE: "File lebih dari 10 MB.",
-  FILE_TYPE_NOT_ALLOWED: "Tipe file tidak didukung. Pakai PDF, gambar, atau dokumen.",
+  FILE_TOO_LARGE: "Ukuran berkas melebihi 10 MB.",
+  FILE_TYPE_NOT_ALLOWED: "Jenis berkas tidak didukung. Gunakan PDF, gambar, atau dokumen.",
 };
 
 /**
@@ -150,9 +150,9 @@ export async function unggahFileRakGrup(grupId: string, judul: string, file: Fil
 
   // Token upload ada di query `token` signed URL; supabase-js memakainya untuk menyusun request yang benar.
   const tokenUpload = new URL(uploadUrl).searchParams.get("token");
-  if (!supabase || !tokenUpload) throw new MejaApiError("INTERNAL", "Upload belum bisa dimulai. Coba lagi.");
+  if (!supabase || !tokenUpload) throw new MejaApiError("INTERNAL", "Pengunggahan belum dapat dimulai. Coba lagi.");
   const { error } = await supabase.storage.from(RAK_BUCKET).uploadToSignedUrl(storagePath, tokenUpload, file, { contentType: mime });
-  if (error) throw new MejaApiError("INTERNAL", "File gagal diunggah. Periksa jaringan lalu coba lagi.");
+  if (error) throw new MejaApiError("INTERNAL", "Berkas gagal diunggah. Periksa jaringan lalu coba lagi.");
 
   return requestMeja(`/api/groups/${grupId}/rak/file`, RakItem, {
     token, method: "POST", body: { judul, storagePath, ukuran: file.size, mime },

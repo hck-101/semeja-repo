@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
 import { BATAS_SLIDE, KartuInput, SimpanPresentasiBody, SimpanQuizBody, type SlideInput, type SoalInput } from "@/contracts/challenge";
@@ -83,7 +84,7 @@ function EditorDaftar<T>({
       const posisi = hasil.error.issues[0]?.path[0];
       if (typeof posisi === "number") setIndeks(posisi);
       setError(aktivitas === "quiz"
-        ? "Isi pertanyaan, tulis 2–4 pilihan per soal, dan cek nomor jawaban benar."
+        ? "Isi pertanyaan, tulis 2–4 pilihan per soal, dan periksa nomor jawaban yang benar."
         : `Lengkapi semua isian wajib pada ${nama}.`);
       return;
     }
@@ -93,14 +94,14 @@ function EditorDaftar<T>({
       const galat = await simpan(hasil.data, draf.sumber);
       if (galat) setError(galat);
     } catch {
-      setError("Konten belum bisa disimpan. Coba lagi.");
+      setError("Konten belum dapat disimpan. Coba lagi.");
     } finally {
       setMenyimpan(false);
     }
   }
 
   return (
-    <div className={styles.layout}>
+    <div className={styles.layout} data-aksen="challenge">
       <section className="retro-panel" aria-labelledby="judul-isian-challenge">
         <h2 className="panel-title" id="judul-isian-challenge">{labelAktivitas[aktivitas]}</h2>
         <form className={review.body} onSubmit={submit}>
@@ -123,7 +124,7 @@ function EditorDaftar<T>({
           {error && !terkunci && <p className={review.error} role="alert">{error}</p>}
           {!terkunci && (
             <div className={review.actions}>
-              <button type="submit" className={review.primary} disabled={menyimpan}>{menyimpan ? "Menyimpan…" : aktivitas === "quiz" ? "Simpan Quiz" : "Simpan konten"}</button>
+              <button type="submit" className={review.primary} disabled={menyimpan}>{menyimpan ? "Menyimpan…" : aktivitas === "quiz" ? "Simpan Kuis" : "Simpan konten"}</button>
               <button type="button" className={review.secondary} disabled={menyimpan || daftar.length >= batasItem[aktivitas]}
                 onClick={() => ubah([...daftar, kosong], daftar.length)}>Tambah {nama}</button>
               {daftar.length > 1 && <button type="button" className={review.secondary} disabled={menyimpan}
@@ -135,7 +136,7 @@ function EditorDaftar<T>({
       {!terkunci && (
         <aside className={styles.side} aria-label="Draf AI dan batas edit">
           {saran && <section className="retro-panel" aria-labelledby="judul-ai-challenge">
-            <h2 className="panel-title" id="judul-ai-challenge">Draf dengan AI · P1</h2>
+            <h2 className="panel-title" id="judul-ai-challenge">Draf dengan AI</h2>
             <div className={`${review.body} ${styles.ai}`}>
               <p>Topik segmen <strong>{topik}</strong></p>
               <button type="button" className={review.primary} disabled={membuatDraf} onClick={() => void mintaSaran(saran)}>
@@ -150,7 +151,7 @@ function EditorDaftar<T>({
               <small>Periksa dan edit draf AI sebelum disimpan.</small>
             </div>
           </section>}
-          <p className={styles.batas}>Konten terkunci saat Meja dimulai atau jadwal mulai tiba, mana yang lebih dulu.</p>
+          <p className={styles.batas}>Konten terkunci saat Meja dimulai atau jadwal mulai tiba, mana yang terjadi lebih dahulu.</p>
         </aside>
       )}
     </div>
@@ -261,7 +262,7 @@ export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; 
   useEffect(() => { judul.current?.focus(); }, [segmenId]);
 
   if (!meja || !segmen || !bisaKelolaMeja(meja.detail) || !butuhTopikChallenge(segmen.aktivitas)) {
-    return <div className={review.page}><button type="button" className={review.back} onClick={onBack}>← Kembali</button><p className="empty-panel">Editor konten tidak tersedia.</p></div>;
+    return <div className={review.page}><TombolNavigasi onClick={onBack}>Kembali</TombolNavigasi><p className="empty-panel">Editor konten tidak tersedia.</p></div>;
   }
 
   const { aktivitas } = segmen;
@@ -280,9 +281,9 @@ export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; 
 
   return (
     <div className={review.page}>
-      <button type="button" className={review.back} onClick={onBack}>← Kembali</button>
+      <TombolNavigasi onClick={onBack}>Kembali</TombolNavigasi>
       <header className={review.heading}>
-        <h1 className="page-title" ref={judul} tabIndex={-1}>{terkunci ? "Konten terkunci" : aktivitas === "quiz" ? "Siapkan Quiz" : `Editor ${labelAktivitas[aktivitas]}`}</h1>
+        <h1 className="page-title" ref={judul} tabIndex={-1}>{terkunci ? "Konten terkunci" : aktivitas === "quiz" ? "Siapkan Kuis" : `Editor ${labelAktivitas[aktivitas]}`}</h1>
         <p>{topik} · Segmen {segmen.urutan}</p>
       </header>
       {aktivitas === "flashcard" && (
@@ -319,7 +320,7 @@ export function ChallengeEditor({ mejaId, segmenId, onBack }: { mejaId: string; 
         <EditorDaftar aktivitas={aktivitas} topik={topik} terkunci={terkunci}
           awal={konten?.aktivitas === "diskusi" ? konten.pemantik : undefined} sumberAwal={konten?.sumber}
           kosong={{ teks: "" }} validasi={z.array(IsianPemantik).min(1).max(batasItem.diskusi)}
-          saran={topik => [{ teks: `Apa pengalamanmu yang paling relevan dengan ${topik}?` }, { teks: "Apa satu hal yang ingin kamu diskusikan lebih jauh?" }]}
+          saran={topik => [{ teks: `Apa pengalamanmu yang paling relevan dengan ${topik}?` }, { teks: "Apa satu hal yang ingin Anda diskusikan lebih jauh?" }]}
           isi={(item, ubah) => <Teks label="Teks pemantik" value={item.teks} batas={500} ubah={teks => ubah({ teks })} />}
           simpan={(pemantik, sumber) => simpan({ aktivitas, pemantik, sumber })} />
       )}

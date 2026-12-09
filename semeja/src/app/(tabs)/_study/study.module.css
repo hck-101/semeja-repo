@@ -138,7 +138,7 @@
 .profileCard,
 .successCard {
   border: 2px solid var(--border);
-  box-shadow: 4px 4px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
   color: var(--panel-text);
 }
 
@@ -185,10 +185,10 @@
 }
 
 .topicRow[aria-pressed="true"] {
-  border-color: var(--success);
-  box-shadow: inset 3px 0 0 var(--success);
-  background: var(--success-bg);
-  color: var(--panel-text);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--highlight);
+  color: var(--highlight-text);
 }
 
 .topicMark {
@@ -197,6 +197,8 @@
   inline-size: 1.875rem;
   block-size: 1.875rem;
   border: 1px solid var(--divider);
+  color: var(--warm-text);
+  text-shadow: 1px 1px 0 #FFFAFF;
 }
 
 /* Info topik (mis. "Topik aktif"): 400, 13px, sedikit diredupkan. */
@@ -224,7 +226,7 @@
 }
 
 .primary {
-  box-shadow: 3px 3px 0 var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
   background: var(--accent);
   color: var(--accent-text);
 }
@@ -646,7 +648,7 @@
   font-weight: 600;
 }
 
-/* Angka durasi (mis. "18 dtk") tetap font pixel; Jersey 10 tampak kecil jadi 20px. */
+/* Angka durasi tetap menggunakan font piksel berukuran 20 px. */
 .topicTotals strong {
   flex-shrink: 0;
   font-family: var(--font-pixel), monospace;

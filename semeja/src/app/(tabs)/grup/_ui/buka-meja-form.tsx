@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ProfilRingkas } from "@/contracts/akun";
 import { RakItemRingkas } from "@/contracts/grup";
@@ -116,7 +116,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
   if (layar === "rundown") {
     return (
       <div className={styles.page}>
-        <button type="button" className={styles.back} onClick={keForm}>← {judulForm}</button>
+        <TombolNavigasi onClick={keForm}>{judulForm}</TombolNavigasi>
         <h1 className="page-title" ref={title} tabIndex={-1}>Atur Rundown</h1>
         <AturRundown awal={rundown} durasiMandiri={durasi} mapel={mapel} topik={topik} suasana={suasana} mulai={mulai} accessToken={accessToken}
           onSimpan={(item) => { setRundown(item); keForm(); }} />
@@ -131,7 +131,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
     }[layar];
     return (
       <div className={styles.page}>
-        <button type="button" className={styles.back} onClick={keForm}>← {judulForm}</button>
+        <TombolNavigasi onClick={keForm}>{judulForm}</TombolNavigasi>
         <h1 className="page-title" ref={title} tabIndex={-1}>{judul}</h1>
         <section className={`retro-panel ${styles.editor}`} aria-label={judul}>
           <h2 className="panel-title">{grup.nama}</h2>
@@ -147,7 +147,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
 
   return (
     <div className={styles.page}>
-      <button type="button" className={styles.back} onClick={onBack}>← {awal ? "Detail Meja" : grup.nama}</button>
+      <TombolNavigasi onClick={onBack}>{awal ? "Detail Meja" : grup.nama}</TombolNavigasi>
       <h1 className="page-title" ref={title} tabIndex={-1}>{judulForm}</h1>
       <form className={styles.columns} onSubmit={simpan}>
         <div className={styles.stack}>
@@ -234,7 +234,7 @@ export function FormRencanaMeja({ grup, awal, anggota, rak, accessToken, onBack,
                           {item.topik && <p>{item.topik}</p>}
                           {item.catatan && <p>{item.catatan}</p>}
                         </div>
-                        <span>{item.durasiRencanaMenit} mnt</span>
+                        <span>{item.durasiRencanaMenit} menit</span>
                       </div>
                     </li>
                   ))}
@@ -313,7 +313,7 @@ export function MejaTerbit({ meja, group, onBack }: { meja: MejaContoh; group?: 
   if (layar === "qr") return <QrHostPreview mejaId={detail.id} topik={detail.topik} onBack={() => setLayar("terbit")} />;
   return (
     <div className={styles.page}>
-      <button type="button" className={styles.back} onClick={onBack}>← Kembali ke Grup</button>
+      <TombolNavigasi onClick={onBack}>Kembali ke Grup</TombolNavigasi>
       <h1 className="page-title">Meja terbit</h1>
       <div className={styles.columns}>
         <section className={`retro-panel ${styles.published}`} aria-label="Ringkasan Meja yang terbit">
@@ -327,11 +327,11 @@ export function MejaTerbit({ meja, group, onBack }: { meja: MejaContoh; group?: 
         </section>
         <div className={styles.stack}>
           <button type="button" className={styles.primary} onClick={() => setLayar("rundown")}>Buka rundown Host</button>
-          <Link className={styles.secondary} href={`/meja/${detail.id}`}>Lihat detail Meja</Link>
+          <TombolNavigasi href={`/meja/${detail.id}`} arah="maju">Lihat detail Meja</TombolNavigasi>
           {detail.status === "terjadwal" && <button type="button" className={styles.secondary} onClick={() => { setDisimpan(false); setLayar("edit"); }}>Edit Meja</button>}
           <button type="button" className={styles.secondary} onClick={() => setLayar("qr")}>QR kedatangan</button>
           {detail.status === "terjadwal" && <button type="button" className={styles.secondary} onClick={() => setLayar("batal")}>Batalkan Meja</button>}
-          <Link className={styles.secondary} href="/peta">Lihat di Peta</Link>
+          <TombolNavigasi href="/peta" arah="maju">Lihat di Peta</TombolNavigasi>
         </div>
       </div>
     </div>

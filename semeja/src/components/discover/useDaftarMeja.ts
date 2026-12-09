@@ -8,7 +8,7 @@ import type { StatusMuat } from "./usePetaMeja";
 
 type FilterDaftar = {
   waktu: RentangWaktu;
-  minat: string[];
+  minatTeks: string;
   area: string | null;
   lokasi: LatLng | null;
 };
@@ -19,7 +19,7 @@ type MuatLagi = { state: "idle" | "loading" } | { state: "error"; message: strin
 
 function pesanGagal(error: unknown, cadangan: string): string {
   if (error instanceof AkunApiError && error.code === "UNAUTHENTICATED") {
-    return "Sesi login berakhir. Masuk lagi untuk melihat daftar Meja.";
+    return "Sesi Anda telah berakhir. Silakan masuk kembali untuk melihat daftar Meja.";
   }
   if (error instanceof AkunApiError) return error.message;
   return cadangan;
@@ -55,7 +55,7 @@ function paramsAwal(filter: FilterDaftar): string | null {
     params.set("lat", String(filter.lokasi.lat));
     params.set("lng", String(filter.lokasi.lng));
   }
-  if (filter.minat.length > 0) params.set("minat", filter.minat.join(","));
+  if (filter.minatTeks) params.set("minatTeks", filter.minatTeks);
   return params.toString();
 }
 

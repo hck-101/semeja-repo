@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { LatLng } from "@/contracts/common";
-import { MAKS_MINAT_FILTER, type RentangWaktu } from "@/contracts";
+import type { RentangWaktu } from "@/contracts/enums";
 
 const BATAS_WAKTU_LOKASI_MS = 10_000;
+const JEDA_KETIK_MS = 300;
 
 /**
  * Filter yang dipakai bersama oleh Peta dan Daftar. Disimpan di atas kedua tampilan supaya
@@ -12,23 +13,22 @@ const BATAS_WAKTU_LOKASI_MS = 10_000;
  */
 export function useFilterPenemuan() {
   const [waktu, setWaktu] = useState<RentangWaktu>("hari_ini");
-  const [minat, setMinat] = useState<string[]>([]);
+  const [minat, setMinat] = useState("");
+  const [minatTeks, setMinatTeks] = useState("");
   const [area, setArea] = useState<string | null>(null);
   const [lokasiSaya, setLokasiSaya] = useState<LatLng | null>(null);
   const [mencariLokasi, setMencariLokasi] = useState(false);
   const [pesanLokasi, setPesanLokasi] = useState<string | null>(null);
 
-  const ubahMinat = useCallback((id: string) => {
-    setMinat((sekarang) => {
-      if (sekarang.includes(id)) return sekarang.filter((x) => x !== id);
-      if (sekarang.length >= MAKS_MINAT_FILTER) return sekarang;
-      return [...sekarang, id];
-    });
-  }, []);
+  const kataKunci = minat.trim();
+  useEffect(() => {
+    const penunda = window.setTimeout(() => setMinatTeks(kataKunci), JEDA_KETIK_MS);
+    return () => window.clearTimeout(penunda);
+  }, [kataKunci]);
 
   const cariLokasiSaya = useCallback(() => {
     if (!navigator.geolocation) {
-      setPesanLokasi("Peramban ini tidak bisa membagikan lokasi. Pilih area secara manual.");
+      setPesanLokasi("Peramban ini tidak dapat membagikan lokasi. Pilih area secara manual.");
       return;
     }
     setMencariLokasi(true);
@@ -43,7 +43,7 @@ export function useFilterPenemuan() {
         setPesanLokasi(
           error.code === error.PERMISSION_DENIED
             ? "Izin lokasi ditolak. Aktifkan izin lokasi di peramban, atau pilih area secara manual."
-            : "Lokasimu belum ditemukan. Coba lagi, atau pilih area secara manual.",
+            : "Lokasi Anda belum ditemukan. Coba lagi atau pilih area secara manual.",
         );
       },
       { timeout: BATAS_WAKTU_LOKASI_MS },
@@ -53,12 +53,13 @@ export function useFilterPenemuan() {
   return {
     waktu,
     minat,
+    minatTeks,
     area,
     lokasiSaya,
     mencariLokasi,
     pesanLokasi,
     setWaktu,
-    ubahMinat,
+    setMinat,
     setArea,
     cariLokasiSaya,
   };

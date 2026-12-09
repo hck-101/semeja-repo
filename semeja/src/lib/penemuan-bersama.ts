@@ -57,6 +57,7 @@ export async function kandidatPenemuan(
   waktu: RentangWaktu,
   minatIds: string[],
   area?: string,
+  minatTeks?: string,
 ): Promise<KandidatPenemuan | null> {
   const polaMinat = await polaNamaMinat(minatIds);
   if (minatIds.length > 0 && polaMinat.length === 0) return null;
@@ -74,6 +75,13 @@ export async function kandidatPenemuan(
   if (polaMinat.length > 0) {
     bind.push(polaMinat);
     syaratMinat = `and (m.mapel ilike any($${bind.length}) or m.topik ilike any($${bind.length}))`;
+  }
+
+  let syaratMinatTeks = "";
+  if (minatTeks) {
+    bind.push(minatTeks);
+    const kataKunci = `lower($${bind.length}::text)`;
+    syaratMinatTeks = `and (strpos(lower(m.mapel), ${kataKunci}) > 0 or strpos(lower(m.topik), ${kataKunci}) > 0)`;
   }
 
   let syaratArea = "";
@@ -112,6 +120,7 @@ export async function kandidatPenemuan(
        where m.status not in ('selesai', 'dibatalkan')
          and ${syaratWaktu}
          ${syaratMinat}
+         ${syaratMinatTeks}
          ${syaratArea}
          and not exists (
            select 1 from blokir b

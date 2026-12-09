@@ -71,8 +71,8 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | POST | `/api/meja/:id/join` | — | Gabung Meja. Grup privat: harus anggota. Publik: otomatis jadi anggota Grup. Pengguna yang dibekukan di Grup ini (anggota atau bukan) → 403 `FROZEN_IN_GROUP` | P0 |
 | DELETE | `/api/meja/:id/join` | — | Batal gabung (sebelum check-in) | P0 |
 | GET | `/api/meja/:id/qr` | — | Host/co-host; `{ token, berlakuSampai }`, token HMAC berganti tiap 60 detik | P0 |
-| POST | `/api/meja/:id/checkin` | `token` | Token valid + Meja hari ini (terjadwal/berlangsung/istirahat) → isi `checkin_at`. Belum gabung → otomatis gabung dengan aturan yang sama seperti `POST /join` (Grup privat: harus anggota → 403 `NOT_GROUP_MEMBER`; dibekukan → 403 `FROZEN_IN_GROUP`) | P0 |
-| POST | `/api/meja/:id/clock` | `aksi: mulai\|berikutnya\|jeda\|lanjut\|selesai` | Host/co-host; `berikutnya` = Lanjut ke segmen berikutnya (di segmen terakhir = selesai). Transisi tidak sah → 409. Respons `{ jam, segmen }`, disiarkan lewat Supabase Realtime | P0 |
+| POST | `/api/meja/:id/checkin` | `token` atau `mode: mandiri` | Peserta memakai token QR. Mode mandiri hanya untuk Host/co-host ketika Meja sudah berjalan. Check-in mengikuti izin `POST /join`, termasuk pembekuan dan keanggotaan Grup | P0 |
+| POST | `/api/meja/:id/clock` | `aksi: mulai\|berikutnya\|jeda\|lanjut\|selesai` | Host/co-host. Aksi `mulai` mencatat kehadiran orang yang menekan Mulai Meja. `berikutnya` membuka segmen berikutnya atau menyelesaikan Meja. Transisi tidak sah → 409. Respons `{ jam, segmen }` disiarkan lewat Realtime | P0 |
 | POST | `/api/meja/:id/segmen` | `aktivitas, durasiRencanaMenit, catatan?` | Host/co-host; tambah satu segmen di akhir, boleh saat Meja berjalan | P0 |
 | POST | `/api/meja/:id/segmen/:segmenId/lewati` | — | Host/co-host; hanya segmen berstatus `menunggu` | P0 |
 | POST | `/api/meja/:id/leave` | — | Pulang duluan: isi `pulang_at`, hitung `durasi_detik`, buat `study_sessions` sumber Meja | P0 |
@@ -86,7 +86,7 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/segmen/:segmenId/konten` | — | Host/co-host: isi lengkap kapan saja. Peserta yang sudah check-in: saat segmen `berjalan`/`selesai`, dengan isi rahasia disaring (kunci & pembahasan quiz, catatan pembicara, jawaban bedah soal yang belum dibuka); sebelum itu 403 `CONTENT_NOT_OPEN` | P0 |
+| GET | `/api/segmen/:segmenId/konten` | `mode=peserta` (opsional) | Host/co-host dapat membaca isi lengkap untuk mengelola. Mode peserta menerapkan aturan akses peserta pada pemanggil, termasuk saat Host ikut menjawab Kuis. Peserta yang sudah check-in bisa melihat segmen yang berjalan atau selesai dengan isi rahasia disaring | P0 |
 | PUT | `/api/segmen/:segmenId/konten` | `SimpanKontenBody`: `{ aktivitas, sumber, kartu[] \| soal[] \| slide[] \| item[] \| pemantik[] }` | Host/co-host; mengganti seluruh konten segmen (dipakai untuk buat maupun edit) | P0 |
 | POST | `/api/segmen/:segmenId/konten/generate` | `GenerateKontenBody`: topik + jumlah per aktivitas; Bedah soal `cara.mode = jawab` (kirim soal) atau `topik` | Host/co-host; mengembalikan **draf** (belum disimpan) untuk diedit lalu disimpan lewat PUT. Gagal → 503 `AI_UNAVAILABLE` | P1 |
 | POST | `/api/segmen/:segmenId/tampilan` | `indeks` | Host/co-host; Next/Prev untuk Presentasi, Bedah soal, Diskusi saat segmen `berjalan` (409 `SEGMENT_NOT_RUNNING`). Menyiarkan event `tampilan` | P0 |
@@ -100,8 +100,8 @@ Satu set endpoint untuk kelima Challenge (ADR-0015). `:segmenId` harus segmen Ch
 
 | Method | Endpoint | Body / query | Respons & aturan | P |
 | --- | --- | --- | --- | --- |
-| GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng), waktu=sekarang\|hari_ini\|minggu_ini, minat?, area?` | `titik[]` per tempat (lokasi persis) + `area[]` per kecamatan (Meja privat non-anggota: hanya pusat kecamatan dan jumlah Meja). `area` menyaring nama kecamatan di dalam batas layar. Meja yang melibatkan pengguna yang saling memblokir disaring. Perlu login | P0 |
-| GET | `/api/discover/list` | `area? \| lat,lng, waktu, minat?, cursor` | `{ data: KelompokGrup[], nextCursor }`, 10 Grup per halaman. `area` = nama kecamatan. Dengan lat,lng urut jarak; tanpa lokasi `jarakMeter: null`, urut waktu mulai. Privat: area + jarak kira-kira dari pusat kecamatan. Perlu login | P0 |
+| GET | `/api/discover/map` | `bounds (swLat,swLng,neLat,neLng), waktu=sekarang\|hari_ini\|minggu_ini, minat?, minatTeks?, area?` | `titik[]` per tempat (lokasi persis) + `area[]` per kecamatan (Meja privat non-anggota: hanya pusat kecamatan dan jumlah Meja). `area` menyaring nama kecamatan di dalam batas layar. Meja yang melibatkan pengguna yang saling memblokir disaring. Perlu login | P0 |
+| GET | `/api/discover/list` | `area? \| lat,lng, waktu, minat?, minatTeks?, cursor` | `{ data: KelompokGrup[], nextCursor }`, 10 Grup per halaman. `area` = nama kecamatan. Dengan lat,lng urut jarak; tanpa lokasi `jarakMeter: null`, urut waktu mulai. Privat: area + jarak kira-kira dari pusat kecamatan. Perlu login | P0 |
 | GET | `/api/notifications` | `cursor` | Notifikasi sendiri, terbaru dulu, 20 per halaman: `{ data: Notifikasi[], nextCursor }` | P1 |
 | GET | `/api/notifications/unread` | — | `{ jumlah }` notifikasi belum dibaca, untuk lonceng di header | P1 |
 | PATCH | `/api/notifications/read` | `ids[]` (1–100) | Tandai dibaca; id milik orang lain diabaikan. `{ diperbarui }` | P1 |

@@ -16,7 +16,7 @@ Topic.init(
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
     profile_id: { type: DataTypes.UUID, allowNull: false },
     nama: { type: DataTypes.STRING(40), allowNull: false },
-    warna: { type: DataTypes.STRING(7), allowNull: false, defaultValue: "#6DCCBD" },
+    warna: { type: DataTypes.STRING(7), allowNull: false, defaultValue: "#6139B4" },
     urutan: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
   },
   { sequelize, tableName: "topics", timestamps: false },

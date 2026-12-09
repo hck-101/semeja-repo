@@ -29,19 +29,18 @@ export async function pulangkanPeserta(peserta: MejaPeserta, jam: StatusJam, now
 // Hanya peserta yang sudah check-in, belum pulang, dan saat Meja berjalan
 export async function pulangDuluan(mejaId: string, userId: string): Promise<PulangRespons> {
   pastikanId(mejaId, "Meja tidak ditemukan");
-  const now = new Date();
   const sesi = await sequelize.transaction(async (transaction) => {
     // Kunci bersama: aksi jam Host menunggu, jadi detik Meja yang dipakai menghitung durasi tidak berubah di tengah jalan
     const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.SHARE });
     if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
     requireMejaTerbuka(meja);
     const peserta = await MejaPeserta.findOne({ where: { meja_id: mejaId, profile_id: userId }, transaction, lock: transaction.LOCK.UPDATE });
-    if (!peserta?.checkin_at) throw new HttpError("NOT_CHECKED_IN", "Kamu belum check-in di Meja ini");
-    if (peserta.pulang_at) throw new HttpError("NOT_CHECKED_IN", "Kamu sudah pulang dari Meja ini");
-    if (!SEDANG_JALAN.includes(meja.status)) throw new HttpError("INVALID_CLOCK_TRANSITION", "Pulang duluan hanya bisa saat Meja berjalan");
-    return pulangkanPeserta(peserta, keStatusJam(meja), now, transaction);
+    if (!peserta?.checkin_at) throw new HttpError("NOT_CHECKED_IN", "Anda belum mengonfirmasi kehadiran di Meja ini");
+    if (peserta.pulang_at) throw new HttpError("NOT_CHECKED_IN", "Anda telah mengakhiri kehadiran di Meja ini");
+    if (!SEDANG_JALAN.includes(meja.status)) throw new HttpError("INVALID_CLOCK_TRANSITION", "Kehadiran hanya dapat diakhiri saat Meja berlangsung");
+    return pulangkanPeserta(peserta, keStatusJam(meja), new Date(), transaction);
   });
-  await siarkanKeMeja(mejaId, { tipe: "pulang", profilId: userId, pulangAt: now.toISOString() });
+  await siarkanKeMeja(mejaId, { tipe: "pulang", profilId: userId, pulangAt: sesi.selesai_at!.toISOString() });
   return { durasiDetik: sesi.durasi_detik!, sesiId: sesi.id };
 }
 
@@ -54,9 +53,9 @@ export async function batalkanMeja(mejaId: string, userId: string, alasan: strin
   await sequelize.transaction(async (transaction) => {
     const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
-    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang bisa membatalkan Meja");
+    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang dapat membatalkan Meja");
     requireMejaTerbuka(meja);
-    if (meja.status !== "terjadwal") throw new HttpError("MEJA_NOT_EDITABLE", "Meja yang sudah dimulai tidak bisa dibatalkan, selesaikan Meja saja");
+    if (meja.status !== "terjadwal") throw new HttpError("MEJA_NOT_EDITABLE", "Meja yang sudah dimulai tidak dapat dibatalkan. Pilih Selesaikan Meja");
     await meja.update({ status: "dibatalkan", alasan_batal: alasanBatal }, { transaction });
     await kabariPembatalan(meja, alasanBatal, transaction);
   });
@@ -93,9 +92,9 @@ export async function keluarkanPeserta(mejaId: string, profilId: string, userId:
   await sequelize.transaction(async (transaction) => {
     const meja = await Meja.findByPk(mejaId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!meja) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
-    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang bisa mengeluarkan peserta");
+    if (meja.host_id !== userId) throw new HttpError("NOT_MEJA_HOST", "Hanya Host yang dapat mengeluarkan peserta");
     requireMejaTerbuka(meja);
-    if (profilId === userId) throw new HttpError("FORBIDDEN", "Host tidak bisa mengeluarkan dirinya sendiri");
+    if (profilId === userId) throw new HttpError("FORBIDDEN", "Host tidak dapat mengeluarkan dirinya sendiri");
     const keluar = await keluarkanDariMeja(meja, profilId, new Date(), transaction);
     if (!keluar) throw new HttpError("NOT_FOUND", "Peserta tidak ditemukan di Meja ini");
   });

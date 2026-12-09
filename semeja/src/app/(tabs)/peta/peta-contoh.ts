@@ -39,15 +39,15 @@ export function gambarPetaContoh(map: Leaflet.Map, L: typeof Leaflet) {
 
   const dekorasi = { pane: "peta-ilustrasi", interactive: false };
   for (const blok of ruangHijau) {
-    L.polygon(blok.map(koordinat), { ...dekorasi, color: "#4e7e73", weight: 1, fillColor: "#9cc896", fillOpacity: 0.68 }).addTo(map);
+    L.polygon(blok.map(koordinat), { ...dekorasi, className: "preview-map-block", weight: 1, fillOpacity: 0.68 }).addTo(map);
   }
   const aliran: Posisi[] = [[-32, 53], [-29, 31], [-18, 15], [-12, 1], [-16, -10], [-8, -22], [5, -31], [5, -54]];
-  L.polyline(aliran.map(koordinat), { ...dekorasi, color: "#385f77", opacity: 0.85, weight: 12 }).addTo(map);
-  L.polyline(aliran.map(koordinat), { ...dekorasi, color: "#a8cfcb", opacity: 0.8, weight: 6 }).addTo(map);
+  L.polyline(aliran.map(koordinat), { ...dekorasi, className: "preview-map-water-edge", opacity: 0.85, weight: 12 }).addTo(map);
+  L.polyline(aliran.map(koordinat), { ...dekorasi, className: "preview-map-water", opacity: 0.8, weight: 6 }).addTo(map);
   ruasJalan.forEach((ruas, index) => {
     const points = ruas.map(koordinat);
     const utama = index < 6;
-    L.polyline(points, { ...dekorasi, color: "#59867d", opacity: 0.9, weight: utama ? 10 : 5 }).addTo(map);
-    L.polyline(points, { ...dekorasi, color: utama ? "#f0deac" : "#d0dfb6", opacity: 0.95, weight: utama ? 6 : 2 }).addTo(map);
+    L.polyline(points, { ...dekorasi, className: "preview-map-road-edge", opacity: 0.9, weight: utama ? 10 : 5 }).addTo(map);
+    L.polyline(points, { ...dekorasi, className: utama ? "preview-map-main-road" : "preview-map-road", opacity: 0.95, weight: utama ? 6 : 2 }).addTo(map);
   });
 }

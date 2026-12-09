@@ -11,7 +11,7 @@ import { type BarisMeja, KOLOM_MEJA, kandidatPenemuan, keMejaRingkas, LOKASI_TER
  * ditebak dengan menggeser batas layar.
  */
 export async function ambilPeta(query: PetaQuery, userId: string): Promise<PetaRespons> {
-  const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat, query.area);
+  const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat, query.area, query.minatTeks);
   if (!kandidat) return { titik: [], area: [] };
 
   const bind = [...kandidat.bind, query.swLng, query.swLat, query.neLng, query.neLat];

@@ -21,10 +21,6 @@
   margin-left: 0;
 }
 
-.preview :global(.discover-map__interest-menu) {
-  width: min(14rem, calc(100vw - 5rem));
-}
-
 .toolbar,
 .layout,
 .side {
@@ -110,13 +106,13 @@
   inline-size: 0.65rem;
   block-size: 0.65rem;
   border: 1px solid var(--panel-text);
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--aksen-peta);
+  color: var(--warm-text);
 }
 
 .areaKey {
   border-radius: 50%;
-  background: var(--map-lavender);
+  background: var(--map-teal);
 }
 
 .locationList {

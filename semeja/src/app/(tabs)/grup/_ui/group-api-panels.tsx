@@ -155,32 +155,31 @@ export function AnggotaPanelApi({ grupId, isOwner, onBerubah }: { grupId: string
                       <p>@{profil.username} · {peran === "owner" ? "Owner" : "Anggota"}</p>
                     </div>
                   </div>
-                  <p>{bolehBukaMeja ? "Boleh buka Meja" : "Belum punya izin buka Meja"}</p>
-                  {/* Owner tidak bisa dilaporkan (ADR-0012) */}
-                  {peran !== "owner" && profil.id !== saya.id && (
-                    <LaporkanLive grupId={grupId} target={{ targetJenis: "user", targetId: profil.id, targetLabel: profil.nama }} />
-                  )}
-
-                  {/* Kontrol Owner untuk anggota lain: izin Host dan keluarkan */}
-                  {isOwner && peran !== "owner" && (
-                    hapusId === profil.id ? (
-                      <div className={styles.actions}>
-                        <button type="button" className={styles.danger} disabled={sibuk} onClick={() => keluarkan(item)}>
-                          {sibuk ? "Mengeluarkan…" : `Ya, keluarkan ${profil.nama}`}
-                        </button>
-                        <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => setHapusId(null)}>Batal</button>
-                      </div>
-                    ) : (
-                      <div className={styles.actions}>
-                        <button type="button" className={styles.secondary} aria-pressed={bolehBukaMeja} disabled={sibuk}
-                          aria-label={`Izin buka Meja untuk ${profil.nama}`} onClick={() => ubahIzin(item)}>
-                          {bolehBukaMeja ? "Cabut izin Host" : "Beri izin Host"}
-                        </button>
-                        <button type="button" className={styles.inline} disabled={sibuk}
-                          aria-label={`Keluarkan ${profil.nama}`} onClick={() => setHapusId(profil.id)}>Keluarkan</button>
-                      </div>
-                    )
-                  )}
+                  <p>{bolehBukaMeja ? "Dapat membuka Meja" : "Belum memiliki izin untuk membuka Meja"}</p>
+                  <div className={`${styles.actions} ${styles.memberActions}`} role="group" aria-label={`Tindakan untuk ${profil.nama}`}>
+                    {peran !== "owner" && profil.id !== saya.id && (
+                      <LaporkanLive grupId={grupId} target={{ targetJenis: "user", targetId: profil.id, targetLabel: profil.nama }} />
+                    )}
+                    {isOwner && peran !== "owner" && (
+                      hapusId === profil.id ? (
+                        <div className={`${styles.actions} ${styles.memberConfirmation}`}>
+                          <button type="button" className={styles.danger} disabled={sibuk} onClick={() => keluarkan(item)}>
+                            {sibuk ? "Mengeluarkan…" : `Ya, keluarkan ${profil.nama}`}
+                          </button>
+                          <button type="button" className={styles.secondary} disabled={sibuk} onClick={() => setHapusId(null)}>Batal</button>
+                        </div>
+                      ) : (
+                        <>
+                          <button type="button" className={styles.secondary} aria-pressed={bolehBukaMeja} disabled={sibuk}
+                            aria-label={`Izin buka Meja untuk ${profil.nama}`} onClick={() => ubahIzin(item)}>
+                            {bolehBukaMeja ? "Cabut izin Host" : "Beri izin Host"}
+                          </button>
+                          <button type="button" className={styles.danger} disabled={sibuk}
+                            aria-label={`Keluarkan ${profil.nama}`} onClick={() => setHapusId(profil.id)}>Keluarkan</button>
+                        </>
+                      )
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -241,7 +240,7 @@ export function RakPanelApi({ grupId, isOwner }: { grupId: string; isOwner: bool
       const file = values.get("file");
       const cek = file instanceof File ? MintaUploadBody.safeParse({ namaFile: file.name, mime: file.type, ukuran: file.size }) : null;
       if (!(file instanceof File) || !cek?.success) {
-        setError("Pilih file PDF, gambar, atau dokumen yang didukung, maksimal 10 MB.");
+        setError("Pilih berkas PDF, gambar, atau dokumen yang didukung, maksimal 10 MB.");
         return;
       }
       kirim = () => unggahFileRakGrup(grupId, judul, file, cek.data.mime, { token: accessToken });
@@ -289,7 +288,7 @@ export function RakPanelApi({ grupId, isOwner }: { grupId: string; isOwner: bool
           <button type="button" className={styles.secondary} aria-pressed={jenis === "link"} disabled={proses === "tambah"}
             onClick={() => { setJenis("link"); setError(""); }}>Tambah tautan</button>
           <button type="button" className={styles.secondary} aria-pressed={jenis === "file"} disabled={proses === "tambah"}
-            onClick={() => { setJenis("file"); setError(""); }}>Tambah file</button>
+            onClick={() => { setJenis("file"); setError(""); }}>Tambah berkas</button>
         </div>
 
         {/* Form materi baru */}
@@ -299,7 +298,7 @@ export function RakPanelApi({ grupId, isOwner }: { grupId: string; isOwner: bool
             {jenis === "link" ? (
               <label className={styles.field}>URL materi<input name="url" type="url" placeholder="https://…" required readOnly={proses === "tambah"} /></label>
             ) : (
-              <label className={styles.field}>File materi (maks. 10 MB)
+              <label className={styles.field}>Berkas materi (maksimal 10 MB)
                 <input name="file" type="file" accept={RAK_MIME_DIIZINKAN.join(",")} required />
               </label>
             )}
@@ -398,7 +397,7 @@ export function PermintaanPanelApi({ grupId, onBerubah }: { grupId: string; onBe
 
   return (
     <section className="retro-panel" aria-labelledby="grup-permintaan-title">
-      <h2 id="grup-permintaan-title" className="panel-title">Permintaan gabung</h2>
+      <h2 id="grup-permintaan-title" className="panel-title">Permintaan bergabung</h2>
       <div className={styles.panelBody}>
         {error && <p role="alert" className={styles.error}>{error}</p>}
         {!hasil && <p role="status">Memuat permintaan…</p>}
@@ -408,7 +407,7 @@ export function PermintaanPanelApi({ grupId, onBerubah }: { grupId: string; onBe
             <button type="button" className={styles.secondary} onClick={() => { setHasil(undefined); setUlangan(n => n + 1); }}>Coba lagi</button>
           </div>
         )}
-        {hasil && "data" in hasil && !hasil.data.length && <p>Belum ada permintaan gabung.</p>}
+        {hasil && "data" in hasil && !hasil.data.length && <p>Belum ada permintaan bergabung.</p>}
 
         {/* Kartu per permintaan */}
         {hasil && "data" in hasil && hasil.data.map(item => (
@@ -464,7 +463,7 @@ export function LeaderboardPanelApi({ grupId }: { grupId: string }) {
       <h2 id="grup-peringkat-api-title" className="panel-title">Leaderboard</h2>
       <div className={styles.panelBody}>
         {/* Pilihan periode */}
-        <div className={styles.segmented} role="group" aria-label="Periode leaderboard">
+        <div className={styles.segmented} role="group" aria-label="Periode peringkat Grup">
           <button type="button" aria-pressed={range === "week"} onClick={() => setRange("week")}>Minggu ini</button>
           <button type="button" aria-pressed={range === "all"} onClick={() => setRange("all")}>Sepanjang waktu</button>
         </div>
@@ -474,7 +473,7 @@ export function LeaderboardPanelApi({ grupId }: { grupId: string }) {
         </p>
 
         {/* Isi: memuat, gagal, kosong, atau daftar peringkat */}
-        {!muat && <p role="status">Memuat leaderboard…</p>}
+        {!muat && <p role="status">Memuat peringkat Grup…</p>}
         {muat && "gagal" in muat && (
           <>
             <p className={styles.error} role="alert">{muat.gagal}</p>
@@ -490,7 +489,7 @@ export function LeaderboardPanelApi({ grupId }: { grupId: string }) {
             {muat.data.baris.map(item => (
               <li key={item.profil.id} className={`${styles.rankRow} ${item.isSaya ? styles.rankMine : ""}`}>
                 <strong className={styles.rankNumber}>{item.peringkat}.</strong>
-                <span>{item.profil.nama}{item.isSaya && " (kamu)"}</span>
+                <span>{item.profil.nama}{item.isSaya && " (Anda)"}</span>
                 <span>{formatDurasi(item.detik)} · {item.jumlahMeja} Meja</span>
               </li>
             ))}

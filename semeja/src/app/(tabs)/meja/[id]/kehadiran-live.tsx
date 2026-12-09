@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import jsQR from "jsqr";
 import Image from "next/image";
 import QRCode from "qrcode";
@@ -48,14 +49,14 @@ export function QrHostLive({ mejaId, topik, jumlahHadir, accessToken, onBack }: 
 
   return (
     <div className={styles.page}>
-      <button className={styles.back} type="button" onClick={onBack}>← Kembali ke Meja</button>
-      <h1 className="page-title" ref={judul} tabIndex={-1}>QR check-in</h1>
+      <TombolNavigasi onClick={onBack}>Kembali ke Meja</TombolNavigasi>
+      <h1 className="page-title" ref={judul} tabIndex={-1}>Kode QR kehadiran</h1>
       <p className={styles.hostContext}>{topik} · Tampilan Host / co-host</p>
       <section className={`retro-panel ${styles.hostPanel}`} aria-labelledby="judul-qr-host">
         <h2 id="judul-qr-host" className="panel-title">QR kedatangan</h2>
         <div className={styles.body}>
           {gambar ? (
-            <Image src={gambar} width={330} height={330} className={styles.qr} unoptimized alt="Kode QR check-in Meja" />
+            <Image src={gambar} width={330} height={330} className={styles.qr} unoptimized alt="Kode QR kehadiran Meja" />
           ) : !gagal && <p role="status">Menyiapkan QR…</p>}
           {gagal && (
             <>
@@ -63,9 +64,9 @@ export function QrHostLive({ mejaId, topik, jumlahHadir, accessToken, onBack }: 
               <button type="button" className={styles.secondary} onClick={() => setUlangan((n) => n + 1)}>Coba lagi</button>
             </>
           )}
-          <p>Tampilkan kode ini saat peserta tiba di lokasi Meja. Kode berganti otomatis tiap menit.</p>
-          <p><strong>{hadir} orang check-in</strong></p>
-          {terakhir && <p className={styles.feedback} role="status">{terakhir} baru saja check-in.</p>}
+          <p>Tampilkan kode ini saat peserta tiba di lokasi Meja. Kode diperbarui secara otomatis setiap menit.</p>
+          <p><strong>{hadir} peserta sudah mengonfirmasi kehadiran</strong></p>
+          {terakhir && <p className={styles.feedback} role="status">{terakhir} baru saja mengonfirmasi kehadiran.</p>}
         </div>
       </section>
     </div>
@@ -127,7 +128,7 @@ export function ScannerQrLive({ mejaId, topik, accessToken, onBack, onBerhasil }
     };
 
     if (!navigator.mediaDevices?.getUserMedia) {
-      queueMicrotask(() => setKameraGagal("Kamera tidak tersedia di browser ini."));
+      queueMicrotask(() => setKameraGagal("Kamera tidak tersedia di peramban ini."));
       return;
     }
     navigator.mediaDevices
@@ -141,8 +142,8 @@ export function ScannerQrLive({ mejaId, topik, accessToken, onBack, onBerhasil }
       .catch((e: unknown) => {
         if (!aktif) return;
         setKameraGagal(e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Izin kamera ditolak. Izinkan kamera di pengaturan browser lalu coba lagi."
-          : "Kamera tidak bisa dibuka di perangkat ini.");
+          ? "Izin kamera ditolak. Izinkan kamera di pengaturan peramban lalu coba lagi."
+          : "Kamera tidak dapat dibuka di perangkat ini.");
       });
 
     return () => {
@@ -160,15 +161,15 @@ export function ScannerQrLive({ mejaId, topik, accessToken, onBack, onBerhasil }
   const gagal = typeof tahap === "object" ? tahap.gagal : null;
   return (
     <div className={styles.page}>
-      <button className={styles.back} type="button" onClick={onBack}>← Kembali ke detail</button>
+      <TombolNavigasi onClick={onBack}>Kembali ke detail</TombolNavigasi>
       <section className="retro-panel" aria-labelledby="judul-scan">
-        <h1 id="judul-scan" ref={judul} tabIndex={-1} className="panel-title">Check-in QR</h1>
+        <h1 id="judul-scan" ref={judul} tabIndex={-1} className="panel-title">Konfirmasi kehadiran</h1>
         <div className={styles.body}>
           <div className={styles.copy}>
             <p className={styles.topic}>{topik}</p>
-            <h2>{gagal ? "QR belum terbaca" : tahap === "mengirim" ? "Mencatat kehadiran…" : "Scan QR dari Host"}</h2>
+            <h2>{gagal ? "QR belum terbaca" : tahap === "mengirim" ? "Mencatat kehadiran…" : "Pindai kode QR dari Host"}</h2>
             <p role={gagal || kameraGagal ? "alert" : undefined}>
-              {gagal ?? kameraGagal ?? "Arahkan kamera ke kode QR yang ditampilkan Host saat kamu tiba."}
+              {gagal ?? kameraGagal ?? "Arahkan kamera ke kode QR yang ditampilkan Host saat Anda tiba."}
             </p>
           </div>
           <div className={`${styles.viewfinder} ${kamera.layar}`} data-gagal={Boolean(gagal || kameraGagal)}>

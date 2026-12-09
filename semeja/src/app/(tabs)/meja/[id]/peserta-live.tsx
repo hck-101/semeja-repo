@@ -34,8 +34,8 @@ export function PesertaLive({ meja, onKeluarkan }: Props) {
             {meja.peserta.map(({ profil, checkinAt, pulangAt }) => (
               <li key={profil.id}>
                 <div>
-                  <strong>{profil.nama}</strong>
-                  <small>@{profil.username} · {pulangAt ? "Sudah pulang" : checkinAt ? `Hadir ${jam.format(new Date(checkinAt))} WIB` : "Gabung"}</small>
+                  <strong>{profil.nama}{profil.id === meja.host.id ? " · Host" : profil.id === meja.cohost?.id ? " · co-host" : ""}</strong>
+                  <small>@{profil.username} · {pulangAt ? "Sudah pulang" : checkinAt ? `Hadir ${jam.format(new Date(checkinAt))} WIB` : "Bergabung"}</small>
                 </div>
                 {bolehKeluarkan && profil.id !== meja.host.id && (pilih === profil.id ? (
                   <div className={styles.actions}>

@@ -87,7 +87,7 @@ fieldset.daftar {
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 700;
-  box-shadow: 2px 2px 0 var(--border);
+  box-shadow: 2px 2px 0 var(--shadow);
   cursor: pointer;
   transition: background-color 150ms ease-out, transform 150ms ease-out;
 }

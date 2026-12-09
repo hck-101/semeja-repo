@@ -1,5 +1,6 @@
 "use client";
 
+import { TombolNavigasi } from "@/components/navigasi/TombolNavigasi";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -98,14 +99,17 @@ export function MejaLive({ id }: { id: string }) {
   useEffect(() => dengarMeja(id, {
     jam: (e) => terimaJamRef.current(e),
     segmen: (e) => setMuat((m) => (m && "meja" in m ? { meja: denganSegmen(m.meja, e.segmen) } : m)),
-    checkin: (e) => setMuat((m) => (m && "meja" in m ? { meja: { ...m.meja, jumlahHadir: e.jumlahHadir } } : m)),
+    checkin: (e) => {
+      setMuat((m) => (m && "meja" in m ? { meja: { ...m.meja, jumlahHadir: e.jumlahHadir } } : m));
+      setUlangan((n) => n + 1);
+    },
     pulang: () => setUlangan((n) => n + 1),
     // Yang dikeluarkan kembali ke detail dengan pesan; yang lain cukup memuat ulang daftar peserta
     dikeluarkan: (e) => {
       if (e.profilId === profil.id) {
         setLayar("detail");
         setLayarKonten(null);
-        setAksi({ mengirim: false, gagal: null, pesan: "Kamu dikeluarkan dari Meja ini oleh Host." });
+        setAksi({ mengirim: false, gagal: null, pesan: "Anda dikeluarkan dari Meja ini oleh Host." });
       }
       setUlangan((n) => n + 1);
     },
@@ -145,7 +149,7 @@ export function MejaLive({ id }: { id: string }) {
     setAksi({ mengirim: true, gagal: null, pesan: null });
     try {
       terima(await requestMeja(`/api/meja/${id}/join`, MejaDetail, { token: accessToken, method }));
-      setAksi({ mengirim: false, gagal: null, pesan: method === "POST" ? "Kamu sudah gabung Meja ini." : "Gabung Meja dibatalkan." });
+      setAksi({ mengirim: false, gagal: null, pesan: method === "POST" ? "Anda sudah bergabung dengan Meja ini." : "Keikutsertaan di Meja dibatalkan." });
     } catch (e) {
       setAksi({ mengirim: false, gagal: pesanGagal(e), pesan: null });
     }
@@ -171,10 +175,10 @@ export function MejaLive({ id }: { id: string }) {
   if ("gagal" in muat) {
     return (
       <div className={styles.page}>
-        <h1 className="page-title">{muat.tidakAda ? "Meja tidak ditemukan" : "Meja belum bisa dimuat"}</h1>
+        <h1 className="page-title">{muat.tidakAda ? "Meja tidak ditemukan" : "Meja belum dapat dimuat"}</h1>
         {!muat.tidakAda && <p role="alert">{muat.gagal}</p>}
         {!muat.tidakAda && <button type="button" className={styles.secondary} onClick={() => { setMuat(null); setUlangan((n) => n + 1); }}>Coba lagi</button>}
-        <Link className={styles.back} href="/peta">← Kembali ke Peta</Link>
+        <TombolNavigasi href="/peta">Kembali ke Peta</TombolNavigasi>
       </div>
     );
   }
@@ -198,7 +202,7 @@ export function MejaLive({ id }: { id: string }) {
       }
       if (aktivitas === "flashcard" || aktivitas === "quiz") {
         return <EditorFlashcardQuizLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
-          onBack={kembali} onSimpan={tersimpan(aktivitas === "quiz" ? "Soal Quiz disimpan." : "Kartu Flashcard disimpan.")} />;
+          onBack={kembali} onSimpan={tersimpan(aktivitas === "quiz" ? "Soal Kuis disimpan." : "Kartu Flashcard disimpan.")} />;
       }
       return <EditorPresentasiLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
         onBack={kembali} onSimpan={tersimpan("Slide Presentasi disimpan.")} />;
@@ -224,7 +228,12 @@ export function MejaLive({ id }: { id: string }) {
       onPenampil={(segmenId) => setLayarKonten({ segmenId, mode: "penampil" })}
       onJam={(hasil) => {
         terimaJam(hasil);
+        if (meja.status === "terjadwal" && hasil.jam.status !== "terjadwal") setUlangan((n) => n + 1);
         if (hasil.jam.status === "selesai") router.push(`/meja/${id}/review`);
+      }}
+      onCheckin={({ saya }) => {
+        perbarui((m) => ({ ...m, saya }));
+        setUlangan((n) => n + 1);
       }}
       onSegmen={(segmen) => perbarui((m) => denganSegmen(m, segmen))}
       onPulang={(hasil) => {
@@ -278,7 +287,7 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href="/peta">← Kembali ke Peta</Link>
+      <TombolNavigasi href="/peta">Kembali ke Peta</TombolNavigasi>
       <header className={styles.hero}>
         <p className={styles.eyebrow}>{meja.grup.nama}</p>
         <h1 className="page-title">{meja.topik}</h1>
@@ -339,7 +348,7 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                           </button>
                       )}
                     </div>
-                    <span>{segmen.durasiRencanaMenit} mnt</span>
+                    <span>{segmen.durasiRencanaMenit} menit</span>
                   </li>
                 ))}
               </ol>
@@ -370,17 +379,19 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
               {berakhir ? (
                 <>
                   <p className={styles.feedback}>{meja.status === "dibatalkan" ? "Meja ini dibatalkan." : "Sesi Meja sudah selesai."}</p>
-                  {meja.status === "dibatalkan" && <p>{meja.alasanBatal ? `Alasan: ${meja.alasanBatal}` : "Dibatalkan tanpa alasan atau otomatis karena tidak ada check-in."}</p>}
-                  {meja.saya.durasiDetik !== null && <p>Kamu belajar {formatDurasi(meja.saya.durasiDetik)} di Meja ini.</p>}
+                  {meja.status === "dibatalkan" && <p>{meja.alasanBatal ? `Alasan: ${meja.alasanBatal}` : "Dibatalkan tanpa alasan atau otomatis karena kehadiran peserta belum dikonfirmasi."}</p>}
+                  {meja.saya.durasiDetik !== null && <p>Anda belajar {formatDurasi(meja.saya.durasiDetik)} di Meja ini.</p>}
                   {(kelola || meja.saya.sudahGabung) && <Link className={styles.primary} href={`/meja/${meja.id}/review`}>Lihat Review Meja</Link>}
                 </>
               ) : dibekukan ? (
                 <p className={styles.feedback} role="status">
-                  Kamu dibekukan di Grup ini sampai {formatTanggalMeja.format(new Date(dibekukan))} · {jam.format(new Date(dibekukan))} WIB. Gabung dan check-in tersedia setelah pembekuan berakhir.
+                  Anda dibekukan di Grup ini sampai {formatTanggalMeja.format(new Date(dibekukan))} · {jam.format(new Date(dibekukan))} WIB. Anda dapat bergabung dan mengonfirmasi kehadiran setelah pembekuan berakhir.
                 </p>
               ) : kelola ? (
                 <>
-                  <p className={styles.feedback}>Kamu adalah {meja.saya.isHost ? "Host" : "co-host"} Meja ini.</p>
+                  <p className={styles.feedback}>Anda adalah {meja.saya.isHost ? "Host" : "co-host"} Meja ini.</p>
+                  {meja.saya.checkinAt && !meja.saya.pulangAt && <p>Kehadiran Anda tercatat sebagai peserta.</p>}
+                  {meja.saya.durasiDetik !== null && <p>Waktu belajar Anda {formatDurasi(meja.saya.durasiDetik)} tersimpan di statistik.</p>}
                   {disimpan && <p className={styles.feedback} role="status">Perubahan Meja disimpan.</p>}
                   {meja.status === "terjadwal" && lokasi && <button type="button" className={styles.secondary} onClick={onEdit}>Edit Meja</button>}
                   <button type="button" className={styles.primary} onClick={() => onLayar("rundown")}>Buka rundown Host</button>
@@ -390,8 +401,8 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                 <>
                   <p className={styles.feedback} role="status">
                     {meja.saya.pulangAt
-                      ? `Kamu sudah pulang duluan. Waktu belajarmu ${formatDurasi(meja.saya.durasiDetik ?? 0)} tersimpan di statistik.`
-                      : <><strong>Check-in berhasil.</strong> Kehadiranmu tercatat di Meja ini.</>}
+                      ? `Anda telah mengakhiri kehadiran. Waktu belajar Anda ${formatDurasi(meja.saya.durasiDetik ?? 0)} tersimpan di statistik.`
+                      : <><strong>Kehadiran berhasil dikonfirmasi.</strong> Kehadiran Anda tercatat di Meja ini.</>}
                   </p>
                   {!meja.saya.pulangAt && (sedangJalan
                     ? <button type="button" className={styles.primary} onClick={() => onLayar("rundown")}>Masuk Meja Berlangsung</button>
@@ -400,34 +411,34 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
               ) : meja.saya.sudahGabung ? (
                 <>
                   <p className={styles.feedback} role="status">
-                    <strong>{aksi.pesan ?? "Kamu sudah gabung."}</strong> {bolehCheckin ? "Scan QR dari Host saat tiba." : "Check-in tersedia pada hari Meja."}
+                    <strong>{aksi.pesan ?? "Anda sudah bergabung."}</strong> {bolehCheckin ? "Pindai kode QR dari Host saat tiba." : "Konfirmasi kehadiran tersedia pada hari pelaksanaan Meja."}
                   </p>
                   {aksi.gagal && <p role="alert">{aksi.gagal}</p>}
                   <div className={styles.actions}>
-                    {bolehCheckin && <button type="button" className={styles.primary} disabled={aksi.mengirim} onClick={() => onLayar("scan")}>Check-in QR</button>}
+                    {bolehCheckin && <button type="button" className={styles.primary} disabled={aksi.mengirim} onClick={() => onLayar("scan")}>Konfirmasi kehadiran</button>}
                     <button type="button" className={styles.secondary} disabled={aksi.mengirim} onClick={onBatalGabung}>
-                      {aksi.mengirim ? "Memproses…" : "Batal gabung"}
+                      {aksi.mengirim ? "Memproses…" : "Batalkan keikutsertaan"}
                     </button>
                   </div>
                 </>
               ) : lokasi ? (
                 <>
                   {aksi.pesan && <p className={styles.feedback} role="status">{aksi.pesan}</p>}
-                  <p>{meja.keanggotaan.isAnggota ? "Gabung untuk ikut sesi dan check-in saat tiba." : "Gabung Meja ini sekaligus menjadi anggota Grup publiknya."}</p>
+                  <p>{meja.keanggotaan.isAnggota ? "Bergabunglah untuk mengikuti sesi dan mengonfirmasi kehadiran saat tiba." : "Bergabung dengan Meja ini juga mendaftarkan Anda sebagai anggota Grup publik tersebut."}</p>
                   {aksi.gagal && <p role="alert">{aksi.gagal}</p>}
                   <button type="button" className={styles.primary} disabled={aksi.mengirim} onClick={onGabung}>
-                    {aksi.mengirim ? "Memproses…" : "Gabung Meja"}
+                    {aksi.mengirim ? "Memproses…" : "Bergabung dengan Meja"}
                   </button>
                 </>
               ) : (
                 <>
                   {/* Non-anggota Grup privat: minta gabung lewat halaman Grup (user-flow: Meja → minta gabung Grup → disetujui Owner) */}
                   {meja.keanggotaan.permintaanPending ? (
-                    <p className={styles.feedback} role="status">Permintaan gabung ke {meja.grup.nama} masih menunggu Owner. Setelah disetujui, kamu bisa Gabung Meja ini.</p>
+                    <p className={styles.feedback} role="status">Permintaan bergabung ke {meja.grup.nama} masih menunggu persetujuan pemilik Grup. Setelah disetujui, Anda dapat bergabung dengan Meja ini.</p>
                   ) : (
                     <>
-                      <p>Meja ini milik Grup privat {meja.grup.nama}. Minta gabung ke Grup dulu; setelah Owner menyetujui, kamu bisa Gabung Meja ini.</p>
-                      <Link className={styles.primary} href={`/grup?grup=${meja.grup.id}`}>Minta gabung Grup</Link>
+                      <p>Meja ini milik Grup privat {meja.grup.nama}. Ajukan permintaan bergabung dengan Grup. Setelah disetujui, Anda dapat bergabung dengan Meja ini.</p>
+                      <Link className={styles.primary} href={`/grup?grup=${meja.grup.id}`}>Ajukan permintaan bergabung</Link>
                     </>
                   )}
                 </>
@@ -479,7 +490,7 @@ function StatusKonten({ meja, segmen, waktu, onKonten }: {
         {terkunci ? "Terkunci" : siap ? "Konten siap" : "Belum ada konten"}
       </strong>
       {siap ? <small>{segmen.jumlahKonten} {namaItemChallenge[segmen.aktivitas as keyof typeof namaItemChallenge]}</small>
-        : <small>Segmen bisa berjalan sebagai timer biasa.</small>}
+        : <small>Segmen tetap dapat berjalan dengan pengatur waktu.</small>}
       {label && (siap || !terkunci) && (
         <button type="button" className={styles.secondary} onClick={() => onKonten({ segmenId: segmen.id, mode: "editor" })}>
           {terkunci ? `Lihat ${label}` : siap ? `Edit ${label}` : `Siapkan ${label}`}

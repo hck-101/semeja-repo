@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import type { useDaftarMinat } from "@/lib/akun-client";
 import { DiscoverHeader } from "./DiscoverHeader";
 import { DiscoverMapSelectionSheet, type Selection } from "./DiscoverMapSelectionSheet";
 import { PenemuanToolbar } from "./PenemuanToolbar";
@@ -25,12 +24,11 @@ type KunciPilihan = { jenis: "tempat"; id: string } | { jenis: "area"; kecamatan
 type Props = {
   accessToken: string;
   filter: FilterPenemuan;
-  minat: ReturnType<typeof useDaftarMinat>;
   onViewChange: (view: "peta" | "daftar") => void;
 };
 
-export function PetaMeja({ accessToken, filter, minat, onViewChange }: Props) {
-  const peta = usePetaMeja(accessToken, filter.waktu, filter.minat, filter.area);
+export function PetaMeja({ accessToken, filter, onViewChange }: Props) {
+  const peta = usePetaMeja(accessToken, filter.waktu, filter.minatTeks, filter.area);
   const [kunci, setKunci] = useState<KunciPilihan | null>(null);
 
   // Pilihan diturunkan dari data terbaru: kalau Meja-nya hilang setelah peta digeser, panelnya ikut tertutup.
@@ -61,7 +59,7 @@ export function PetaMeja({ accessToken, filter, minat, onViewChange }: Props) {
   return (
     <div className="discover-map-shell">
       <DiscoverHeader fetchState={peta.status} totalMeja={peta.totalMeja} view="peta" onViewChange={onViewChange} />
-      <PenemuanToolbar filter={filter} minat={minat} />
+      <PenemuanToolbar filter={filter} />
 
       <div className="discover-map__stage">
         <PetaKanvas

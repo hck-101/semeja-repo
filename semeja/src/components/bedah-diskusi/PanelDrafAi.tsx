@@ -34,7 +34,7 @@ export function PanelDrafAi({ topik, aksi, ai }: Props) {
         </div>
         {ai.sibuk && <p role="status">Membuat draf… biasanya 10–30 detik.</p>}
         {ai.error && <p className={styles.error} role="alert">{ai.error}</p>}
-        <p className={styles.catatanAi}>Draf AI belum tersimpan. Periksa dan edit dulu, lalu tekan Simpan.</p>
+        <p className={styles.catatanAi}>Draf AI belum tersimpan. Periksa dan sunting terlebih dahulu, lalu tekan Simpan.</p>
       </div>
     </section>
   );

@@ -8,6 +8,7 @@ import { RentangWaktu } from "./enums";
 
 /** Batas jumlah minat dalam satu permintaan, supaya query filter tidak tumbuh tanpa batas. */
 export const MAKS_MINAT_FILTER = 20;
+export const MAKS_PANJANG_MINAT_TEKS = 120;
 
 /** "id1,id2" → ["id1","id2"], tanpa duplikat */
 const DaftarId = z
@@ -21,6 +22,9 @@ const DaftarId = z
 const Lintang = z.coerce.number().finite().min(-90).max(90);
 const Bujur = z.coerce.number().finite().min(-180).max(180);
 const Kecamatan = z.string().trim().min(1).max(80).optional();
+const MinatTeks = z.string().trim().min(1).max(MAKS_PANJANG_MINAT_TEKS)
+  .refine((nilai) => !nilai.includes("\0"), "Kata kunci minat tidak valid")
+  .optional();
 
 /** GET /api/discover/map */
 export const PetaQuery = z
@@ -32,6 +36,7 @@ export const PetaQuery = z
     area: Kecamatan,
     waktu: RentangWaktu.default("hari_ini"),
     minat: DaftarId,
+    minatTeks: MinatTeks,
   })
   .refine((q) => q.swLat < q.neLat, { message: "Batas selatan harus di bawah batas utara", path: ["neLat"] })
   .refine((q) => q.swLng < q.neLng, { message: "Batas barat harus di sebelah kiri batas timur", path: ["neLng"] });
@@ -71,6 +76,7 @@ export const DaftarQuery = z
     lng: Bujur.optional(),
     waktu: RentangWaktu.default("hari_ini"),
     minat: DaftarId,
+    minatTeks: MinatTeks,
     cursor: z.string().max(200).optional(),
   })
   .refine((q) => q.area !== undefined || (q.lat !== undefined && q.lng !== undefined), {

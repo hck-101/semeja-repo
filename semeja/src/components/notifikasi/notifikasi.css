@@ -30,7 +30,7 @@
   gap: 0.75rem;
   padding: 0.75rem;
   border: 2px solid var(--border);
-  box-shadow: 4px 4px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
   background: var(--panel);
   color: var(--panel-text);
   text-decoration: none;
@@ -43,7 +43,7 @@
 
 .notifikasi-item:hover {
   transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--border);
+  box-shadow: 5px 5px 0 var(--shadow);
 }
 
 .notifikasi-item:focus-visible {
@@ -64,7 +64,7 @@
   color: var(--panel-text);
 }
 .notifikasi-item__ikon--oranye { background: var(--warning-bg);
-  color: var(--panel-text);
+  color: var(--warning-text);
 }
 .notifikasi-item__ikon--ungu { background: var(--panel-alt);
   color: var(--panel-text);
@@ -128,7 +128,7 @@
   margin: 0;
   padding: 1rem;
   border: 2px solid var(--border);
-  box-shadow: 4px 4px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
   background: var(--panel);
   color: var(--panel-text);
   font-size: 0.875rem;
@@ -208,10 +208,10 @@
   inset-inline-end: -0.5rem;
   min-inline-size: 1.25rem;
   padding: 0.125rem 0.25rem;
-  border: 2px solid var(--panel-text);
+  border: 2px solid var(--border);
   border-radius: 6px;
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--warm);
+  color: var(--warm-text);
   font-size: 0.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

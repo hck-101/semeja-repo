@@ -17,7 +17,7 @@ export function RekomendasiMeja({ keadaan, onRetry }: { keadaan: StatusRekomenda
   return (
     <section className="discover-map__group-section discover-map__recommendation" aria-labelledby={ID_JUDUL}>
       <div className="discover-map__group-heading discover-map__recommendation-heading">
-        <h2 id={ID_JUDUL}>Sesuai minatmu</h2>
+        <h2 id={ID_JUDUL}>Sesuai minat Anda</h2>
       </div>
       <IsiRekomendasi keadaan={keadaan} onRetry={onRetry} />
     </section>
@@ -45,7 +45,7 @@ function IsiRekomendasi({ keadaan, onRetry }: { keadaan: Exclude<StatusRekomenda
   if (!keadaan.data.adaMinat) {
     return (
       <div className="discover-map__recommendation-body discover-map__recommendation-note">
-        <p>Pilih minat belajar di profilmu supaya Meja yang cocok muncul di sini.</p>
+        <p>Pilih minat belajar di profil Anda agar rekomendasi Meja muncul di sini.</p>
         <Link href="/profil" className="discover-map__session-link">Pilih minat</Link>
       </div>
     );

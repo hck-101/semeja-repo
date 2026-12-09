@@ -27,7 +27,7 @@ export function DiscoverListView({
   if (fetchState === "idle" && !hasSearchArea) {
     return (
       <div className="discover-map__list-notice">
-        <p className="discover-map__notice-title">Cari Meja di sekitarmu</p>
+        <p className="discover-map__notice-title">Cari Meja di sekitar Anda</p>
         <p>Masukkan kecamatan atau aktifkan lokasi perangkat untuk mengurutkan dari yang terdekat.</p>
       </div>
     );

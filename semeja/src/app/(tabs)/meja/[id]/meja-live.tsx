@@ -205,7 +205,7 @@ export function MejaLive({ id }: { id: string }) {
           onBack={kembali} onSimpan={tersimpan(aktivitas === "quiz" ? "Soal Kuis disimpan." : "Flashcard disimpan.")} />;
       }
       return <EditorPresentasiLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken}
-        onBack={kembali} onSimpan={tersimpan("Salindia Presentasi disimpan.")} />;
+        onBack={kembali} onSimpan={tersimpan("Slide presentasi disimpan.")} />;
     }
     if (segmen?.aktivitas === "flashcard") return <FlashcardLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;
     if (segmen?.aktivitas === "quiz") return <QuizLive key={segmen.id} meja={meja} segmen={segmen} accessToken={accessToken} onBack={kembali} />;

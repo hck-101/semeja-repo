@@ -124,7 +124,8 @@ const TopikAi = z.string().trim().min(3).max(200);
 export const GenerateKontenBody = z.discriminatedUnion("aktivitas", [
   z.object({ aktivitas: z.literal("flashcard"), topik: TopikAi, jumlah: z.number().int().min(3).max(20).default(8) }),
   z.object({ aktivitas: z.literal("quiz"), topik: TopikAi, jumlah: z.number().int().min(3).max(15).default(5) }),
-  z.object({ aktivitas: z.literal("presentasi"), topik: TopikAi, jumlahSlide: z.number().int().min(1).max(10).default(4) }),
+  // Presentasi memakai topik Meja tersimpan. Topik dari klien lama tetap diterima.
+  z.object({ aktivitas: z.literal("presentasi"), topik: TopikAi.optional(), jumlahSlide: z.number().int().min(1).max(10).default(4) }),
   z.object({
     aktivitas: z.literal("bedah_soal"),
     cara: z.discriminatedUnion("mode", [

@@ -451,9 +451,11 @@ Satu bentuk untuk kelima Challenge: `SimpanKontenBody` dan `KontenSegmen`, dibed
 
 Saat membuat draf Flashcard, Quiz, dan Bedah Soal dari topik, server mengambil topik Meja dan fokus segmen yang tersimpan. Draf ditulis dalam bahasa Indonesia. Mode jawab Bedah Soal tetap memakai soal yang ditulis Host.
 
+Saat membuat draf Presentasi, server memakai mata pelajaran dan topik Meja yang tersimpan. Judul, poin, dan catatan pembicara mengikuti bahasa topik Meja. Bahasa mata pelajaran menjadi acuan jika topik ambigu, lalu bahasa Indonesia menjadi pilihan jika keduanya ambigu. Kolom `topik` tetap diterima pada permintaan Presentasi untuk kompatibilitas.
+
 ```jsonc
 // POST /api/segmen/sg-6.../konten/generate   (P1) → DRAF, belum disimpan
-{ "aktivitas": "presentasi", "topik": "Cara menjawab pertanyaan 'Tell me about yourself'", "jumlahSlide": 4 }
+{ "aktivitas": "presentasi", "jumlahSlide": 4 }
 { "data": { "draf": { "aktivitas": "presentasi", "sumber": "ai", "slide": [
   { "judul": "Struktur jawaban", "poin": ["Present: peran sekarang", "Past: pengalaman relevan", "Future: kenapa posisi ini"], "catatanPembicara": null }
 ] } } }

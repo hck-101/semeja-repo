@@ -9,8 +9,11 @@ import { mintaTerstruktur } from "@/lib/ai";
 const ATURAN = "Isi harus benar secara fakta, ringkas, dan cocok untuk belajar bersama. Jawab HANYA dengan JSON sesuai format.";
 const BAHASA_INDONESIA = "Tulis semua istilah penjelas, pertanyaan, pilihan jawaban, jawaban, dan pembahasan dalam bahasa Indonesia meskipun judulnya berbahasa asing. Nama diri, istilah ilmiah, dan kutipan dari soal Host boleh tetap dalam bentuk aslinya.";
 const BAHASA_TOPIK = "Gunakan bahasa yang sama dengan topik (topik berbahasa Inggris → isi berbahasa Inggris).";
+const BAHASA_PRESENTASI = `Select the output language from the full text of "Topik Meja". Use the language of "Mata pelajaran Meja" when the topic is ambiguous, such as a short acronym or a standalone technical term. Use Indonesian when both values are ambiguous.
+An Indonesian topic requires Indonesian text in every slide. An English topic requires English text in every slide. Follow the same rule for any other language. Use the selected language for all titles, bullets, and speaker notes. Keep proper names, quotations, and technical terms where appropriate.
+Before returning the JSON, check each slide and translate any explanatory text into the selected language. Keep the JSON keys as specified.`;
 
-type KonteksTopik = { topikMeja: string; topikSegmen: string | null };
+type KonteksTopik = { mapelMeja: string; topikMeja: string; topikSegmen: string | null };
 
 function batasTopik({ topikMeja, topikSegmen }: KonteksTopik) {
   return `Topik utama Meja: ${JSON.stringify(topikMeja)}
@@ -31,9 +34,14 @@ ${batasTopik(konteks)}
 Format: {"soal":[{"pertanyaan":"...","pilihan":["...","...","...","..."],"jawabanBenar":0,"pembahasan":"alasan singkat jawaban benar"}]}
 Setiap soal punya 2–4 pilihan. jawabanBenar = indeks pilihan yang benar, mulai dari 0. Sebar posisi jawaban benar.`;
     case "presentasi":
-      return `Buat ${body.jumlahSlide} slide presentasi singkat tentang "${body.topik}".
-Format: {"slide":[{"judul":"...","poin":["..."],"catatanPembicara":"saran yang diucapkan penyaji, atau null"}]}
-Setiap slide punya 1–6 poin pendek.`;
+      return `${BAHASA_PRESENTASI}
+
+Create ${body.jumlahSlide} concise presentation slides based on these study session details.
+Mata pelajaran Meja: ${JSON.stringify(konteks.mapelMeja)}
+Topik Meja: ${JSON.stringify(konteks.topikMeja)}
+Use the subject to establish context and cover the saved topic directly on every slide. Include 1–6 short bullets per slide. Write factually correct material suitable for a group study session.
+Return only JSON with this structure: {"slide":[{"judul":"...","poin":["..."],"catatanPembicara":null}]}
+The catatanPembicara value may be a short speaker note or null.`;
     case "bedah_soal":
       if (body.cara.mode === "jawab") {
         return `Tulis jawaban dan pembahasan langkah demi langkah untuk setiap soal berikut, urutan tetap sama:
@@ -58,6 +66,8 @@ export async function buatDrafKonten(body: GenerateKontenBody, konteks: KonteksT
     (json) => ({ ...(typeof json === "object" ? json : {}), aktivitas: body.aktivitas, sumber: "ai" }),
     SimpanKontenBody,
   );
-  const bahasa = body.aktivitas === "presentasi" || body.aktivitas === "diskusi" ? BAHASA_TOPIK : BAHASA_INDONESIA;
-  return mintaTerstruktur(`${prompt(body, konteks)}\n\n${bahasa}\n${ATURAN}`, skema);
+  const instruksi = prompt(body, konteks);
+  if (body.aktivitas === "presentasi") return mintaTerstruktur(instruksi, skema);
+  const bahasa = body.aktivitas === "diskusi" ? BAHASA_TOPIK : BAHASA_INDONESIA;
+  return mintaTerstruktur(`${instruksi}\n\n${bahasa}\n${ATURAN}`, skema);
 }

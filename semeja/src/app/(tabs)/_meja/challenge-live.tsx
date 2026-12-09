@@ -68,18 +68,18 @@ export function EditorPresentasiLive({ meja, segmen, accessToken, onBack, onSimp
   const waktu = useWaktuMeja();
   const { hasil, path, muatUlang } = useKontenSegmen(segmen.id, accessToken);
   const topik = segmen.topik ?? meja.topik;
-  let isi: ReactNode = <p role="status">Memuat salindia…</p>;
+  let isi: ReactNode = <p role="status">Memuat slide…</p>;
   if (hasil && "gagal" in hasil) {
     isi = <GagalKonten pesan={hasil.gagal} cobaLagi={() => muatUlang(n => n + 1)} />;
   } else if (hasil?.data.aktivitas === "presentasi") {
     const data = hasil.data;
     const terkunci = alasanKontenTerkunci(meja, segmen.status, waktu) ?? (data.terkunci ? "Konten Presentasi sudah terkunci." : null);
-    isi = <EditorSlide topik={topik} terkunci={terkunci} sumberAwal={data.sumber ?? undefined} awal={data.slide}
+    isi = <EditorSlide topik={meja.topik} mapel={meja.mapel} terkunci={terkunci} sumberAwal={data.sumber ?? undefined} awal={data.slide}
       // Draf slide dari Gemini (POST /konten/generate, Dev 5); baru tersimpan saat Host menekan Simpan.
-      saran={async (t) => {
+      saran={async () => {
         try {
           const { draf } = await requestMeja(`${path}/generate`, GenerateKontenRespons, {
-            token: accessToken, method: "POST", body: { aktivitas: "presentasi", topik: t },
+            token: accessToken, method: "POST", body: { aktivitas: "presentasi" },
           });
           return draf.aktivitas === "presentasi" ? draf.slide : [];
         } catch (e) {

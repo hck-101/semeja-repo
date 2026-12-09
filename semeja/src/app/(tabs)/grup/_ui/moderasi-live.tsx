@@ -11,7 +11,7 @@ import type { TargetLaporan } from "@/contracts/enums";
 import { LaporanBody } from "@/contracts/moderasi";
 import { AkunApiError, requestAkun } from "@/lib/akun-client";
 import { useStudyPreview } from "../../_study/study-preview";
-import { labelAlasan } from "./moderasi-actions";
+import { pilihanAlasanLaporan } from "./alasan-laporan";
 import styles from "./group.module.css";
 
 const pesan = (e: unknown) => (e instanceof AkunApiError || e instanceof Error ? e.message : "Permintaan belum berhasil. Coba lagi.");
@@ -85,7 +85,7 @@ export function LaporkanLive({ grupId, target }: {
       <label className={styles.field}>Alasan laporan
         <select name="alasan" defaultValue="" required>
           <option value="" disabled>Pilih alasan</option>
-          {Object.entries(labelAlasan).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          {pilihanAlasanLaporan(target.targetJenis).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
       <label className={styles.field}>Detail (opsional)

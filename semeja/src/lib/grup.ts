@@ -18,6 +18,7 @@ import {
   type GrupTemuan,
   type KeanggotaanSaya,
   type Permintaan,
+  type UndanganGrup,
 } from "@/contracts";
 import { HttpError } from "./api";
 import { sequelize } from "./db";
@@ -126,6 +127,19 @@ const SELECT_GRUP = `
  */
 function keGrupRingkas(b: BarisGrup): GrupRingkas {
   return { id: b.id, nama: b.nama, fotoUrl: null, visibilitas: b.visibilitas, jumlahAnggota: b.jumlah_anggota };
+}
+
+/** Ringkasan undangan untuk Grup yang kodenya cocok, termasuk status keanggotaan pengguna. */
+export async function ambilUndanganGrup(code: string, userId: string): Promise<UndanganGrup> {
+  const [grup] = await sequelize.query<UndanganGrup>(
+    `select g.id, g.nama, g.visibilitas,
+            exists (select 1 from grup_anggota a where a.grup_id = g.id and a.profile_id = $2) as "isAnggota"
+       from grup g
+      where g.invite_code = $1`,
+    { bind: [code, userId], type: QueryTypes.SELECT },
+  );
+  if (!grup) throw new HttpError("INVALID_INVITE_CODE");
+  return grup;
 }
 
 /**

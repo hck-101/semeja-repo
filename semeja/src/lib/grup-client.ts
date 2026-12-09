@@ -10,7 +10,8 @@
 import { z } from "zod";
 import { ApiError, page, type ErrorCode } from "@/contracts/common";
 import {
-  Anggota, GrupDetail, GrupTemuan, Leaderboard, MintaUploadRespons, Permintaan, RakItem, type BuatGrupBody, type RAK_MIME_DIIZINKAN,
+  Anggota, GrupDetail, GrupTemuan, Leaderboard, MintaUploadRespons, Permintaan, RakItem, UndanganGrup,
+  type BuatGrupBody, type RAK_MIME_DIIZINKAN,
 } from "@/contracts/grup";
 import type { StatusLaporan } from "@/contracts/enums";
 import { MejaGrup } from "@/contracts/meja";
@@ -86,6 +87,14 @@ export function gabungGrup(grupId: string, { token }: Opsi) {
 /** POST /api/groups/join-by-code → gabung lewat kode undangan (Grup privat pun langsung masuk). */
 export function gabungLewatKode(code: string, { token }: Opsi) {
   return requestMeja("/api/groups/join-by-code", GrupDetail, { token, method: "POST", body: { code } });
+}
+
+export function ambilUndanganGrupApi(code: string, { token, signal }: Opsi) {
+  return requestMeja("/api/groups/invite-preview", UndanganGrup, { token, signal, method: "POST", body: { code } });
+}
+
+export function tautanUndanganGrup(kode: string) {
+  return `/grup?undangan=${encodeURIComponent(kode)}`;
 }
 
 /** POST /api/groups/:id/requests → kirim permintaan gabung Grup privat. */

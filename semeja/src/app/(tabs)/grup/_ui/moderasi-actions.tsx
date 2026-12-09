@@ -3,20 +3,12 @@
 import { useState, type FormEvent } from "react";
 import type { ProfilRingkas } from "@/contracts/akun";
 import { LaporanBody, type LaporanUntukOwner } from "@/contracts/moderasi";
+import { pilihanAlasanLaporan } from "./alasan-laporan";
 import { akunContoh } from "./group-data";
 import { useGrupPreview } from "./grup-preview-store";
 import styles from "./group.module.css";
 
 type Target = Pick<LaporanUntukOwner, "targetJenis" | "targetId" | "targetLabel" | "penanggungJawab">;
-
-export const labelAlasan: Record<LaporanUntukOwner["alasan"], string> = {
-  pelecehan: "Pelecehan",
-  spam: "Spam",
-  konten_tidak_pantas: "Konten tidak pantas",
-  akun_palsu: "Akun palsu",
-  keamanan: "Keamanan",
-  lainnya: "Lainnya",
-};
 
 export function LaporkanTarget({ grupId, target }: { grupId: string; target: Target }) {
   const { groups, setGroups } = useGrupPreview();
@@ -65,7 +57,7 @@ export function LaporkanTarget({ grupId, target }: { grupId: string; target: Tar
       <label className={styles.field}>Alasan laporan
         <select name="alasan" defaultValue="" required>
           <option value="" disabled>Pilih alasan</option>
-          {Object.entries(labelAlasan).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          {pilihanAlasanLaporan(target.targetJenis).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </label>
       <label className={styles.field}>Detail (opsional)

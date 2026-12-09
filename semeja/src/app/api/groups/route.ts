@@ -1,9 +1,9 @@
-// Route Handler `/api/groups` (Dev 2): buat Grup baru dan daftar Grup yang saya ikuti.
+// Route Handler `/api/groups` (Dev 2): buat Grup baru, daftar Grup yang saya ikuti, dan Temukan Grup.
 import { QueryTypes } from "sequelize";
-import { BuatGrupBody } from "@/contracts";
-import { handle, HttpError, ok, parseBody, requireUser } from "@/lib/api";
+import { BuatGrupBody, TemukanGrupQuery } from "@/contracts";
+import { handle, HttpError, ok, parseBody, parseQuery, requireUser } from "@/lib/api";
 import { sequelize } from "@/lib/db";
-import { ambilGrupDetail, buatInviteCode, daftarGrupSaya } from "@/lib/grup";
+import { ambilGrupDetail, buatInviteCode, daftarGrupSaya, temukanGrup } from "@/lib/grup";
 
 /** Berapa kali mencoba ulang jika kode undangan acak kebetulan sudah dipakai Grup lain. */
 const MAKS_COBA_KODE = 5;
@@ -50,18 +50,21 @@ export const POST = handle(async (req: Request) => {
 });
 
 /**
- * GET /api/groups?mine=1 — Grup yang saya ikuti.
+ * GET /api/groups — dua mode, dipilih lewat query:
+ * - `?mine=1` — Grup yang saya ikuti → `GrupRingkas[]`.
+ * - `?discover=1&q=` — Grup yang belum saya ikuti (publik & privat), opsional dicari per nama → `GrupTemuan[]`.
  * Izin: login.
- * @returns `GrupRingkas[]`.
- * @throws 400 VALIDATION_FAILED jika `mine` bukan 1.
+ * @throws 400 VALIDATION_FAILED jika tidak ada `mine=1` maupun `discover=1`, atau `q` lebih dari 60 karakter.
  */
 export const GET = handle(async (req: Request) => {
   const user = await requireUser(req);
-  const mine = new URL(req.url).searchParams.get("mine");
+  const params = new URL(req.url).searchParams;
 
-  // TODO(keputusan tim): api.md hanya mendefinisikan `?mine=1`; daftar Grup tanpa filter belum diatur.
-  if (mine !== "1") {
-    throw new HttpError("VALIDATION_FAILED", "Data tidak valid", { mine: "Hanya mine=1 yang didukung" });
+  if (params.get("mine") === "1") return ok(await daftarGrupSaya(user.id));
+  if (params.get("discover") === "1") {
+    const { q } = parseQuery(req, TemukanGrupQuery);
+    return ok(await temukanGrup(user.id, q));
   }
-  return ok(await daftarGrupSaya(user.id));
+  // Daftar semua Grup tanpa filter sengaja tidak disediakan: selalu lewat salah satu mode di atas.
+  throw new HttpError("VALIDATION_FAILED", "Data tidak valid", { query: "Pakai mine=1 atau discover=1" });
 });

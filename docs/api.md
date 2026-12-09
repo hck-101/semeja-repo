@@ -35,7 +35,8 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | --- | --- | --- | --- | --- |
 | POST | `/api/groups` | `nama, deskripsi?, foto?, visibilitas: publik\|privat` | Grup baru; pembuat jadi Owner; `invite_code` dibuat | P0 |
 | GET | `/api/groups?mine=1` | — | Grup yang diikuti | P0 |
-| GET | `/api/groups/:id` | — | Detail Grup + peran saya + Meja akan datang dan riwayat | P0 |
+| GET | `/api/groups?discover=1` | `q?` (maks. 60 karakter, potongan nama Grup) | Temukan Grup: `GrupTemuan[]` (maks. 30), Grup publik & privat yang belum saya ikuti, anggota terbanyak lebih dulu. Grup yang Owner-nya saling blokir dengan saya disembunyikan. Tanpa `mine=1`/`discover=1` → 400 | P0 |
+| GET | `/api/groups/:id` | — | Detail Grup + peran saya. Meja akan datang dan riwayat diambil terpisah lewat `GET /api/groups/:id/meja` | P0 |
 | PATCH | `/api/groups/:id` | `nama?, deskripsi?, foto?, visibilitas?` | Hanya Owner | P0 |
 | POST | `/api/groups/:id/join` | — | Grup publik: langsung jadi anggota. Privat: 403, gunakan requests | P0 |
 | POST | `/api/groups/join-by-code` | `code` | Gabung lewat link undangan (privat pun langsung masuk) | P0 |
@@ -59,6 +60,7 @@ Bentuk data persis tiap request/response, contoh JSON, dan kode error ada di [AP
 | --- | --- | --- | --- | --- |
 | GET | `/api/places/autocomplete` | `q, sessionToken?, lat?, lng?` | `{ saran, sumber }`. Proxy Geoapify Address Autocomplete, dibatasi ke Indonesia; mulai 90% kuota harian, saran diambil dari tempat tersimpan (`sumber: "cache"`). sessionToken opsional untuk kompatibilitas klien | P0 |
 | POST | `/api/places/resolve` | `{ placeId, sessionToken? }` | Autentikasi, cek cache `tempat`, ambil Place Details bila perlu, geocode pusat kecamatan, simpan hasil dan kembalikan kategori/`isPublik` | P0 |
+| GET | `/api/groups/:id/meja` | — | Hanya anggota. `{ akanDatang: MejaRingkas[], riwayat: MejaRingkas[] }`: akan datang = belum selesai/dibatalkan, mulai paling awal dulu; riwayat = selesai/dibatalkan, terbaru dulu (maks. 20). Meja yang melibatkan pengguna yang saling blokir disembunyikan | P0 |
 | POST | `/api/groups/:id/meja` | `mapel, topik, mulaiRencana, segmen[] (aktivitas, durasiRencanaMenit, catatan?, topik?), tempatId, patokanTeks?, patokanFotoPath?, suasana?, cohostId?, materiRakIds?` | Hanya Owner/anggota berizin. Pengguna yang dibekukan di Grup ini → 403 `FROZEN_IN_GROUP`. Server menghitung `selesaiRencana`. Grup publik + tempat tidak publik → 422. Notifikasi ke anggota | P0 |
 | POST | `/api/groups/:id/meja/patokan-upload-url` | `mime, ukuran` | Anggota Grup; signed upload URL foto patokan ke bucket privat `patokan-meja` (JPG/PNG/WebP, maks. 2 MB) → `{ path, token }`; `path` dikirim sebagai `patokanFotoPath`. Tipe/ukuran salah → 422 | P0 |
 | GET | `/api/meja/:id` | — | Detail Meja. Non-anggota Grup privat: alamat diganti area kecamatan | P0 |

@@ -1,4 +1,4 @@
-// Panel Anggota, Rak, Leaderboard, Permintaan gabung, & Moderasi yang tersambung ke API Grup (Dev 2). Client Component.
+// Panel Meja, Anggota, Rak, Leaderboard, Permintaan gabung, & Moderasi yang tersambung ke API Grup (Dev 2). Client Component.
 // Versi data contoh ada di group-owner-panels.tsx dan tetap dipakai untuk Grup contoh.
 "use client";
 
@@ -7,12 +7,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Username } from "@/contracts/akun";
 import { formatDurasi } from "@/contracts/clock";
 import { MintaUploadBody, RAK_MIME_DIIZINKAN, TambahLinkBody } from "@/contracts/grup";
+import type { MejaRingkas } from "@/contracts/meja";
 import { PEMBEKUAN_HARI } from "@/contracts/moderasi";
 import {
-  ambilLeaderboardGrup, batalkanPembekuanGrup, daftarAnggotaGrup, daftarLaporanGrupApi, daftarPembekuanGrup, daftarPermintaanPending, daftarRakGrup, hapusAnggotaGrup, hapusRakGrup, pesanGagalGrup,
+  ambilLeaderboardGrup, batalkanPembekuanGrup, daftarAnggotaGrup, daftarLaporanGrupApi, daftarMejaGrupApi, daftarPembekuanGrup, daftarPermintaanPending, daftarRakGrup, hapusAnggotaGrup, hapusRakGrup, pesanGagalGrup,
   putuskanPermintaan, tambahAnggotaGrup, tindakLaporanGrup, tambahLinkRakGrup, ubahIzinBukaMeja, unggahFileRakGrup,
-  type AnggotaGrup, type LaporanGrup, type LeaderboardGrup, type PembekuanGrup, type PermintaanGabung, type RakItemGrup,
+  type AnggotaGrup, type LaporanGrup, type LeaderboardGrup, type MejaGrupData, type PembekuanGrup, type PermintaanGabung, type RakItemGrup,
 } from "@/lib/grup-client";
+import { formatJamMeja, formatTanggalMeja, labelAktivitas } from "../../_meja/jadwal-meja";
 import { useStudyPreview } from "../../_study/study-preview";
 import { formatPembekuan } from "./grup-preview-store";
 import { MateriPreview, tipeMateri, ukuranMateri } from "./materi-preview";
@@ -496,6 +498,108 @@ export function LeaderboardPanelApi({ grupId }: { grupId: string }) {
         )}
       </div>
     </section>
+  );
+}
+
+/** Label status Meja yang belum berakhir, untuk baris "Meja akan datang". */
+const labelStatusMeja: Record<MejaRingkas["status"], string> = {
+  terjadwal: "Terjadwal",
+  berlangsung: "Sedang berlangsung",
+  istirahat: "Sedang istirahat",
+  jeda: "Dijeda",
+  selesai: "Selesai",
+  dibatalkan: "Dibatalkan",
+};
+
+/**
+ * Tab Meja di detail Grup: Meja akan datang dan riwayat Meja Grup ini dari API.
+ * @param grupId Id Grup.
+ * @param bolehBuka Apakah pengguna boleh membuka Meja sekarang (berizin dan tidak dibekukan).
+ */
+export function MejaPanelApi({ grupId, bolehBuka }: { grupId: string; bolehBuka: boolean }) {
+  const { accessToken } = useStudyPreview();
+  const [hasil, setHasil] = useState<Muat<MejaGrupData>>();
+  const [ulangan, setUlangan] = useState(0);
+
+  // Muat saat Grup berganti dan saat tombol "Coba lagi" ditekan.
+  useEffect(() => {
+    const controller = new AbortController();
+    daftarMejaGrupApi(grupId, { token: accessToken, signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setHasil({ data }); })
+      .catch(err => { if (!controller.signal.aborted) setHasil({ gagal: pesanGagalGrup(err) }); });
+    return () => controller.abort();
+  }, [grupId, accessToken, ulangan]);
+
+  return (
+    <>
+      {/* Meja akan datang */}
+      <section className="retro-panel" aria-labelledby="grup-meja-api-akan-datang">
+        <h2 id="grup-meja-api-akan-datang" className="panel-title">Meja akan datang</h2>
+        <div className={styles.panelBody}>
+          {!hasil && <p role="status">Memuat Meja…</p>}
+          {hasil && "gagal" in hasil && (
+            <>
+              <p className={styles.error} role="alert">{hasil.gagal}</p>
+              <button type="button" className={styles.secondary} onClick={() => setUlangan(n => n + 1)}>Coba lagi</button>
+            </>
+          )}
+          {hasil && "data" in hasil && (
+            <DaftarMejaGrup
+              items={hasil.data.akanDatang}
+              kosong={bolehBuka ? "Belum ada Meja terjadwal. Buka Meja pertama untuk grup ini." : "Belum ada Meja terjadwal."}
+            />
+          )}
+          {bolehBuka && <Link className={styles.primary} href={`/grup/${grupId}/meja/baru`}>+ Buka Meja</Link>}
+        </div>
+      </section>
+
+      {/* Riwayat Meja: hanya tampil setelah data berhasil dimuat */}
+      {hasil && "data" in hasil && (
+        <section className="retro-panel" aria-labelledby="grup-meja-api-riwayat">
+          <h2 id="grup-meja-api-riwayat" className="panel-title">Riwayat Meja</h2>
+          <div className={styles.panelBody}>
+            <DaftarMejaGrup items={hasil.data.riwayat} kosong="Belum ada Meja yang selesai." riwayat />
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+/**
+ * Daftar baris Meja yang bisa diklik.
+ * @param items Meja yang ditampilkan.
+ * @param kosong Teks saat daftar kosong.
+ * @param riwayat true untuk Meja yang sudah berakhir: Meja selesai menuju halaman Review.
+ */
+function DaftarMejaGrup({ items, kosong, riwayat = false }: { items: MejaRingkas[]; kosong: string; riwayat?: boolean }) {
+  if (items.length === 0) return <p>{kosong}</p>;
+  return (
+    <ul className={styles.stack}>
+      {items.map(meja => {
+        const mulai = new Date(meja.mulaiRencana);
+        const tempat = meja.lokasi.tingkat === "persis" ? meja.lokasi.tempat.nama : meja.lokasi.area.label;
+        // Meja yang sedang berjalan menampilkan aktivitas sekarang (misal "Quiz") supaya anggota tahu bisa langsung ikut.
+        const status = meja.aktivitasSekarang && !riwayat
+          ? `${labelStatusMeja[meja.status]} · ${labelAktivitas[meja.aktivitasSekarang]}`
+          : labelStatusMeja[meja.status];
+        // Review hanya ada untuk Meja yang selesai; Meja dibatalkan dibuka di halaman Meja biasa (berisi alasan batal).
+        const href = meja.status === "selesai" ? `/meja/${meja.id}/review` : `/meja/${meja.id}`;
+        return (
+          <li key={meja.id}>
+            <Link href={href} className={styles.recordLink}>
+              <span className={styles.personIcon} aria-hidden="true">{riwayat ? "◷" : "▦"}</span>
+              <span>
+                <strong>{meja.mapel} · {meja.topik}</strong>
+                <small>{formatTanggalMeja.format(mulai)} · {formatJamMeja.format(mulai)} WIB · {tempat}</small>
+                <small>{status} · {meja.jumlahGabung} bergabung{!riwayat || meja.status === "selesai" ? ` · ${meja.jumlahHadir} hadir` : ""}</small>
+              </span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

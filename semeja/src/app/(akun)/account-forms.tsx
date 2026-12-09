@@ -1,5 +1,6 @@
 "use client";
 
+import { type AuthError, isAuthRetryableFetchError, isAuthWeakPasswordError } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -15,6 +16,63 @@ type Credentials = { email: string; password: string };
 type Registration = Credentials & { profil: BuatProfilBody };
 type Interest = z.infer<typeof Minat>;
 type RegisterErrors = { tanggalLahir?: string; minat?: string; form?: string };
+
+/**
+ * Membaca jenis karakter wajib dari pesan Supabase, misalnya
+ * "...at least one character of each: abc...xyz, ABC...XYZ, 0123456789".
+ */
+function jenisKarakterWajib(message: string): string {
+  // Pemisahnya ", " (koma + spasi), karena kumpulan simbol sendiri berisi koma tanpa spasi.
+  const daftar = message.split(/each:\s*/i)[1]?.split(", ") ?? [];
+  const jenis = daftar.map((set) => {
+    if (/^[a-z]+\.?$/.test(set)) return "huruf kecil";
+    if (/^[A-Z]+\.?$/.test(set)) return "huruf besar";
+    if (/^[0-9]+\.?$/.test(set)) return "angka";
+    return "simbol";
+  });
+  return jenis.length > 0 ? jenis.join(", ") : "kombinasi huruf, angka, dan simbol yang diwajibkan";
+}
+
+/**
+ * Menerjemahkan error Supabase saat daftar menjadi pesan yang menyebut penyebabnya.
+ * Aturan kata sandi diatur di dashboard Supabase, jadi batas panjangnya dibaca dari pesan error-nya.
+ */
+function pesanGagalDaftar(error: AuthError): string {
+  if (isAuthWeakPasswordError(error)) {
+    const minimal = error.message.match(/at least (\d+)/i)?.[1];
+    const alasan: string[] = [];
+    if (error.reasons.includes("length")) alasan.push(minimal ? `minimal ${minimal} karakter` : "lebih panjang");
+    if (error.reasons.includes("characters")) alasan.push(`berisi ${jenisKarakterWajib(error.message)}`);
+    if (alasan.length > 0) return `Kata sandi harus ${alasan.join(" dan ")}.`;
+    if (error.reasons.includes("pwned")) return "Kata sandi ini pernah bocor di internet. Pakai kata sandi lain yang lebih unik.";
+    return "Kata sandi belum memenuhi ketentuan keamanan.";
+  }
+  // Fetch gagal (offline / URL Supabase salah) tidak punya error.code.
+  if (isAuthRetryableFetchError(error)) return "Tidak bisa terhubung ke server. Periksa koneksi internet, lalu coba lagi.";
+
+  switch (error.code) {
+    case "over_email_send_rate_limit":
+      return "Batas pengiriman email konfirmasi tercapai. Tunggu sebelum mencoba daftar lagi.";
+    case "over_request_rate_limit":
+      return "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.";
+    case "user_already_exists":
+    case "email_exists":
+      return "Email ini sudah terdaftar. Silakan masuk.";
+    case "email_address_invalid":
+      return "Alamat email tidak bisa dipakai. Gunakan alamat email lain yang aktif.";
+    case "email_address_not_authorized":
+      return "Alamat email ini belum diizinkan untuk menerima email pendaftaran.";
+    case "signup_disabled":
+    case "email_provider_disabled":
+      return "Pendaftaran akun baru sedang ditutup.";
+    case "captcha_failed":
+      return "Verifikasi keamanan gagal. Muat ulang halaman, lalu coba lagi.";
+    case "validation_failed":
+      return "Email atau kata sandi belum valid. Periksa kembali isinya.";
+    default:
+      return "Pendaftaran akun belum berhasil. Coba lagi nanti.";
+  }
+}
 
 function getCredentials(values: FormData): Credentials {
   return {
@@ -229,13 +287,7 @@ export function AkunDaftar() {
           options: { emailRedirectTo: new URL("/daftar", window.location.origin).href },
         });
         if (result.error) {
-          if (result.error.code === "over_email_send_rate_limit") {
-            setGagal("Batas pengiriman email konfirmasi tercapai. Tunggu sebelum mencoba daftar lagi.");
-          } else if (result.error.code === "weak_password") {
-            setGagal("Kata sandi belum memenuhi ketentuan keamanan.");
-          } else {
-            setGagal("Pendaftaran akun belum berhasil. Coba lagi nanti.");
-          }
+          setGagal(pesanGagalDaftar(result.error));
           return;
         }
         token = result.data.session?.access_token;

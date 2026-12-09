@@ -416,8 +416,15 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                 </>
               ) : (
                 <>
-                  <p>Keanggotaan Grup diperlukan untuk ikut Meja privat ini.</p>
-                  <Link className={styles.primary} href="/grup">Lihat daftar Grup</Link>
+                  {/* Non-anggota Grup privat: minta gabung lewat halaman Grup (user-flow: Meja → minta gabung Grup → disetujui Owner) */}
+                  {meja.keanggotaan.permintaanPending ? (
+                    <p className={styles.feedback} role="status">Permintaan gabung ke {meja.grup.nama} masih menunggu Owner. Setelah disetujui, kamu bisa Gabung Meja ini.</p>
+                  ) : (
+                    <>
+                      <p>Meja ini milik Grup privat {meja.grup.nama}. Minta gabung ke Grup dulu; setelah Owner menyetujui, kamu bisa Gabung Meja ini.</p>
+                      <Link className={styles.primary} href={`/grup?grup=${meja.grup.id}`}>Minta gabung Grup</Link>
+                    </>
+                  )}
                 </>
               )}
             </div>

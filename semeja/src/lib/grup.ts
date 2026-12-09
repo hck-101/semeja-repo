@@ -11,9 +11,11 @@ import { QueryTypes, type Transaction } from "sequelize";
 import type { z } from "zod";
 import {
   Id,
+  MAKS_GRUP_TEMUAN,
   type Anggota,
   type GrupDetail,
   type GrupRingkas,
+  type GrupTemuan,
   type KeanggotaanSaya,
   type Permintaan,
 } from "@/contracts";
@@ -130,8 +132,8 @@ function keGrupRingkas(b: BarisGrup): GrupRingkas {
  * Ambil detail satu Grup untuk pengguna tertentu, bentuk kontrak `GrupDetail`.
  * Non-anggota tetap mendapat detail (dengan `saya.isAnggota = false`) karena dibutuhkan
  * untuk alur minta gabung. `inviteCode` hanya diisi untuk Owner (kontrak).
- * TODO(keputusan tim): api.md meminta "Meja akan datang dan riwayat" di detail Grup, tapi
- * kontrak GrupDetail belum punya field-nya dan belum ada endpoint daftar Meja per Grup (sepakati dengan Dev 3).
+ * Meja akan datang dan riwayat tidak ikut di sini: diambil terpisah lewat GET /api/groups/:id/meja
+ * (`daftarMejaGrup` di meja-grup.ts), supaya respons ubah/gabung Grup tetap ringan.
  * @throws HttpError 404 NOT_FOUND jika Grup tidak ada.
  */
 export async function ambilGrupDetail(grupId: string, userId: string): Promise<GrupDetail> {
@@ -163,6 +165,48 @@ export async function daftarGrupSaya(userId: string): Promise<GrupRingkas[]> {
     { bind: [userId], type: QueryTypes.SELECT },
   );
   return baris.map(keGrupRingkas);
+}
+
+/**
+ * Daftar Grup untuk bagian "Temukan grup": Grup publik dan privat yang belum saya ikuti.
+ * Grup privat tetap ikut supaya pengguna bisa membuka detailnya lalu minta gabung;
+ * alamat Meja tidak ikut di sini, jadi privasi lokasi Grup privat tetap aman.
+ * Grup yang Owner-nya saling blokir dengan saya disembunyikan, sama seperti profil publik.
+ * @param userId id profil dari requireUser.
+ * @param q potongan nama Grup (opsional, tidak peka huruf besar/kecil).
+ * @returns Maks. `MAKS_GRUP_TEMUAN` Grup, yang anggotanya paling banyak lebih dulu, lalu yang terbaru.
+ */
+export async function temukanGrup(userId: string, q?: string): Promise<GrupTemuan[]> {
+  // `position(...)` dipakai, bukan `ilike`, supaya `%` dan `_` dari input dibaca apa adanya tanpa escape.
+  const baris = await sequelize.query<BarisGrup & { permintaan_pending: boolean }>(
+    `select t.*,
+            exists (
+              select 1 from grup_permintaan gp
+               where gp.grup_id = t.id and gp.profile_id = $1 and gp.status = 'pending'
+            ) as permintaan_pending
+       from (
+         ${SELECT_GRUP}
+          where not exists (
+                  select 1 from grup_anggota ga where ga.grup_id = g.id and ga.profile_id = $1
+                )
+            and not exists (
+                  select 1 from blokir b
+                   where (b.pemblokir_id = $1 and b.diblokir_id = g.owner_id)
+                      or (b.diblokir_id = $1 and b.pemblokir_id = g.owner_id)
+                )
+            and ($2::text is null or position(lower($2::text) in lower(g.nama)) > 0)
+          order by jumlah_anggota desc, g.created_at desc
+          limit $3
+       ) t
+      order by t.jumlah_anggota desc, t.created_at desc`,
+    { bind: [userId, q ?? null, MAKS_GRUP_TEMUAN], type: QueryTypes.SELECT },
+  );
+  return baris.map((b) => ({
+    ...keGrupRingkas(b),
+    deskripsi: b.deskripsi,
+    owner: { id: b.owner_id, username: b.owner_username, nama: b.owner_nama },
+    permintaanPending: b.permintaan_pending,
+  }));
 }
 
 /** Data dasar Grup yang dibutuhkan untuk aturan gabung. */

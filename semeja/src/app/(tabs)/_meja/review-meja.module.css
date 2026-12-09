@@ -1,0 +1,385 @@
+.page,
+.heading,
+.columns,
+.side,
+.body {
+  display: grid;
+  gap: 0.8rem;
+  min-inline-size: 0;
+}
+
+.page {
+  align-items: start;
+  gap: 1rem;
+}
+
+.heading { gap: 0.35rem; }
+.heading h1,
+.heading p,
+.body p,
+.stats,
+.stats dd { margin: 0; }
+
+.heading h1,
+.heading p,
+.body,
+.historyInfo { overflow-wrap: anywhere; }
+
+.heading > p {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.heading .eyebrow {
+  color: var(--title);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.stats {
+  display: grid;
+  gap: 0.55rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stats div {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: clamp(0.5rem, 2vw, 0.9rem);
+  border: 2px solid var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
+  box-shadow: 3px 3px var(--shadow);
+  overflow-wrap: anywhere;
+}
+
+.stats div:nth-child(2) { background: var(--panel-alt);
+  color: var(--panel-text);
+}
+
+.stats dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Angka ringkasan pakai font pixel; Jersey 10 sempit sehingga tetap muat di grid 3 kolom. */
+.stats dd {
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: clamp(1.375rem, 4.5vw, 2.25rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.timePair {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.timePair span { white-space: nowrap; }
+.timePair .divider { display: none; }
+
+.personal {
+  margin: 0;
+  border: 2px solid var(--border);
+  padding: 0.7rem 0.85rem;
+  background: var(--success-bg);
+  color: var(--panel-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: 3px 3px var(--shadow);
+}
+
+.columns { align-items: start; }
+
+.body {
+  padding: clamp(0.75rem, 2vw, 1.15rem);
+  font-size: 0.8125rem;
+  line-height: 1.52;
+}
+
+.legend,
+.chartLabels,
+.actions,
+.switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+}
+
+.legend {
+  font-size: 0.75rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend i {
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 1px solid var(--panel-text);
+}
+
+.plan { background: var(--panel-header);
+  color: var(--panel-header-text);
+}
+.actual { background: var(--chart-bar); }
+
+.chart,
+.notes,
+.participants,
+.history {
+  list-style: none;
+  margin: 0;
+}
+
+.chart {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0;
+}
+
+.chartRow {
+  display: grid;
+  gap: 0.25rem;
+  padding-block-end: 0.55rem;
+  border-block-end: 1px solid var(--divider);
+}
+
+.chartRow:last-child {
+  border: 0;
+  padding: 0;
+}
+
+.chartLabels {
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.chartLabels span,
+.hint {
+  color: var(--panel-text-muted);
+  font-size: 0.75rem;
+}
+
+.chartBars {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+  min-block-size: 0.52rem;
+}
+
+.chartBars > span {
+  min-width: 0;
+  block-size: 0.35rem;
+}
+
+.notes {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0;
+}
+
+.notes li {
+  border-inline-start: 3px solid var(--border);
+  background: var(--panel-alt);
+  padding: 0.5rem 0.6rem;
+  color: var(--panel-text);
+}
+
+.noteText { white-space: pre-wrap; }
+
+.participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.participants li {
+  border: 1px solid var(--border);
+  padding: 0.15rem 0.4rem;
+}
+
+.primary,
+.secondary,
+.switcher button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-block-size: 2.625rem;
+  border: 2px solid var(--panel-text);
+  padding: 0.5rem 0.75rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 2px 2px 0 var(--shadow);
+  cursor: pointer;
+}
+
+.secondary,
+.switcher button { background: var(--panel);
+  color: var(--panel-text);
+}
+.switcher button[aria-pressed="true"] { background: var(--highlight);
+  color: var(--highlight-text);
+}
+
+.primary:hover,
+.secondary:hover,
+.switcher button:hover { background: var(--highlight);
+  color: var(--highlight-text);
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  font-weight: 600;
+}
+
+.field textarea,
+.field select {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--field);
+  padding: 0.65rem;
+  color: var(--panel-text);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.error,
+.cancelled { background: var(--danger-bg);
+  color: var(--panel-text);
+}
+
+.error {
+  border: 1px solid var(--border);
+  padding: 0.5rem;
+}
+
+.options {
+  display: grid;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.options legend {
+  margin-block-end: 0.5rem;
+  font-weight: 700;
+}
+
+.options label {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-block-size: 2.25rem;
+  border: 1px solid var(--border);
+  padding-inline: 0.5rem;
+}
+
+.quizList {
+  display: grid;
+  gap: 0.55rem;
+  padding-inline-start: 1.8rem;
+}
+
+.quizSegments {
+  margin: 0;
+  list-style: none;
+}
+
+.quizSegment {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--panel-text);
+}
+
+button.quizSegment {
+  cursor: pointer;
+}
+
+button.quizSegment:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+.history {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0;
+}
+
+.historyRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.7rem 0.8rem;
+  border: 2px solid var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
+  box-shadow: 3px 3px var(--shadow);
+}
+
+.historyRow:hover { background: var(--panel-alt);
+  color: var(--panel-text);
+}
+
+.historyInfo { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.historyInfo small { font-size: 0.75rem; }
+
+.historyIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  font-weight: 700;
+  color: var(--panel-text);
+}
+
+.historyIcon[data-selesai="true"] { background: var(--success-bg);
+  color: var(--panel-text);
+}
+
+.page :is(a, button, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (min-width: 60rem) {
+  .timePair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .timePair .divider { display: inline; }
+  .columns { grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 1fr); }
+  .history { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .editor, .cancelled { inline-size: min(100%, 44rem); }
+}

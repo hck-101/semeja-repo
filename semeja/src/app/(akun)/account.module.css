@@ -1,0 +1,343 @@
+.shell {
+  min-block-size: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.mobileHeader {
+  display: flex;
+  align-items: center;
+  min-block-size: 3.75rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) 1.125rem 0.75rem;
+  border-block-end: 2px solid var(--border);
+  background: var(--sidebar);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.desktopBrand {
+  display: none;
+}
+
+.content {
+  display: grid;
+  gap: 1.5rem;
+  inline-size: min(100%, 36rem);
+  margin-inline: auto;
+  padding-block: 1.5rem max(2.5rem, env(safe-area-inset-bottom));
+  padding-inline: max(1.125rem, env(safe-area-inset-left)) max(1.125rem, env(safe-area-inset-right));
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  padding: 0.875rem;
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.registrationIntro {
+  display: none;
+}
+
+.tagline,
+.title {
+  margin: 0;
+  color: var(--panel-text);
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+/* Judul halaman akun; Jersey 10 tampak kecil sehingga ukurannya dinaikkan. */
+.tagline {
+  /* Jersey 10 tampak kecil, jadi ukuran dinaikkan ±1.3–1.5x. */
+  font-size: clamp(2.25rem, 7vw, 2.75rem);
+}
+
+.introText {
+  margin-block-start: 0.625rem;
+  color: var(--panel-text-muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.art {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  order: -1;
+  aspect-ratio: 5 / 2;
+  border: 1px solid var(--border);
+  background-color: var(--panel-header);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--panel-header-text) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--panel-header-text) 8%, transparent) 1px, transparent 1px);
+  background-size: 12px 12px;
+  color: var(--panel-header-text);
+}
+
+.computer {
+  z-index: 1;
+  inline-size: 45%;
+  padding-block-end: 3%;
+}
+
+.monitor {
+  aspect-ratio: 5 / 3;
+  padding: 6%;
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.monitor > span {
+  display: block;
+  block-size: 100%;
+  border: 2px solid var(--border);
+  background:
+    linear-gradient(var(--timer-text), var(--timer-text)) 18% 26% / 58% 11% no-repeat,
+    linear-gradient(var(--timer-text), var(--timer-text)) 18% 48% / 43% 9% no-repeat,
+    linear-gradient(var(--timer-text), var(--timer-text)) 18% 68% / 32% 8% no-repeat,
+    var(--timer-bg);
+}
+
+.monitorStand {
+  position: relative;
+  inline-size: 22%;
+  aspect-ratio: 2;
+  margin-inline: auto;
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.monitorStand::after {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: -65%;
+  inline-size: 230%;
+  block-size: 80%;
+  box-shadow: 2px 2px 0 var(--shadow);
+  background: var(--panel);
+  content: "";
+  color: var(--panel-text);
+}
+
+.artSpark,
+.artBubble {
+  position: absolute;
+}
+
+.artSpark {
+  inset-block-start: 26%;
+  inset-inline-start: 10%;
+  inline-size: 5%;
+  aspect-ratio: 1;
+  background: var(--panel-alt);
+  clip-path: polygon(36% 0, 64% 0, 64% 36%, 100% 36%, 100% 64%, 64% 64%, 64% 100%, 36% 100%, 36% 64%, 0 64%, 0 36%, 36% 36%);
+  color: var(--panel-text);
+}
+
+.artBubble {
+  inset-block-end: 24%;
+  inset-inline-end: 6%;
+  inline-size: 12%;
+  aspect-ratio: 1.2;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 33% 75%, 33% 100%, 12% 75%, 0 75%);
+  color: var(--accent-text);
+}
+
+.window {
+  --field-border: var(--divider);
+  --link-color: var(--link);
+  --error-color: var(--panel-danger);
+  min-inline-size: 0;
+  padding: clamp(0.875rem, 3vw, 1.5rem);
+  border: 2px solid var(--border);
+  border-block-start: 0.5rem solid var(--panel-header);
+  box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.title {
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+}
+
+.previewNote {
+  margin: 0.5rem 0 1.25rem;
+  color: var(--panel-text-muted);
+  font-size: 0.75rem;
+}
+
+.form,
+.fields {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.field input,
+.field textarea {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--field-border);
+  border-radius: 0;
+  background: var(--field);
+  color: var(--panel-text);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field :is(input, textarea)[aria-invalid="true"] {
+  border-color: var(--error-color);
+}
+
+.field input:focus-visible,
+.field textarea:focus-visible,
+.submit:focus-visible,
+.textLink:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.error {
+  color: var(--error-color);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.375rem;
+}
+
+.submit {
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0.625rem 1rem;
+  border: 2px solid var(--panel-text);
+  box-shadow: 3px 3px 0 var(--shadow);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.textLink {
+  padding: 0.625rem 0.25rem;
+  color: var(--link-color);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+@media (min-width: 60rem) {
+  .mobileHeader {
+    display: none;
+  }
+
+  .desktopBrand {
+    display: block;
+    margin-block-end: 1.625rem;
+  }
+
+  .content {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: clamp(2rem, 4vw, 4.25rem);
+    inline-size: min(100%, 75rem);
+    min-block-size: 100dvh;
+    padding: 2rem clamp(2rem, 4vw, 3.5rem);
+  }
+
+  .intro {
+    display: block;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--text);
+  }
+
+  .tagline {
+    color: var(--title);
+    font-size: clamp(3rem, 5vw, 4.5rem);
+  }
+
+  .introText {
+    margin-block-start: 0.875rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+
+  .art {
+    max-inline-size: 29rem;
+    aspect-ratio: 16 / 9;
+    margin-block-start: 1.5rem;
+    border: 2px solid var(--border);
+    box-shadow: 4px 4px 0 var(--shadow);
+    background-size: 20px 20px;
+  }
+
+  .computer {
+    inline-size: 47%;
+    padding-block-end: 3%;
+  }
+
+  .monitor {
+    border-width: 4px;
+    box-shadow: 5px 5px 0 var(--shadow);
+  }
+
+  .monitor > span {
+    border-width: 4px;
+  }
+
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .field input,
+  .field textarea {
+    font-size: 0.875rem;
+  }
+}

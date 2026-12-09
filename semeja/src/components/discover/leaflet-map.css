@@ -1,0 +1,144 @@
+.leaflet-map-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font-body), monospace;
+}
+
+.leaflet-map-canvas::after {
+  position: absolute;
+  z-index: 350;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--border) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 14%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  content: "";
+  pointer-events: none;
+}
+
+.leaflet-map-canvas .leaflet-tile-pane {
+  filter: saturate(0.72) contrast(1.08) brightness(var(--map-tile-brightness));
+}
+
+.leaflet-map-canvas .discover-area-shape {
+  stroke: color-mix(in srgb, var(--aksen-peta) 55%, var(--text));
+  fill: var(--aksen-peta);
+}
+
+.preview-map-block {
+  stroke: var(--divider);
+  fill: var(--panel-alt);
+}
+
+.preview-map-water-edge { stroke: color-mix(in srgb, var(--aksen-peta) 55%, var(--text)); }
+.preview-map-water { stroke: var(--aksen-peta); }
+.preview-map-road-edge { stroke: var(--divider); }
+.preview-map-main-road { stroke: var(--warm); }
+.preview-map-road { stroke: var(--panel); }
+
+.leaflet-map-canvas .leaflet-control-attribution {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  padding: 2px 5px;
+  color: var(--link);
+  font-size: 12px;
+}
+
+.leaflet-map-canvas .leaflet-control-attribution a {
+  color: var(--link);
+}
+
+.leaflet-map-canvas .leaflet-control-zoom {
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.leaflet-map-canvas .leaflet-control-zoom a {
+  width: 32px;
+  height: 32px;
+  border-color: var(--divider);
+  background: var(--panel);
+  color: var(--panel-text);
+  font-family: var(--font-body), monospace;
+  line-height: 30px;
+}
+
+.leaflet-map-canvas .leaflet-control-zoom a:hover {
+  background: var(--panel-alt);
+  color: var(--panel-text);
+}
+
+.discover-pin {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+}
+
+.discover-pin__count {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-radius: 2px;
+  background: var(--aksen-peta);
+  color: var(--warm-text);
+  font-size: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.leaflet-marker-icon:hover .discover-pin__count {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background: transparent;
+}
+
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-radius: 2px;
+  background: var(--aksen-peta);
+  color: var(--warm-text);
+  font-family: var(--font-body), monospace;
+  font-size: 13px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 34px;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.discover-area-label {
+  border: 2px solid var(--aksen-peta);
+  border-radius: 0;
+  background: var(--panel-alt);
+  padding: 3px 6px;
+  color: var(--panel-text);
+  font-family: var(--font-body), monospace;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.discover-area-label::before {
+  display: none;
+}

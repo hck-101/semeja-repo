@@ -1,0 +1,35 @@
+/* Tambahan untuk viewfinder qr-meja.module.css: video kamera dan bingkai ditumpuk di sel grid yang sama */
+.layar {
+  overflow: hidden;
+}
+
+.video,
+.bingkai {
+  grid-area: 1 / 1;
+}
+
+.video {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.bingkai {
+  z-index: 1;
+}
+
+.manual {
+  display: grid;
+  gap: 0.4rem;
+  inline-size: min(100%, 20rem);
+  text-align: start;
+}
+
+.manual input {
+  min-block-size: 2.5rem;
+  border: 2px solid var(--panel-text);
+  padding: 0.4rem 0.6rem;
+  background: var(--panel);
+  font: inherit;
+  color: var(--panel-text);
+}

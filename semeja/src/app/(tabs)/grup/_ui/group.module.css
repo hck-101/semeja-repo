@@ -1,0 +1,620 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.875rem;
+  margin-block-end: 1.25rem;
+}
+
+.heading h1 {
+  margin-block-end: 0.375rem;
+}
+
+.heading p {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.columns,
+.stack,
+.sectionStack {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sectionStack {
+  gap: 0.625rem;
+}
+
+.sectionTitle,
+.hero h1 {
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.sectionTitle {
+  font-size: 2.25rem;
+}
+
+.narrow {
+  max-inline-size: 43rem;
+  margin-inline: auto;
+}
+
+.groupRow,
+.recordLink {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.625rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--panel-text);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.groupRow {
+  min-block-size: 4.25rem;
+  padding: 0.625rem;
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--shadow);
+  background: var(--panel);
+  cursor: pointer;
+  color: var(--panel-text);
+}
+
+.groupRow:hover {
+  border-color: var(--accent);
+}
+
+/* Nama item: IBM Plex Mono 600, 15px. */
+.groupRow strong,
+.recordLink strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Plex Mono lebar: nama grup panjang dipotong satu baris (truncate) supaya kartu tidak meluber. */
+.groupRow strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Info di bawah nama (mis. "Publik · 4 anggota"): 400, 13px, sedikit diredupkan. */
+.groupRow small,
+.recordLink small {
+  display: block;
+  margin-block-start: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.groupRow small:not(.pendingText),
+.recordLink small:not(.pendingText) {
+  opacity: 0.78;
+}
+
+.pendingText {
+  color: var(--link);
+  font-weight: 600;
+}
+
+.groupIcon,
+.personIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.privateIcon,
+.personIcon {
+  background: var(--panel-alt);
+  color: var(--panel-text);
+}
+
+.primary,
+.secondary,
+.danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--panel-text);
+  background: var(--panel);
+  color: var(--panel-text);
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  box-shadow: 3px 3px 0 var(--shadow);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.secondary {
+  border-color: var(--border);
+}
+
+.secondary[aria-pressed="true"] {
+  background: var(--highlight);
+  box-shadow: inset 3px 0 0 var(--panel-header);
+  color: var(--highlight-text);
+}
+
+.danger {
+  background: var(--danger-bg);
+  color: var(--panel-text);
+}
+
+.back {
+  margin-block-end: 1rem;
+}
+
+.inline {
+  justify-self: start;
+  min-block-size: 2.75rem;
+  padding-inline: 0.25rem;
+  color: var(--link);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.groupRow:focus-visible,
+.primary:focus-visible,
+.secondary:focus-visible,
+.danger:focus-visible,
+.segmented button:focus-visible,
+.radioOption input:focus-visible + span,
+.panelBody :is(input, textarea, .recordLink, .inline):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.panelBody :is(button, input, select, textarea, a):focus-visible,
+.radioOption input:focus-visible + span {
+  outline-color: var(--accent);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  align-items: center;
+}
+
+.memberActions {
+  gap: 0.5rem;
+}
+
+.memberActions:empty {
+  display: none;
+}
+
+.memberActions > :is(form, p, .memberConfirmation) {
+  flex-basis: 100%;
+  min-inline-size: 0;
+}
+
+.memberActions button {
+  max-inline-size: 100%;
+}
+
+.memberActions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.panelBody,
+.entry {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.panelBody {
+  margin: 0;
+  padding: 0.875rem;
+  list-style: none;
+}
+
+.entry {
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.entry h3 {
+  font-weight: 700;
+}
+
+.entryHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.entryHeader p {
+  margin-block-start: 0.125rem;
+  font-size: 0.75rem;
+}
+
+.frozenBadge {
+  display: inline-block;
+  margin-block-start: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--border);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.recordLink {
+  min-block-size: 2.75rem;
+  padding: 0.25rem;
+}
+
+button.recordLink {
+  cursor: pointer;
+}
+
+button.recordLink:hover strong,
+a.recordLink:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.field,
+.inlineForm {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.field {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.field legend {
+  margin-block-end: 0.375rem;
+}
+
+.field input:not([type="radio"]),
+.field select,
+.field textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border);
+  background: var(--field);
+  color: var(--panel-text);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.error {
+  color: var(--panel-danger);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.feedback,
+.tip,
+.notice {
+  padding: 0.625rem 0.75rem;
+  border-inline-start: 3px solid var(--success);
+  background: var(--success-bg);
+  color: var(--panel-text);
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.tip {
+  border-color: var(--panel-header);
+  background: var(--panel-alt);
+  color: var(--panel-text);
+}
+
+.notice {
+  margin-block: 0.875rem;
+  border-color: var(--accent);
+  background: var(--sidebar);
+  color: var(--text);
+}
+
+.segmented {
+  display: flex;
+  gap: 1px;
+  border: 1px solid var(--border);
+  background: var(--border);
+}
+
+.segmented button,
+.radioOption {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.375rem 0.25rem;
+  background: var(--sidebar);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed="true"],
+.radioOption:has(input:checked) {
+  box-shadow: inset 0 -2px var(--accent);
+  background: var(--highlight);
+  color: var(--highlight-text);
+}
+
+.segmented button:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+
+.radioOption {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.radioOption input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.radioOption span {
+  padding-inline: 0.375rem;
+}
+
+.hero {
+  margin-block-end: 1rem;
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.heroPrivate {
+  border-block-start: 0.375rem solid var(--panel-header);
+  background: var(--highlight);
+  color: var(--highlight-text);
+}
+
+.banner {
+  position: relative;
+  display: grid;
+  min-block-size: 6.25rem;
+  place-items: center;
+  border-block-end: 2px solid var(--border);
+  background:
+    linear-gradient(color-mix(in srgb, var(--panel-header-text) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--panel-header-text) 8%, transparent) 1px, transparent 1px),
+    var(--panel-header);
+  background-size: 16px 16px;
+}
+
+.bannerDesk {
+  display: flex;
+  align-items: end;
+  justify-content: space-evenly;
+  gap: 0.875rem;
+  inline-size: min(78%, 26rem);
+  padding: 0.875rem 0.625rem 0.5rem;
+  border-block-end: 0.375rem solid var(--accent);
+}
+
+.bannerDesk span {
+  position: relative;
+  display: block;
+  inline-size: 27%;
+  min-inline-size: 2.5rem;
+  aspect-ratio: 1.6;
+  border: 0.25rem solid var(--panel);
+  box-shadow: 3px 3px 0 var(--shadow);
+  background:
+    linear-gradient(var(--timer-text), var(--timer-text)) 22% 28% / 62% 13% no-repeat,
+    linear-gradient(var(--timer-text), var(--timer-text)) 22% 61% / 36% 11% no-repeat,
+    var(--timer-bg);
+}
+
+.bannerDesk span::after {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-start: 42%;
+  inline-size: 16%;
+  block-size: 0.375rem;
+  background: var(--panel);
+  content: "";
+  color: var(--panel-text);
+}
+
+.bannerDesk span:nth-child(2) {
+  inline-size: 34%;
+  background:
+    linear-gradient(var(--timer-label), var(--timer-label)) 22% 30% / 58% 12% no-repeat,
+    linear-gradient(var(--timer-label), var(--timer-label)) 22% 62% / 40% 11% no-repeat,
+    var(--timer-bg);
+}
+
+.heroCopy {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.875rem 1rem;
+}
+
+.hero h1 {
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+}
+
+.hero p {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.badges span {
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--border);
+  background: var(--success-bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--panel-text);
+}
+
+.badges span:nth-child(2) {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.document {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.375rem 0.875rem;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  color: var(--panel-text);
+}
+
+.isiMateri {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.5rem;
+  list-style-type: decimal;
+}
+
+.document h3 {
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 1.875rem;
+}
+
+.rankRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  padding: 0.625rem;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.rankRow > span:last-child {
+  grid-column: 2;
+  font-size: 0.75rem;
+}
+
+.rankNumber {
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+  font-size: 1.5rem;
+}
+
+.rankMine {
+  background: var(--highlight);
+  color: var(--highlight-text);
+}
+
+@media (min-width: 60rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .inlineForm {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .banner {
+    min-block-size: 9rem;
+  }
+
+  .rankRow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .rankRow > span:last-child {
+    grid-column: auto;
+  }
+}
+
+.profileLink {
+  text-decoration: underline;
+  text-underline-offset: 0.175em;
+}
+
+.profileLink:focus-visible {
+  outline: 2px solid var(--panel-header);
+  outline-offset: 2px;
+}

@@ -1,0 +1,45 @@
+.tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.625rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: 3.25rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--panel-text);
+  box-shadow: 3px 3px 0 var(--shadow);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: clamp(0.875rem, 0.8rem + 0.45vw, 1.125rem);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tombol:hover:not(:disabled) {
+  background: var(--highlight);
+  color: var(--highlight-text);
+  text-decoration: none;
+}
+
+.tombol:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tombol:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.panah {
+  flex: none;
+  font-size: 1.4em;
+  line-height: 1;
+}

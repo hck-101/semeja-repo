@@ -1,0 +1,139 @@
+.bellLink {
+  position: relative;
+  display: grid;
+  flex: 0 0 2rem;
+  place-items: center;
+  min-block-size: 2rem;
+  margin-inline-start: auto;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.bellLink:hover,
+.bellLink:focus-visible { background: var(--panel-header);
+  color: var(--panel-header-text);
+}
+
+.bell {
+  position: relative;
+  inline-size: 0.72rem;
+  block-size: 0.67rem;
+  border: 2px solid currentColor;
+  border-radius: 50% 50% 0 0;
+}
+
+.bell::after {
+  position: absolute;
+  inset: auto 1px -5px;
+  block-size: 2px;
+  background: currentColor;
+  content: "";
+}
+
+.badge {
+  position: absolute;
+  inset: -0.35rem -0.4rem auto auto;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1rem;
+  min-block-size: 1rem;
+  border: 1px solid var(--panel-text);
+  padding-inline: 0.16rem;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.page,
+.list,
+.info {
+  display: grid;
+  gap: 0.7rem;
+  min-inline-size: 0;
+}
+
+.page { gap: 1rem; }
+.page h1 { margin-block-end: 0.3rem; }
+.page header p { margin: 0; color: var(--text-muted); font-size: 0.8125rem; }
+
+.toolbar,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.toolbar { justify-content: space-between; }
+
+.toolbar button {
+  min-block-size: 2.5rem;
+  border: 2px solid var(--border);
+  padding: 0.4rem 0.6rem;
+  background: var(--panel);
+  color: var(--panel-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toolbar button[aria-pressed="true"] { background: var(--highlight);
+  color: var(--highlight-text);
+}
+.toolbar .mark { background: var(--accent);
+  color: var(--accent-text);
+}
+
+.list { margin: 0; padding: 0; list-style: none; }
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  border: 2px solid var(--border);
+  background: var(--panel);
+  color: var(--panel-text);
+  padding: 0.7rem;
+  box-shadow: 3px 3px var(--shadow);
+}
+
+.row:hover { background: var(--panel-alt);
+  color: var(--panel-text);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  inline-size: 1.85rem;
+  block-size: 1.85rem;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+  font-weight: 700;
+  color: var(--panel-text);
+}
+
+.icon[data-jenis="meja_baru"] { background: var(--success-bg);
+  color: var(--panel-text);
+}
+.icon[data-jenis="meja_batal"] { background: var(--danger-bg);
+  color: var(--panel-text);
+}
+
+.info { gap: 0.2rem; overflow-wrap: anywhere; }
+.info strong { font-size: 0.875rem; }
+.info span, .info small, .unread { font-size: 0.75rem; }
+
+.unread {
+  align-self: start;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  padding: 0.12rem 0.35rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+@media (min-width: 60rem) {
+  .page { inline-size: min(100%, 53rem); }
+}

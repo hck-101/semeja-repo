@@ -1,0 +1,577 @@
+@import "tailwindcss";
+
+/* Palet Arcade Malam. Pilihan manual didahulukan atas preferensi sistem. */
+:root {
+  color-scheme: dark;
+  --bg: #191329;
+  --bg-grid: #251B3A;
+  --sidebar: #2C2147;
+  --panel: #2C2147;
+  --text: #FBF0FF;
+  --text-muted: #CDBDE1;
+  --accent: #C7A0FF;
+  --accent-text: #191329;
+  --warm: #FEE87E;
+  --warm-text: #281B42;
+  --amber: #473724;
+  --aksen-grup: #FF9FD0;
+  --aksen-peta: #7EF3CF;
+  --aksen-challenge: #A1BCFF;
+  --aksen-liga: #FFAD85;
+  --highlight: #44326A;
+  --panel-alt: #372955;
+  --field: #1D1530;
+  --border: #9378B6;
+  --divider: #786292;
+  --shadow: #0E0918;
+  --timer-bg: #201533;
+  --timer-alert: #FFACC4;
+  --success-bg: #233D36;
+  --success: #9EE4CB;
+  --danger: #FFACC4;
+  --danger-bg: #4B273C;
+  --map-tile-brightness: 0.78;
+  --sidebar-active: var(--highlight);
+  --sidebar-active-text: var(--accent);
+  --panel-text: var(--text);
+  --panel-text-muted: var(--text-muted);
+  --panel-header: var(--accent);
+  --panel-header-text: var(--accent-text);
+  --highlight-text: var(--text);
+  --title: var(--accent);
+  --ring: var(--warm);
+  --timer-text: var(--warm);
+  --timer-label: var(--accent);
+  --chart-bar: var(--warm);
+  --info: var(--accent);
+  --link: var(--accent);
+  --panel-danger: var(--danger);
+  --warning-bg: var(--amber);
+  --warning-text: var(--warm);
+  --foreground: var(--text);
+}
+
+/* Kedua blok mode terang harus sama untuk pilihan sistem dan pilihan manual. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #EFE8FA;
+    --bg-grid: #E4D8F4;
+    --sidebar: #E7DDF7;
+    --panel: #FFFAFF;
+    --text: #281B42;
+    --text-muted: #574B6B;
+    --accent: #6139B4;
+    --accent-text: #FFFAFF;
+    --warm: #F5DF68;
+    --warm-text: #281B42;
+    --amber: #5F4304;
+    --aksen-grup: #F6AFD1;
+    --aksen-peta: #79D9C4;
+    --aksen-challenge: #9DBBFF;
+    --aksen-liga: #FFA77E;
+    --highlight: #E7DBFF;
+    --panel-alt: #EEE3FB;
+    --field: #FFFCFF;
+    --border: #281B42;
+    --divider: #8A76A6;
+    --shadow: var(--border);
+    --timer-label: #E9DBFF;
+    --chart-bar: #6C45AD;
+    --success-bg: #DDF4E9;
+    --success: #235941;
+    --danger: #9D234D;
+    --danger-bg: #FBE2EB;
+    --map-tile-brightness: 1;
+    --warning-bg: var(--warm);
+    --warning-text: var(--amber);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #EFE8FA;
+  --bg-grid: #E4D8F4;
+  --sidebar: #E7DDF7;
+  --panel: #FFFAFF;
+  --text: #281B42;
+  --text-muted: #574B6B;
+  --accent: #6139B4;
+  --accent-text: #FFFAFF;
+  --warm: #F5DF68;
+  --warm-text: #281B42;
+  --amber: #5F4304;
+  --aksen-grup: #F6AFD1;
+  --aksen-peta: #79D9C4;
+  --aksen-challenge: #9DBBFF;
+  --aksen-liga: #FFA77E;
+  --highlight: #E7DBFF;
+  --panel-alt: #EEE3FB;
+  --field: #FFFCFF;
+  --border: #281B42;
+  --divider: #8A76A6;
+  --shadow: var(--border);
+  --timer-label: #E9DBFF;
+  --chart-bar: #6C45AD;
+  --success-bg: #DDF4E9;
+  --success: #235941;
+  --danger: #9D234D;
+  --danger-bg: #FBE2EB;
+  --map-tile-brightness: 1;
+  --warning-bg: var(--warm);
+  --warning-text: var(--amber);
+}
+
+[data-aksen="timer"] { --panel-header: var(--warm); }
+[data-aksen="grup"] { --panel-header: var(--aksen-grup); }
+[data-aksen="peta"] { --panel-header: var(--aksen-peta); }
+[data-aksen="challenge"] { --panel-header: var(--aksen-challenge); }
+[data-aksen="liga"] { --panel-header: var(--aksen-liga); }
+
+[data-aksen] {
+  --panel-header-text: var(--warm-text);
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --font-sans: var(--font-body), monospace;
+  --font-mono: var(--font-body), monospace;
+}
+
+/*
+ * Utility Tailwind `font-pixel` & `font-body`.
+ * Dibuat dengan @utility, bukan token @theme, karena nama token `--font-pixel`/`--font-body`
+ * akan bentrok (referensi melingkar) dengan CSS variable yang sama dari next/font di layout.tsx.
+ * Ligatur dimatikan: ligatur "fi" pada font pixel rusak (mis. "Profil" tampil "ProAl").
+ */
+@utility font-pixel {
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+}
+
+@utility font-body {
+  font-family: var(--font-body), monospace;
+  font-variant-ligatures: none;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  /* IBM Plex Mono (16px bawaan browser) jadi font default; input & tombol ikut lewat `font: inherit` dari preflight Tailwind. */
+  font-family: var(--font-body), monospace;
+  font-variant-ligatures: none;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.app-navigation {
+  display: contents;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 3;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  padding: 0.75rem;
+  color: var(--panel-text);
+  background: var(--panel);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.75rem;
+  padding: calc(0.75rem + env(safe-area-inset-top)) 1.125rem 0.75rem;
+  border-block-end: 2px solid var(--border);
+  background: var(--sidebar);
+}
+
+.brand-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: inherit;
+  min-block-size: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Elemen global yang memakai font pixel (Jersey 10). Satu weight saja, jadi bold palsu dimatikan. */
+.brand-name,
+.page-title,
+.panel-title,
+.timer-digits {
+  font-family: var(--font-pixel), monospace;
+  font-variant-ligatures: none;
+  font-synthesis: none;
+}
+
+.brand-mark {
+  display: block;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  object-fit: contain;
+}
+
+.brand-name {
+  /* Jersey 10 sempit ("Semeja" = 2.52em): 32px ≈ 81px, lega di header mobile. */
+  font-size: 2rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app-main {
+  order: 1;
+  flex: 1;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  padding-block: 1.5rem 2rem;
+  padding-inline: max(1.125rem, env(safe-area-inset-left)) max(1.125rem, env(safe-area-inset-right));
+}
+
+.page-title {
+  margin: 0 0 1.125rem;
+  color: var(--title);
+  /* Jersey 10 tampak kecil: 36px di layar kecil s.d. 56px di desktop. */
+  font-size: clamp(2.25rem, 8vw, 3.5rem);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+}
+
+.retro-panel,
+.empty-panel {
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.empty-panel {
+  margin: 0;
+  padding: 1rem;
+  font-size: 0.875rem;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--panel-header);
+  color: var(--panel-header-text);
+  /* Jersey 10 tampak kecil: header panel 21px (±1.3x ukuran teks lama). */
+  font-size: 1.3125rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.panel-title::after {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: 1px solid currentColor;
+  content: "";
+}
+
+.timer-preview {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.125rem;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.timer-face {
+  display: grid;
+  place-content: center;
+  gap: 0.25rem;
+  inline-size: min(100%, 13rem);
+  aspect-ratio: 1;
+  border: 5px solid var(--ring);
+  border-block-start-color: var(--border);
+  border-radius: 50%;
+  background: var(--timer-bg);
+  color: var(--timer-label);
+}
+
+.timer-face > span:first-child {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.timer-digits {
+  color: var(--timer-text);
+  /* "25:00" di Jersey 10 = 1.71em: 56–72px tetap muat di lingkaran .timer-face (13rem). */
+  font-size: clamp(3.5rem, 14vw, 4.5rem);
+  line-height: 1;
+}
+
+.tab-navigation {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 0;
+  order: 2;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-block: 0.375rem max(0.375rem, env(safe-area-inset-bottom));
+  padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+  border-block-start: 2px solid var(--border);
+  background: var(--sidebar);
+  color: var(--text);
+}
+
+.tab-link {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.125rem;
+  min-block-size: 3.125rem;
+  color: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tab-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tab-icon-frame {
+  display: grid;
+  place-items: center;
+  inline-size: 1.625rem;
+  block-size: 1.5rem;
+  border: 1px solid var(--border);
+  background: var(--panel-header);
+  color: var(--panel-header-text);
+}
+
+.tab-link[aria-current] {
+  color: var(--sidebar-active-text);
+}
+
+.tab-link[aria-current] .tab-icon-frame {
+  border-color: var(--panel-text);
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+
+/* Tombol tema: ikon di header, di kanan lonceng; ukuran & bingkai disamakan dengan lonceng. */
+.theme-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--panel-text);
+  cursor: pointer;
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tab-icon {
+  position: relative;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.tab-icon::before,
+.tab-icon::after {
+  position: absolute;
+  content: "";
+}
+
+.tab-icon-timer {
+  border: 2px solid currentColor;
+  border-radius: 25%;
+}
+
+.tab-icon-timer::before {
+  inset: 1px auto auto 4px;
+  inline-size: 4px;
+  block-size: 5px;
+  border-block-end: 1px solid currentColor;
+  border-inline-start: 1px solid currentColor;
+}
+
+.tab-icon-peta::before {
+  inset: 1px 2px 3px;
+  border: 2px solid currentColor;
+  border-radius: 50% 50% 0 50%;
+  transform: rotate(45deg);
+}
+
+.tab-icon-peta::after {
+  inset: 4px auto auto 6px;
+  inline-size: 2px;
+  block-size: 2px;
+  background: currentColor;
+}
+
+.tab-icon-grup::before,
+.tab-icon-profil::before {
+  inset-block-start: 1px;
+  inline-size: 4px;
+  block-size: 4px;
+  background: currentColor;
+}
+
+.tab-icon-grup::before {
+  inset-inline-start: 2px;
+  box-shadow: 6px 0 currentColor;
+}
+
+.tab-icon-grup::after,
+.tab-icon-profil::after {
+  inset: auto 1px 1px;
+  block-size: 6px;
+  border: 1px solid currentColor;
+  border-block-start-width: 2px;
+}
+
+.tab-icon-profil::before {
+  inset-inline-start: 5px;
+}
+
+.tab-icon-profil::after {
+  inset-inline: 3px;
+}
+
+.tab-icon-liga::before {
+  inset: 1px 3px 5px;
+  border: 2px solid currentColor;
+  border-radius: 0 0 3px 3px;
+  box-shadow: -3px -1px 0 -1px currentColor, 3px -1px 0 -1px currentColor;
+}
+
+.tab-icon-liga::after {
+  inset: auto 4px 1px;
+  border-block-end: 2px solid currentColor;
+  block-size: 4px;
+  background: linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+}
+
+@media (min-width: 60rem) {
+  .app-shell {
+    display: grid;
+    /* Lebar tetap 15rem agar logo + lonceng + tombol tema selalu muat satu baris di header sidebar. */
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .app-navigation {
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    block-size: 100dvh;
+    overflow: auto;
+    border-inline-end: 2px solid var(--border);
+    background: var(--sidebar);
+  }
+
+  .app-header {
+    gap: 0.5rem;
+    padding: 1.5rem 0.875rem;
+  }
+
+  /*
+   * Sidebar 240px: sisa ruang nama ±74px setelah ikon S, lonceng, tombol tema, gap & padding.
+   * "Semeja" di Jersey 10 28px ≈ 71px, jadi masih muat.
+   */
+  .brand-name {
+    font-size: 1.75rem;
+  }
+
+  .app-main {
+    max-inline-size: 96rem;
+    padding: clamp(2rem, 4vw, 4rem) clamp(1.5rem, 3vw, 3.5rem);
+  }
+
+  .timer-preview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+    align-items: center;
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 4vw, 3.25rem);
+  }
+
+  .timer-face {
+    inline-size: min(100%, 16rem);
+  }
+
+  .timer-preview > p {
+    justify-self: start;
+    border-inline-start: 2px solid var(--panel-header);
+    padding: 0.75rem 1rem;
+    text-align: start;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .tab-navigation {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+  }
+
+  .tab-link {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 0.625rem;
+    padding-inline: 0.5rem;
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+  }
+
+  .tab-link[aria-current] {
+    border-color: var(--border);
+    box-shadow: inset 3px 0 var(--panel-header);
+    background: var(--sidebar-active);
+  }
+
+  .tab-link:not([aria-current]):hover {
+    border-color: var(--border);
+    background: var(--sidebar-active);
+  }
+}

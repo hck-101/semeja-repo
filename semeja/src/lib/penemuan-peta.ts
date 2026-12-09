@@ -5,13 +5,13 @@ import { sequelize } from "./db";
 import { type BarisMeja, KOLOM_MEJA, kandidatPenemuan, keMejaRingkas, LOKASI_TERLIHAT } from "./penemuan-bersama";
 
 /**
- * Meja yang boleh dilihat di dalam batas layar peta. Aturan privasi, waktu, minat, dan blokir
+ * Meja yang boleh dilihat di dalam batas layar peta. Aturan privasi, area, waktu, minat, dan blokir
  * ada di kandidatPenemuan(); di sini hanya batas layar dan pengelompokan titik/area.
  * Meja privat non-anggota diuji terhadap pusat kecamatan, supaya posisi aslinya tidak bisa
  * ditebak dengan menggeser batas layar.
  */
 export async function ambilPeta(query: PetaQuery, userId: string): Promise<PetaRespons> {
-  const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat);
+  const kandidat = await kandidatPenemuan(userId, query.waktu, query.minat, query.area);
   if (!kandidat) return { titik: [], area: [] };
 
   const bind = [...kandidat.bind, query.swLng, query.swLat, query.neLng, query.neLat];

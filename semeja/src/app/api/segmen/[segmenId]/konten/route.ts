@@ -20,8 +20,9 @@ export const GET = handle(async (req: Request, ctx: Ctx) => {
 
   if (!isHost) {
     const peserta = await MejaPeserta.findOne({ where: { meja_id: meja.id, profile_id: user.id } });
-    const presentasiTertutup = segmen.aktivitas === "presentasi" && (segmen.status === "dilewati" || meja.status === "dibatalkan");
-    if (!peserta?.checkin_at || segmen.status === "menunggu" || presentasiTertutup) {
+    const segmenTerbuka = segmen.status === "berjalan" || segmen.status === "selesai";
+    const presentasiDibatalkan = segmen.aktivitas === "presentasi" && meja.status === "dibatalkan";
+    if (!peserta?.checkin_at || !segmenTerbuka || presentasiDibatalkan) {
       throw new HttpError("CONTENT_NOT_OPEN", "Konten terbuka setelah kamu check-in dan segmen dimulai.");
     }
   }
@@ -79,8 +80,8 @@ async function susunKonten(segmen: MejaSegmen, meja: Meja, isHost: boolean, user
       isi = { aktivitas: "flashcard", kartu: await ambilFlashcard(segmen.id, transaction) };
       break;
     case "quiz": {
-      // Kunci jawaban baru terbuka untuk peserta setelah quiz ditutup (segmen selesai/dilewati).
-      const tertutup = segmen.status === "selesai" || segmen.status === "dilewati";
+      // Kunci jawaban baru ikut di endpoint konten peserta setelah segmen selesai.
+      const tertutup = segmen.status === "selesai";
       isi = { aktivitas: "quiz", soal: isHost || tertutup ? await ambilQuiz(segmen.id, transaction) : await ambilQuizPeserta(segmen.id, userId, transaction) };
       break;
     }

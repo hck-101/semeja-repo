@@ -323,7 +323,7 @@ Server juga membuat baris `study_sessions` dengan `sumber: "meja"`, sehingga oto
 ### 8. `GET /api/discover/map` (Dev 4)
 
 ```
-GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=hari_ini&minat=m-english-uuid
+GET /api/discover/map?swLat=-6.30&swLng=106.75&neLat=-6.20&neLng=106.86&waktu=hari_ini&minat=m-english-uuid&area=Kebayoran%20Baru
 ```
 
 ```jsonc
@@ -347,6 +347,7 @@ Aturan yang dipakai server:
 - Meja disaring jika saya saling blokir dengan Host, co-host, atau peserta mana pun.
 - Filter minat mencocokkan nama minat dengan teks `mapel`/`topik`, karena tabel `meja` belum punya kolom minat (keputusan tim masih terbuka).
 - Batas layar diterapkan pada titik yang benar-benar ditampilkan: lokasi tempat untuk `titik[]`, pusat kecamatan untuk `area[]`.
+- Jika `area` diisi, Meja di dalam batas layar disaring berdasarkan nama kecamatan tanpa membedakan huruf besar dan kecil, sama seperti di Daftar.
 
 ### 9. `GET /api/discover/list` (Dev 4)
 
@@ -502,7 +503,7 @@ Membuka soal yang sudah terbuka tetap 200 dan menyiarkan event lagi, jadi pesert
               "pembahasan": "...", "jawabanSaya": 1 } ] } }
 ```
 
-Hanya peserta yang sudah check-in yang muncul di skor. Soal yang tidak dijawab dihitung salah. Skor quiz tidak masuk leaderboard Grup.
+Hanya peserta yang sudah check-in yang muncul di skor. Soal yang tidak dijawab dihitung salah. Skor quiz tidak masuk leaderboard Grup. `ditutupAt` berisi waktu selesai segmen, atau `null` jika segmen dilewati sebelum berjalan.
 
 ### 13. Laporan & pembekuan (Dev 5 kirim, Dev 2 tangani)
 
@@ -517,6 +518,8 @@ Hanya peserta yang sudah check-in yang muncul di skor. Soal yang tidak dijawab d
 { "data": { "id": "bk-1...", "profil": { "id": "c3d4...", "username": "budi", "nama": "Budi" },
   "sampai": "2026-12-16T05:00:00.000Z", "laporanId": "lp-9...", "dibuatAt": "2026-12-13T05:00:00.000Z" } }
 ```
+
+Laporan tersimpan untuk Owner Grup. Pengiriman notifikasi `laporan_baru` mengikuti aturan penerima di bagian Notifikasi.
 
 Pengguna yang dibekukan tetap anggota dan bisa melihat Grup serta Rak, tapi `POST /api/meja/:id/join`, `/checkin`, dan `POST /api/groups/:id/meja` di Grup itu menjawab 403 `FROZEN_IN_GROUP` sampai waktu `sampai`. Ia juga dikeluarkan dari Meja Grup itu yang masih terjadwal. Pembekuan berakhir otomatis (tidak perlu cron: cukup cek `sampai > now()`). Pembekuan dicek per (Grup, pengguna), bukan dari keanggotaan, jadi keluar dari Grup lalu masuk lagi lewat Meja Grup publik tidak menghapusnya.
 

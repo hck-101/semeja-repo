@@ -39,6 +39,7 @@ export const GET = handle(async (req: Request, ctx: RouteContext<"/api/segmen/[s
   return ok({
     segmenId: segmen.id,
     totalSoal: soal.length,
+    ditutupAt: segmen.selesai_at?.toISOString() ?? null,
     skor: baris.map((b, i) => ({
       peringkat: i + 1,
       profil: { id: b.id, username: b.username, nama: b.nama },

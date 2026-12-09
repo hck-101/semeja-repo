@@ -308,7 +308,10 @@ export function ProfilPreview() {
               {data.perTopik.length ? (
                 <ul className={styles.topicTotals}>
                   {data.perTopik.map(item => (
-                    <li key={item.topicId ?? item.nama}><span>{item.nama}</span><strong>{durasiBelajar(item.detik)}</strong></li>
+                    <li key={`${item.sumber}:${item.topicId ?? item.nama}`}>
+                      <span>{item.nama} · {item.sumber === "solo" ? "Solo" : "Meja"}</span>
+                      <strong>{durasiBelajar(item.detik)}</strong>
+                    </li>
                   ))}
                 </ul>
               ) : <p className={styles.chartCard}>Belum ada durasi per topik.</p>}

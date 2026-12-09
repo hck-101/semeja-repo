@@ -20,6 +20,7 @@ import { ambilGrupDasar, ambilKeanggotaanSaya, kirimNotifikasiGrup, pastikanId }
 import { ambilKeanggotaan, sedangDibekukan } from "./izin-grup";
 import { requireHost } from "./izin-meja";
 import { cekPathPatokan, hapusFotoPatokan, urlFotoPatokan } from "./patokan-meja";
+import { salingTerblokir } from "./profil";
 import { cekMateriRak, daftarMateriMeja, gantiMateriMeja } from "./rak";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -209,7 +210,11 @@ type BarisKonteks = {
 };
 
 // Bentuk MejaDetail untuk pengguna ini: lokasi, patokan, dan nama peserta disaring sesuai haknya (ADR-0005)
-export async function ambilMejaDetail(mejaId: string, userId: string): Promise<MejaDetail> {
+export async function ambilMejaDetail(
+  mejaId: string,
+  userId: string,
+  { cekBlokir = false }: { cekBlokir?: boolean } = {},
+): Promise<MejaDetail> {
   pastikanId(mejaId, "Meja tidak ditemukan");
   const meja = await Meja.findByPk(mejaId, {
     include: [
@@ -221,6 +226,11 @@ export async function ambilMejaDetail(mejaId: string, userId: string): Promise<M
     order: [[{ model: MejaSegmen, as: "segmen" }, "urutan", "ASC"]],
   });
   if (!meja || !meja.host) throw new HttpError("NOT_FOUND", "Meja tidak ditemukan");
+  if (cekBlokir) {
+    const terblokir = await salingTerblokir(userId, meja.host_id)
+      || (meja.cohost_id && await salingTerblokir(userId, meja.cohost_id));
+    if (terblokir) throw new HttpError("BLOCKED", "Meja tidak ditemukan");
+  }
 
   const segmenBaris = meja.segmen ?? [];
   const peserta = meja.peserta ?? [];
@@ -233,7 +243,7 @@ export async function ambilMejaDetail(mejaId: string, userId: string): Promise<M
   const saya = peserta.find((p) => p.profile_id === userId);
   const isHost = meja.host_id === userId;
   const isCohost = meja.cohost_id === userId;
-  const persis = konteks.visibilitas === "publik" || keanggotaan.isAnggota || Boolean(saya);
+  const persis = konteks.visibilitas === "publik" || keanggotaan.isAnggota;
   const segmen = keDaftarSegmen(segmenBaris, meja.mulai_rencana, jumlahKonten);
   const patokanFotoUrl = persis ? await urlFotoPatokan(meja.patokan_foto_path) : null;
   const mulaiTerakhir = Math.max(meja.jam_mulai_at?.getTime() ?? 0, ...segmenBaris.map((s) => s.mulai_at?.getTime() ?? 0));

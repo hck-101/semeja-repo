@@ -19,10 +19,10 @@ function pesanGagal(error: unknown): string {
 }
 
 /**
- * Data peta penemuan: mengikuti batas layar ditambah filter waktu dan minat dari useFilterPenemuan.
+ * Data peta penemuan mengikuti batas layar serta filter kecamatan, waktu, dan minat.
  * Permintaan lama dibatalkan saat peta digeser lagi, jadi hasil basi tidak menimpa hasil baru.
  */
-export function usePetaMeja(accessToken: string, waktu: RentangWaktu, minat: string[]) {
+export function usePetaMeja(accessToken: string, waktu: RentangWaktu, minat: string[], area: string | null) {
   const [batas, setBatas] = useState<BatasPeta | null>(null);
   const [data, setData] = useState<PetaRespons | null>(null);
   const [status, setStatus] = useState<StatusMuat>("idle");
@@ -47,6 +47,7 @@ export function usePetaMeja(accessToken: string, waktu: RentangWaktu, minat: str
         waktu,
       });
       if (kunciMinat) params.set("minat", kunciMinat);
+      if (area) params.set("area", area);
 
       requestAkun(`/api/discover/map?${params.toString()}`, PetaRespons, { token: accessToken, signal: controller.signal })
         .then((hasil) => {
@@ -64,7 +65,7 @@ export function usePetaMeja(accessToken: string, waktu: RentangWaktu, minat: str
       window.clearTimeout(penunda);
       controller.abort();
     };
-  }, [accessToken, batas, kunciMinat, ulangan, waktu]);
+  }, [accessToken, area, batas, kunciMinat, ulangan, waktu]);
 
   const totalMeja = useMemo(() => {
     if (!data) return 0;

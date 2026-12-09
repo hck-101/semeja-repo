@@ -5,7 +5,7 @@
  * Bedah soal & Diskusi skemanya milik Dev 4 (bedah-diskusi.ts); Presentasi milik Dev 1.
  */
 import { z } from "zod";
-import { Id } from "./common";
+import { Id, Timestamp } from "./common";
 import { ProfilRingkas } from "./akun";
 import { SumberKonten, type StatusMeja } from "./enums";
 import { KontenBedahSoal, KontenDiskusi, SimpanBedahSoalBody, SimpanDiskusiBody } from "./bedah-diskusi";
@@ -178,6 +178,7 @@ export const JawabRespons = z.object({
 export const HasilQuiz = z.object({
   segmenId: Id,
   totalSoal: z.number().int(),
+  ditutupAt: Timestamp.nullable(),
   /** Diurutkan dari skor tertinggi; seri diurutkan dari yang lebih dulu menyelesaikan. */
   skor: z.array(
     z.object({

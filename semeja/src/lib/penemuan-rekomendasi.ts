@@ -26,7 +26,7 @@ export async function ambilRekomendasi(query: RekomendasiQuery, userId: string):
   const minatIds = await minatProfil(userId);
   if (minatIds.length === 0) return { meja: [], adaMinat: false };
 
-  const kandidat = await kandidatPenemuan(userId, query.waktu, minatIds);
+  const kandidat = await kandidatPenemuan(userId, query.waktu, minatIds, query.area);
   if (!kandidat) return { meja: [], adaMinat: true };
 
   const bind = [...kandidat.bind];
@@ -43,13 +43,12 @@ export async function ambilRekomendasi(query: RekomendasiQuery, userId: string):
     jarak = `round(extensions.st_distance(${LOKASI_TERLIHAT}, ${acuan}))::int`;
     urutan = "jarak_meter";
   }
-  const syaratArea = query.area ? `and lower(kecamatan) = lower(${param(query.area)})` : "";
 
   const baris = await sequelize.query<BarisRekomendasi>(
     `with ${kandidat.sql}
      select ${KOLOM_MEJA}, ${jarak} as jarak_meter
      from kandidat
-     where not saya_terlibat ${syaratArea}
+     where not saya_terlibat
      order by ${urutan}, id
      limit ${param(MAKS_REKOMENDASI)}`,
     { bind, type: QueryTypes.SELECT },

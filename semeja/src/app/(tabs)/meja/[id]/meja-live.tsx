@@ -159,7 +159,10 @@ export function MejaLive({ id }: { id: string }) {
         setSelisih(Date.parse(meja.jam.serverNow) - Date.now());
       })
       .catch((e) => {
-        if (!controller.signal.aborted) setMuat({ gagal: pesanGagal(e), tidakAda: e instanceof MejaApiError && e.code === "NOT_FOUND" });
+        if (!controller.signal.aborted) {
+          const tidakAda = e instanceof MejaApiError && (e.code === "NOT_FOUND" || e.code === "BLOCKED");
+          setMuat({ gagal: pesanGagal(e), tidakAda });
+        }
       });
     return () => controller.abort();
   }, [id, accessToken, ulangan]);
@@ -240,6 +243,7 @@ export function MejaLive({ id }: { id: string }) {
       onKonten={setLayarKonten}
       onGabung={() => void ubahGabung("POST")}
       onBatalGabung={() => void ubahGabung("DELETE")}
+      onDiblokir={() => { setMuat(null); setUlangan((n) => n + 1); }}
       onKeluarkan={keluarkan} />
   );
 }
@@ -254,11 +258,12 @@ type AksiKehadiran = {
 
 const tanggalWib = (d: Date) => jadwalFormMeja(d.toISOString()).tanggal;
 
-function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatalGabung, onKonten, onKeluarkan }: {
+function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatalGabung, onKonten, onDiblokir, onKeluarkan }: {
   meja: MejaDetail;
   disimpan: boolean;
   onEdit: () => void;
   onKonten: (layar: LayarKonten) => void;
+  onDiblokir: () => void;
 } & AksiKehadiran) {
   const waktu = useWaktuMeja();
   const privat = meja.grup.visibilitas === "privat";
@@ -434,7 +439,7 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
             <section className="retro-panel" aria-labelledby="judul-moderasi-meja">
               <h2 id="judul-moderasi-meja" className="panel-title">Keamanan</h2>
               <div className={styles.panelBody}>
-                <BlokirAkunLive profil={meja.host} />
+                <BlokirAkunLive profil={meja.host} onDiblokir={onDiblokir} />
                 {/* Laporan hanya untuk anggota Grup (ADR-0012) */}
                 {meja.keanggotaan.isAnggota && (
                   <LaporkanLive grupId={meja.grup.id} target={{ targetJenis: "meja", targetId: meja.id, targetLabel: meja.topik }} />

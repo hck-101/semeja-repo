@@ -105,6 +105,6 @@ export const Statistik = z.object({
   soloDetik: z.number().int(),
   mejaDetik: z.number().int(),
   perHari: z.array(z.object({ tanggal: DateOnly, soloDetik: z.number().int(), mejaDetik: z.number().int() })),
-  perTopik: z.array(z.object({ topicId: Id.nullable(), nama: z.string(), detik: z.number().int() })),
+  perTopik: z.array(z.object({ topicId: Id.nullable(), nama: z.string(), detik: z.number().int(), sumber: SumberSesi })),
 });
 export type Statistik = z.infer<typeof Statistik>;

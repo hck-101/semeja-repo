@@ -6,11 +6,11 @@ import { ambilMejaDetail, ubahMeja } from "@/lib/meja";
 
 type Konteks = KonteksRoute<{ id: string }>;
 
-// GET: semua pengguna login; lokasi, patokan, dan nama peserta disaring sesuai hak (ADR-0005) → MejaDetail; 404 NOT_FOUND
+// GET: lokasi, patokan, dan nama peserta disaring sesuai hak (ADR-0005) → MejaDetail; 404 NOT_FOUND/BLOCKED
 export const GET = handle(async (req: Request, ctx: Konteks) => {
   const user = await requireUser(req);
   const { id } = await ctx.params;
-  return ok(await ambilMejaDetail(id, user.id));
+  return ok(await ambilMejaDetail(id, user.id, { cekBlokir: true }));
 });
 
 // PATCH: Host/co-host, hanya saat terjadwal → MejaDetail; 403 NOT_MEJA_HOST, 409 MEJA_NOT_EDITABLE, 422 PLACE_NOT_PUBLIC

@@ -20,6 +20,7 @@ const DaftarId = z
 
 const Lintang = z.coerce.number().finite().min(-90).max(90);
 const Bujur = z.coerce.number().finite().min(-180).max(180);
+const Kecamatan = z.string().trim().min(1).max(80).optional();
 
 /** GET /api/discover/map */
 export const PetaQuery = z
@@ -28,6 +29,7 @@ export const PetaQuery = z
     swLng: Bujur,
     neLat: Lintang,
     neLng: Bujur,
+    area: Kecamatan,
     waktu: RentangWaktu.default("hari_ini"),
     minat: DaftarId,
   })
@@ -64,7 +66,7 @@ export type PetaRespons = z.infer<typeof PetaRespons>;
  */
 export const DaftarQuery = z
   .object({
-    area: z.string().trim().min(1).max(80).optional(),
+    area: Kecamatan,
     lat: Lintang.optional(),
     lng: Bujur.optional(),
     waktu: RentangWaktu.default("hari_ini"),
@@ -105,7 +107,7 @@ export const MAKS_REKOMENDASI = 5;
  */
 export const RekomendasiQuery = z
   .object({
-    area: z.string().trim().min(1).max(80).optional(),
+    area: Kecamatan,
     lat: Lintang.optional(),
     lng: Bujur.optional(),
     waktu: RentangWaktu.default("hari_ini"),

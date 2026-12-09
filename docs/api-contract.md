@@ -385,6 +385,17 @@ GET /api/discover/list?lat=-6.26&lng=106.81&waktu=hari_ini
 
 `mulai` = Senin 00:00 WIB dalam UTC.
 
+### Liga Mingguan (Dev 1, P2)
+
+`GET /api/liga` membaca Liga minggu berjalan. `POST /api/liga` tanpa body mendaftarkan profil yang login ke Liga minggu berjalan dan mengembalikan respons yang sama. Permintaan gabung berulang mengembalikan tempat yang sudah dimiliki. Kedua endpoint memerlukan sesi dan profil lengkap.
+
+Respons `LigaMingguan` memuat `mulaiAt`, `berakhirAt`, `diukurAt`, dan `kelompok`. Sebelum gabung, `kelompok` bernilai `null`. Setelah gabung, respons memuat tingkat, jumlah peserta dan zona perpindahan, serta peringkat kelompok sendiri. Setiap baris membawa profil ringkas, total detik, dan `bertambahSampai` bila Timer Solo masih berjalan. Profil yang saling terblokir disembunyikan dengan posisi peringkat tetap.
+
+- Minggu berganti Senin pukul 00.00 WIB. Peserta memilih gabung setiap minggu. Peserta baru mulai dari Tingkat 1.
+- Satu kelompok menampung hingga 20 peserta. Lima teratas naik dan lima terbawah turun saat kapasitas penuh. Pada kelompok yang belum penuh, kuota masing-masing zona adalah seperempat jumlah peserta, dibulatkan ke bawah. Tingkat 1 adalah tingkat terendah. Jika waktu sama, peserta yang gabung lebih dulu berada di atas.
+- Timer Solo dihitung selama irisan sesi dengan minggu itu, sampai batas durasi yang disetel. Durasi Meja ditambahkan saat waktu belajar tersimpan ketika peserta pulang atau Meja ditutup. Klien menampilkan detik Timer aktif berdasarkan waktu pengukuran dan memuat ulang papan peringkat berkala.
+- Saat peserta mendaftar lagi, hasil terakhir kelompok lamanya ditetapkan sekali. Tingkat peserta mengikuti hasil tersebut walaupun ia melewatkan satu minggu.
+
 ### 11. Konten Challenge (Dev 5, Dev 1, Dev 4)
 
 Satu bentuk untuk kelima Challenge: `SimpanKontenBody` dan `KontenSegmen`, dibedakan oleh `aktivitas` (ADR-0015).

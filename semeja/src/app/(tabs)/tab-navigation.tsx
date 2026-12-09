@@ -14,6 +14,7 @@ const tabs = [
   { href: "/", label: "Timer", icon: "timer" },
   { href: "/peta", label: "Peta", icon: "peta" },
   { href: "/grup", label: "Grup", icon: "grup" },
+  { href: "/liga", label: "Liga", icon: "liga" },
   { href: "/profil", label: "Profil", icon: "profil" },
 ];
 

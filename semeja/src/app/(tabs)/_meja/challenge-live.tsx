@@ -117,7 +117,9 @@ function keKontenPenampil(data: KontenPenampilSegmen): { konten: KontenPenampil;
 
 export function PenampilSegmenLive({ meja, segmen, accessToken, onBack }: PropsSegmen) {
   const { hasil, muatUlang } = useKontenSegmen(segmen.id, accessToken);
-  const aktif = meja.jam.status === "berlangsung" && meja.jam.segmenAktifId === segmen.id && segmen.status === "berjalan";
+  const { status, segmenAktifId } = meja.jam;
+  const aktif = segmenAktifId === segmen.id && segmen.status === "berjalan"
+    && (status === "berlangsung" || (status === "jeda" && segmen.aktivitas === "presentasi"));
   const [aksi, setAksi] = useState({ sibuk: false, gagal: "" });
   const topik = segmen.topik ?? meja.topik;
   const host = meja.saya.isHost || meja.saya.isCohost;
@@ -145,6 +147,7 @@ export function PenampilSegmenLive({ meja, segmen, accessToken, onBack }: PropsS
   }
 
   const { konten, tampilan } = keKontenPenampil(hasil.data);
+  const pratinjau = host && konten.aktivitas === "presentasi" && !aktif;
   const jumlah = jumlahItemPenampil(konten);
   if (!jumlah) {
     return <HalamanKonten judul={labelAktivitas[segmen.aktivitas]} topik={topik} onBack={onBack}><p>Belum ada konten.</p></HalamanKonten>;
@@ -162,8 +165,8 @@ export function PenampilSegmenLive({ meja, segmen, accessToken, onBack }: PropsS
     }
   }
 
-  return <PenampilChallenge konten={konten} tampilan={tampilan} topik={topik} host={host}
-    bolehKendalikan={host && aktif} sibuk={aksi.sibuk} gagal={aksi.gagal} onBack={onBack}
+  return <PenampilChallenge key={pratinjau ? "pratinjau" : "tersinkron"} konten={konten} tampilan={tampilan} topik={topik} host={host}
+    bolehKendalikan={host && (aktif || pratinjau)} pratinjau={pratinjau} sibuk={aksi.sibuk} gagal={aksi.gagal} onBack={onBack}
     onPindah={(arah) => {
       const indeks = Math.min(tampilan.indeks, jumlah - 1) + arah;
       if (indeks < 0 || indeks >= jumlah) return;

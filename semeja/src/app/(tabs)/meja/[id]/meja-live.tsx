@@ -342,7 +342,8 @@ function TampilanMeja({ meja, disimpan, onEdit, aksi, onLayar, onGabung, onBatal
                       {kelola && butuhTopikChallenge(segmen.aktivitas) && (
                         <StatusKonten meja={meja} segmen={segmen} waktu={waktu} onKonten={onKonten} />
                       )}
-                      {(kelola || meja.saya.checkinAt) && meja.status !== "dibatalkan" && segmen.jumlahKonten > 0 && bukaKonten(segmen) && (
+                      {(kelola || meja.saya.checkinAt) && meja.status !== "dibatalkan" && segmen.jumlahKonten > 0
+                        && (bukaKonten(segmen) || (kelola && segmen.aktivitas === "presentasi")) && (
                           <button type="button" className={styles.primary} onClick={() => onKonten({ segmenId: segmen.id, mode: "penampil" })}>
                             {memakaiPenampil(segmen.aktivitas) ? "Buka penampil" : "Buka"} {labelAktivitas[segmen.aktivitas]}
                           </button>
@@ -484,6 +485,7 @@ function StatusKonten({ meja, segmen, waktu, onKonten }: {
   const terkunci = alasanKontenTerkunci(meja, segmen.status, waktu);
   const siap = segmen.jumlahKonten > 0;
   const label = labelTombolEditor[segmen.aktivitas];
+  const lihatDiPenampil = segmen.aktivitas === "presentasi" && meja.status !== "dibatalkan";
   return (
     <div className={konten.tahap}>
       <strong className={konten.status} data-state={terkunci ? "terkunci" : siap ? "siap" : "kosong"}>
@@ -491,7 +493,7 @@ function StatusKonten({ meja, segmen, waktu, onKonten }: {
       </strong>
       {siap ? <small>{segmen.jumlahKonten} {namaItemChallenge[segmen.aktivitas as keyof typeof namaItemChallenge]}</small>
         : <small>Segmen tetap dapat berjalan dengan pengatur waktu.</small>}
-      {label && (siap || !terkunci) && (
+      {label && (!terkunci || (siap && !lihatDiPenampil)) && (
         <button type="button" className={styles.secondary} onClick={() => onKonten({ segmenId: segmen.id, mode: "editor" })}>
           {terkunci ? `Lihat ${label}` : siap ? `Ubah ${label}` : `Siapkan ${label}`}
         </button>

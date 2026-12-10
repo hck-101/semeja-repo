@@ -15,7 +15,8 @@ export const POST = handle(async (req: Request, ctx: RouteContext<"/api/segmen/[
   const mejaId = await sequelize.transaction(async (transaction) => {
     const { meja, segmen } = await kunciMejaDanSegmen(segmenId, transaction);
     requireHost(meja, id);
-    if (meja.segmen_aktif_id !== segmen.id || meja.status !== "berlangsung" || segmen.status !== "berjalan") {
+    const bolehPindah = meja.status === "berlangsung" || (meja.status === "jeda" && segmen.aktivitas === "presentasi");
+    if (meja.segmen_aktif_id !== segmen.id || !bolehPindah || segmen.status !== "berjalan") {
       throw new HttpError("SEGMENT_NOT_RUNNING", "Segmen harus sedang berjalan untuk mengganti tampilan.");
     }
     if (indeks >= await jumlahKontenPenampil(segmen, transaction)) throw new HttpError("VALIDATION_FAILED", "Posisi konten di luar batas.");
